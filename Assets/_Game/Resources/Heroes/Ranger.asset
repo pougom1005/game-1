@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7079640802d4b3880a995ce2bfc79b7, type: 3}
+  m_Name: Ranger
+  m_EditorClassIdentifier:
+  displayName: 궁수
+  weapon: 2
+  weaponName: 장궁
+  passive: 기본 사격 간격 25% 단축
+  healthBonus: 0
+  movementBonus: 0
+  attackRate: 1.3333333
+  technique: 2
+  skillName: 일제 사격
+  duration: 0
+  cooldown: 6
+  bonus: 0

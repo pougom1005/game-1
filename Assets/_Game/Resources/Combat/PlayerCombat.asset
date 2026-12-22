@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 154676cc37e340ad84271bd29d964ca1, type: 3}
+  m_Name: PlayerCombat
+  m_EditorClassIdentifier:
+  dashTime: 0.16
+  dashGrace: 0.2
+  dashCooldown: 0.85
+  dashDistance: 132
+  buffer: 0.12
+  comboWindow: 0.6
+  hurtGrace: 0.65
+  fireInterval: 0.16
+  first:
+    damage: 4
+    reach: 85
+    arc: 120
+    windup: 0.05
+    duration: 0.22
+    knockback: 210
+    hitStop: 0.04
+  second:
+    damage: 5
+    reach: 94
+    arc: 150
+    windup: 0.06
+    duration: 0.25
+    knockback: 245
+    hitStop: 0.04
+  finisher:
+    damage: 9
+    reach: 113
+    arc: 210
+    windup: 0.1
+    duration: 0.39
+    knockback: 510
+    hitStop: 0.08

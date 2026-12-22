@@ -2424,6 +2424,9 @@ MonoBehaviour:
   loadButton: {fileID: 1138077596}
   volumeSlider: {fileID: 369819232}
   fullscreenToggle: {fileID: 1891243173}
+  newGameButton: {fileID: 0}
+  settingsButton: {fileID: 0}
+  frame: {fileID: 0}
 --- !u!114 &1946343839
 MonoBehaviour:
   m_ObjectHideFlags: 0
