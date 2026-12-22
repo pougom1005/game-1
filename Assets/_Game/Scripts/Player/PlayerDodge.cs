@@ -5,69 +5,92 @@ namespace DarkFantasy
 {
     public sealed class PlayerDodge : MonoBehaviour
     {
-        [SerializeField, Min(0f)] float distance = 3f;
-        [SerializeField, Min(0.001f)] float duration = 0.2f;
-        [SerializeField, Min(0f)] float cooldown = 1f;
-        [Tooltip("0이면 거리 / 지속 시간으로 자동 계산합니다. 양수이면 지정 속도로 거리 또는 시간 한도까지 이동합니다.")]
-        [SerializeField, Min(0f)] float speedLimit;
-
-        Vector2 direction;
-        float timeLeft;
-        float distanceLeft;
-        float speed;
+        [SerializeField] Data.DashSettings fallback=new();
+        [SerializeField] ParticleSystem trail;
+        [SerializeField] SpriteRenderer afterImage;
+        [SerializeField,Min(.01f)] float afterImageLifetime=.16f;
+        [SerializeField] AudioSource sound;
+        [SerializeField] GameObject immunityVisual;
+        readonly System.Collections.Generic.List<Collider2D> ignored=new();
+        Collider2D body;
         CharacterStats stats;
-
-        void Awake() => stats = GetComponent<CharacterStats>();
-        public bool IsDodging { get; private set; }
+        Vector2 direction;
+        float left, recharge;
+        int spent;
+        public Data.DashSettings Override { get; set; }
+        Data.DashSettings Settings => Override ?? (stats && stats.Class ? stats.Class.dash : fallback);
+        public int Charges => Mathf.Max(0,Settings.charges-spent);
         public float CooldownRemaining { get; private set; }
-        public event Action Started;
-        public event Action Ended;
-        public event Action Completed;
-
+        public float Gauge => (Charges+(spent>0 && recharge>0?1-CooldownRemaining/recharge:0))/Mathf.Max(1,Settings.charges);
+        public bool IsDodging { get; private set; }
+        public bool Invincible {get;private set;}
+        public event Action Started, Ended, Completed;
+        void Awake()
+        {
+            stats=GetComponent<CharacterStats>();
+            body=GetComponent<Collider2D>();
+        }
         public void TryStart(Vector2 heading)
         {
-            if (Time.timeScale <= 0f || IsDodging || CooldownRemaining > 0f || heading.sqrMagnitude == 0f) return;
-            direction = heading.normalized;
-            timeLeft = duration;
-            distanceLeft = distance;
-            speed = speedLimit > 0f ? speedLimit : distance / duration;
-            IsDodging = true;
+            if (!isActiveAndEnabled || Time.timeScale<=0 || IsDodging || Charges==0 || heading.sqrMagnitude==0 ||
+                (stats && stats.Health.IsDead)) return;
+            direction=heading.normalized;
+            left=Settings.duration;
+            IsDodging=true;
+            Invincible=Settings.immunity>0;
+            if (spent++==0) Recharge();
+            // 개별 몬스터 쌍만 제외하며 벽과 기존 충돌 예외를 보존한다.
+            if (body)
+                foreach (var hit in Physics2D.OverlapCircleAll(body.bounds.center,Settings.distance+2))
+                    if (hit.TryGetComponent<EnemyController>(out _) && !Physics2D.GetIgnoreCollision(body,hit))
+                    {
+                        Physics2D.IgnoreCollision(body,hit);
+                        ignored.Add(hit);
+                    }
+            if (afterImage && transform.Find("Visual")?.GetComponent<SpriteRenderer>() is SpriteRenderer sprite)
+            {
+                var ghost=Instantiate(afterImage,sprite.transform.position,sprite.transform.rotation);
+                ghost.sprite=sprite.sprite;
+                ghost.flipX=sprite.flipX;
+                Destroy(ghost.gameObject,afterImageLifetime);
+            }
+            if (sound) sound.Play();
+            if (trail) { trail.transform.right=direction; trail.Play(); }
+            if (immunityVisual) immunityVisual.SetActive(Invincible);
             Started?.Invoke();
         }
-
-        public bool Step(float dt, out Vector2 velocity)
+        void Recharge() => CooldownRemaining=recharge=Settings.cooldown*(1-(stats?stats.Final.cooldownReduction:0));
+        public bool Step(float dt,out Vector2 velocity)
         {
-            velocity = Vector2.zero;
-            if (!IsDodging)
+            velocity=Vector2.zero;
+            if (dt<=0 || Time.timeScale<=0) return false;
+            if (spent>0 && (CooldownRemaining-=dt)<=.00001f)
             {
-                CooldownRemaining = CooldownRemaining <= dt + 0.00001f ? 0f : CooldownRemaining - dt;
-                return false;
+                CooldownRemaining=0;
+                if (--spent>0) Recharge();
             }
-
-            // 마지막 물리 스텝까지 끝난 뒤 쿨다운을 시작한다.
-            if (timeLeft <= 0.00001f || distanceLeft <= 0.00001f)
+            if (!IsDodging) return false;
+            if (left<=.00001f) { Cancel(); Completed?.Invoke(); return false; }
+            if (Settings.duration-left>=Settings.immunity-.00001f)
             {
-                CooldownRemaining = cooldown * (1f - (stats ? stats.Final.cooldownReduction : 0f));
-                IsDodging = false;
-                Ended?.Invoke();
-                Completed?.Invoke();
-                return false;
+                Invincible=false;
+                if (immunityVisual) immunityVisual.SetActive(false);
             }
-
-            // 벽에 막힌 거리도 소모한다. 남은 거리를 나중에 순간 이동으로 보정하지 않는다.
-            float step = Mathf.Min(distanceLeft, speed * Mathf.Min(dt, timeLeft));
-            timeLeft -= dt;
-            distanceLeft -= step;
-            velocity = direction * (step / dt);
+            velocity=direction*(Settings.distance/Settings.duration*Mathf.Min(dt,left)/dt);
+            left-=dt;
             return true;
         }
-
-        public void ResetDodge()
+        public void Cancel()
         {
-            CooldownRemaining = 0f;
             if (!IsDodging) return;
-            IsDodging = false;
+            Invincible=IsDodging=false;
+            foreach (var hit in ignored) if (body && hit) Physics2D.IgnoreCollision(body,hit,false);
+            ignored.Clear();
+            if (trail) trail.Stop();
+            if (immunityVisual) immunityVisual.SetActive(false);
             Ended?.Invoke();
         }
+        public void ResetDodge() { spent=0; CooldownRemaining=0; Cancel(); }
+        void OnDisable() => ResetDodge();
     }
 }

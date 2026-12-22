@@ -13,6 +13,7 @@ namespace DarkFantasy
         InventoryDebugPanel inventory;
         CombatFeedback feedback;
         Health hero, boss;
+        PlayerDodge dash;
         BossHealthBar bossBar;
         bool collapsed, reveal;
         [SerializeField, Min(.1f)] float promptRadius = 1.2f;
@@ -21,6 +22,7 @@ namespace DarkFantasy
         {
             manager = GetComponent<LabyrinthManager>();
             hero = manager.player.GetComponent<Health>();
+            dash=hero.GetComponent<PlayerDodge>();
             feedback = hero.GetComponent<CombatFeedback>();
             inventory = hero.GetComponent<InventoryDebugPanel>();
             view = new LabyrinthHudView(transform);
@@ -51,7 +53,7 @@ namespace DarkFantasy
             manager.OnLabyrinthEnded -= End;
             if (hero) hero.Changed -= LifeChanged;
             if (feedback) feedback.HideOverhead = false;
-            if (run != null) run.GoldChanged -= ShowGold;
+            if (run != null) Unsubscribe();
             run = null;
             if (view.Root) view.Root.gameObject.SetActive(false);
         }
@@ -64,19 +66,34 @@ namespace DarkFantasy
             view.Life.text = $"{current:0.#} / {max:0.#}";
         }
 
+        void Unsubscribe()
+        {
+            run.GoldChanged-=ShowGold;
+            run.Economy.ProgressChanged-=ShowProgress;
+        }
+
+        void ShowProgress()
+        {
+            var progress=run.Economy;
+            LabyrinthHudView.Fill(view.ExperienceFill,(float)progress.Experience/progress.Required);
+            view.Experience.text=$"미궁 Lv. {progress.Level}      {progress.Experience:N0} / {progress.Required:N0} EXP";
+        }
+
         void ShowGold(int value) => view.Money.text = value.ToString("N0");
 
         void Refresh(RoomRuntimeData room)
         {
             if (manager.Run != run)
             {
-                if (run != null) run.GoldChanged -= ShowGold;
+                if (run != null) Unsubscribe();
                 run = manager.Run;
                 run.GoldChanged += ShowGold;
+                run.Economy.ProgressChanged+=ShowProgress;
+                ShowProgress();
                 ShowGold(run.Gold);
             }
             view.Result.text = "";
-            view.Title.text = run.Data.displayName;
+            view.Title.text = run.Data.displayName+" · "+run.Theme.title;
             view.Stage.text = $"{run.Floor}층   ·   {run.StageNumber} 스테이지";
             reveal = run.Data.revealLayout;
             view.Map.Refresh(run.Stage,manager.Current.Room,reveal);
@@ -110,14 +127,16 @@ namespace DarkFantasy
             Diagnostics(debug);
 #endif
             if (inventory) inventory.DebugControls = debug;
-            bool open = inventory && !inventory.Hidden;
+            bool open = (inventory && !inventory.Hidden) || manager.Rewards?.Active==true;
             if (Keyboard.current?.lKey.wasPressedThisFrame == true) collapsed = !collapsed;
             bool live = run != null && !run.Ended && manager.Current;
+            if(live) view.Map.Track(manager.Body.position-(Vector2)manager.Current.transform.position);
             view.Map.gameObject.SetActive(live && !open && !collapsed);
             view.Wallet.gameObject.SetActive(run != null && !open);
             bool showBoss = live && boss && boss.isActiveAndEnabled && !boss.IsDead &&
                 manager.Current.Room.State == RoomState.InCombat;
             view.Boss.gameObject.SetActive(showBoss);
+            if (live && dash) LabyrinthHudView.Fill(view.DashFill,dash.Gauge);
             if (showBoss) LabyrinthHudView.Fill(view.BossFill,bossBar.Displayed);
             if (!live) return;
             if (reveal != run.Data.revealLayout) Refresh(manager.Current.Room);
@@ -136,6 +155,19 @@ namespace DarkFantasy
             Vector3 position = target ? target.transform.position : current.spawnPoint.position;
             bool near = exit ? manager.InsideExit :
                 (manager.Body.position-(Vector2)position).sqrMagnitude <= promptRadius*promptRadius;
+            if (current.MerchantReady && !near)
+            {
+                position=current.MerchantPoint;
+                landmark=true;
+                usable=true;
+                near=current.NearMerchant;
+            }
+            if(current.NearMerchant) {position=current.MerchantPoint; near=usable=true;}
+            else if (current.NearChest)
+            {
+                position=current.ChestMarker.position;
+                near=usable=true;
+            }
             bool prompt = !inventoryOpen && usable && near;
             bool marker = !inventoryOpen && landmark && !prompt;
             view.Prompt.gameObject.SetActive(prompt);
@@ -147,9 +179,10 @@ namespace DarkFantasy
             if (prompt) view.Prompt.anchoredPosition = local + Vector2.up*130;
             if (marker)
             {
-                if (view.Marker.marker != room.Type)
+                var markerType=current.MerchantReady?RoomType.Shop:room.Type;
+                if (view.Marker.marker != markerType)
                 {
-                    view.Marker.marker = room.Type;
+                    view.Marker.marker = markerType;
                     view.Marker.SetVerticesDirty();
                 }
                 view.Marker.rectTransform.anchoredPosition = local + Vector2.up*90;

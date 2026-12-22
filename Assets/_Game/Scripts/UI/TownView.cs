@@ -9,13 +9,14 @@ using DarkFantasy.Data;
 namespace DarkFantasy
 {
     // 시설 간 공통 프레임을 사용하고 내용은 열거나 거래에 성공했을 때만 다시 그린다.
-    internal sealed class TownView
+    internal sealed partial class TownView
     {
         readonly Font font;
         readonly RectTransform root;
         RectTransform overlay, panel;
         Text wallet, prompt;
         LabyrinthKind destination;
+        int tier;
         int page;
         TownFacility current;
         static readonly Color gold=new Color32(233,193,124,255), paper=new Color32(238,232,219,255),
@@ -175,7 +176,13 @@ namespace DarkFantasy
                         Button("이전",50,660,140,()=>{page--; Show(town,facility);},page>0);
                         Button("다음",204,660,140,()=>{page++; Show(town,facility);},page+1<length);
                     }
+                    if(jobs) Button("여정 · 스킨",369,660,276,town.OpenAccount);
                     bool active=jobs ? selected==job : blade==gear;
+                    if(jobs && !r.Hero(selected.id).owned)
+                    {
+                        Button($"해금  {selected.unlockPrice} 다이아",723,660,335,()=>Campaign.UnlockClass(selected),r.diamonds>=selected.unlockPrice);
+                        break;
+                    }
                     Button(active ? (jobs?"선택한 직업":"장착 중") : jobs?"직업 선택":"장착",750,660,310,
                         ()=>Campaign.Choose(selected,blade),blade && !active,!active);
                     if (active) Box(panel,750,720,310,3,gold);
@@ -191,9 +198,9 @@ namespace DarkFantasy
                         Label(panel,$"{value:g}     →     {value+bonus:g}",465,y,380,76,28,gold);
                         Label(panel,$"+ {bonus:g}",883,y,150,76,23,paper);
                     }
-                    Row("최대 생명력",stats.maxHealth,step.health,314);
-                    Row("공격력",stats.attackPower,step.attack,405);
-                    Row("방어력",stats.defense,step.defense,496);
+                    Row("최대 생명력",stats.maxHealth,max?0:job.healthGrowth,314);
+                    Row("공격력",stats.attackPower,max?0:job.attackGrowth,405);
+                    Row("방어력",stats.defense,max?0:job.defenseGrowth,496);
                     Label(panel,max?"모든 성장을 마쳤습니다.":$"필요 마석    {step.cost:N0}",60,655,560,65,28,gold);
                     Button("레벨 상승",750,660,310,()=>Campaign.LevelUp(level),!max && r.mana>=step.cost,true);
                     break;
@@ -217,13 +224,19 @@ namespace DarkFantasy
                     bool trial=destination==LabyrinthKind.TrialLabyrinth;
                     Button("시련의 미궁",55,212,490,()=>{destination=LabyrinthKind.TrialLabyrinth;Show(town,facility);},true,trial);
                     Button(r.unlocked?"각성의 미궁":"각성의 미궁   ·   잠김",575,212,490,()=>{destination=LabyrinthKind.AwakeningLabyrinth;Show(town,facility);},r.unlocked,!trial);
-                    Label(panel,r.unlocked?"5층   ·   층마다 5개 스테이지":"시련의 미궁 5-5 클리어 시 각성의 미궁 해금",60,283,1000,55,23,dim);
+                    tier=Mathf.Min(tier,r.Highest(destination));
+                    var ranks=DungeonDifficultyData.Load().ranks;
+                    for(int i=0;i<5;i++)
+                    {
+                        int pick=i;
+                        Button(ranks[i].title,55+i*205,284,190,()=>{tier=pick;Show(town,facility);},pick<=r.Highest(destination),tier==pick);
+                    }
                     Icon(gear?gear.icon:null,60,352,80);
                     Label(panel,gear?gear.displayName:"무기 미선택",160,352,820,80,30,gold);
                     Label(panel,Stats(stats),60,438,1000,95,24,paper);
                     var bought=passives.Where(x=>r.Rank(job.id,x.id)>0).Select(x=>x.title+" "+r.Rank(job.id,x.id)+"단계").ToArray();
                     Label(panel,"패시브    "+(bought.Length==0?"없음":string.Join(" · ",bought)),60,535,1000,90,22,dim);
-                    Button(trial?"시련의 미궁 입장":"각성의 미궁 입장",695,660,365,()=>Campaign.Enter(destination),Campaign.Valid(job,gear) && (trial || r.unlocked),true);
+                    Button(trial?"시련의 미궁 입장":"각성의 미궁 입장",695,660,365,()=>Campaign.Enter(destination,tier),Campaign.Valid(job,gear) && (trial || r.unlocked),true);
                     break;
             }
         }
@@ -234,7 +247,7 @@ namespace DarkFantasy
             ui.Frame(run.Cleared?"미궁 클리어":"도전 실패",null);
             ui.Label(ui.panel,run.Data.displayName,60,186,1000,90,42,gold,TextAnchor.MiddleCenter);
             ui.Label(ui.panel,$"{run.Floor}층   ·   {run.StageNumber} 스테이지",60,286,1000,72,30,paper,TextAnchor.MiddleCenter);
-            ui.Label(ui.panel,$"획득 마석  {Campaign.Reward:N0}      ·      획득 각성석  0",60,416,1000,64,27,paper,TextAnchor.MiddleCenter);
+            ui.Label(ui.panel,$"획득 {(run.Data.kind==LabyrinthKind.TrialLabyrinth?"마석":"각성석")}  {Campaign.Reward:N0}",60,416,1000,64,27,paper,TextAnchor.MiddleCenter);
             if (run.Cleared && run.Data.kind==LabyrinthKind.TrialLabyrinth)
                 ui.Label(ui.panel,"각성의 미궁 입장 가능",60,500,1000,55,23,gold,TextAnchor.MiddleCenter);
             ui.Button("마을 귀환",375,638,370,()=>Campaign.Return(),true,true);

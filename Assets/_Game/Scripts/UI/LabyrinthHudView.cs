@@ -14,7 +14,8 @@ namespace DarkFantasy
         public readonly RectTransform Root, Boss, Wallet, Prompt;
         public readonly Text Title, Stage, Money, Life, BossName, Result, Key;
         public readonly HudGraphic Map, Marker;
-        public readonly RectTransform HeroFill, BossFill;
+        public readonly RectTransform HeroFill, DashFill, BossFill, ExperienceFill;
+        public readonly Text Experience;
 #if UNITY_EDITOR
         public readonly Text Diagnostics;
 #endif
@@ -41,11 +42,17 @@ namespace DarkFantasy
             Map.kind = HudGraphic.Kind.Map;
             Map.raycastTarget = false;
 
-            var health = Place(Root,"Player Health",Vector2.zero,36,35,392,66);
+            var health = Place(Root,"Player Health",Vector2.zero,36,62,392,66);
             HeroFill = Gauge(health,338,30,33,18);
             Icon(health,HudGraphic.Kind.Ruby,Vector2.zero,0,3,60);
             Icon(health,HudGraphic.Kind.Ornament,Vector2.zero,356,19,28);
             Life = Label(health,"Health value",Vector2.zero,56,12,288,42,23,Bone,TextAnchor.MiddleCenter);
+
+            var track=Plate(Root,"Run experience",72,58,330,7,Ink);
+            ExperienceFill=Plate(track,"Progress",1,1,328,5,new Color32(221,177,82,255));
+            var dash=Plate(Root,"Dash",72,15,110,6,Ink);
+            DashFill=Plate(dash,"Charge",1,1,108,4,new Color32(109,213,197,255));
+            Experience=Label(Root,"Run level",Vector2.zero,72,23,358,33,19,Bone,TextAnchor.MiddleLeft);
 
             Wallet = Place(Root,"Gold",BottomRight,-43,40,240,48);
             Icon(Wallet,HudGraphic.Kind.Coin,BottomRight,0,2,44);

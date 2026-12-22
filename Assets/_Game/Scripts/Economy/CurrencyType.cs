@@ -5,6 +5,6 @@ namespace DarkFantasy.Data
     {
         Gold = 0,
         ManaStone = 1,
-        AwakeningStone = 2
+        AwakeningStone = 2, Diamond = 3, Moonstone = 4
     }
 }

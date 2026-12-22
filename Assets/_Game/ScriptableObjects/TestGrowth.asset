@@ -186,4 +186,8 @@ MonoBehaviour:
         totalBonus: 2
       - cost: 168000
         totalBonus: 4
+  objectives: []
+  passes:
+  - {fileID: 11400000, guid: 4b4e47fafaf4e66479070ebda8b0c62f, type: 2}
+  awakeningReward: 50000
   trialReward: 25000

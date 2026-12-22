@@ -15,6 +15,12 @@ namespace DarkFantasy
         bool reveal;
         readonly Vector2[] cells = new Vector2[9];
         float pitch;
+        Vector2 position;
+        public void Track(Vector2 local)
+        {
+            if ((position-local).sqrMagnitude<.025f) return;
+            position=local; SetVerticesDirty();
+        }
         static readonly Color32 gold = new(247,194,100,255), pale = new(255,235,174,255),
             ink = new(13,12,19,249), bronze = new(151,104,52,255), stone = new(101,98,112,255);
 
@@ -100,11 +106,27 @@ namespace DarkFantasy
                 int half=Mathf.Min((int)pitch/2-2,active?19:r.Visited?16:12);
                 Color32 edge=active?gold:r.Visited?new Color32(199,186,151,255):stone;
                 void Square(int h,Color32 c) => RectPixel(v,p.x-h,p.y-h,2*h,2*h,c);
-                Square(half+1,ink);
-                Square(half-1,edge);
-                Square(half-(active?4:3),active?new Color32(84,52,23,255):ink);
-                if (r.Visited) Glyph(v,p,r.HasExit ? RoomType.Exit : r.Type,active?pale:edge,2);
-                else Square(2,stone);
+                if (r.Visited && r.Cave!=null)
+                {
+                    float unit=half/14f;
+                    for(int y=0;y<CaveLayout.H;y++)
+                        for(int x=0;x<CaveLayout.W;)
+                        {
+                            if (!r.Cave.open[x,y]) { x++; continue; }
+                            int end=x+1;
+                            while(end<CaveLayout.W && r.Cave.open[end,y]) end++;
+                            RectPixel(v,p.x+(x-14)*unit,p.y+(y-9)*unit,(end-x)*unit,unit+.2f,edge);
+                            x=end;
+                        }
+                    Glyph(v,p,r.HasExit?RoomType.Exit:r.Type,ink,1);
+                    if(active)
+                    {
+                        var dot=p+position*(2*unit);
+                        RectPixel(v,dot.x-3,dot.y-3,6,6,ink);
+                        RectPixel(v,dot.x-2,dot.y-2,4,4,new Color32(83,255,231,255));
+                    }
+                }
+                else { Square(half,stone); Square(half-2,ink); Square(2,stone); }
                 if (active)
                 {
                     RectPixel(v,p.x-6,p.y+half+4,12,3,gold);

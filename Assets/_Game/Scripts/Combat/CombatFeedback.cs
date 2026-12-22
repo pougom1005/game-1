@@ -17,6 +17,7 @@ namespace DarkFantasy
         BossHealthBar boss;
         LabyrinthPanel hud;
         public bool HideOverhead { get; set; }
+        public Color BaseTint {get;set;}=Color.white;
         float fraction;
         float hitAt = -10;
         string label, damage;
@@ -84,7 +85,7 @@ namespace DarkFantasy
             }
             Color tint = health.IsDead ? Color.gray :
                 health.Effects.Frozen ? Color.cyan :
-                enemy && enemy.State == EnemyState.Windup ? new Color(1f, .52f, .09f) : Color.white;
+                enemy && enemy.State == EnemyState.Windup ? new Color(1f, .52f, .09f) : BaseTint;
             visual.color = flash.Resolve(tint);
             if (owner && health.IsDead)
             {

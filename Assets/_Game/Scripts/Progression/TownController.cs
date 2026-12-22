@@ -16,6 +16,12 @@ namespace DarkFantasy
         WeaponController weapon;
         TownView ui;
         float previousScale;
+        bool account;
+        internal void OpenAccount()
+        {
+            account=true;
+            ui.Account(this);
+        }
 
         void Awake()
         {
@@ -38,16 +44,24 @@ namespace DarkFantasy
             player.ApplyProgress();
             if (weapon.Equipped!=Campaign.Weapon) weapon.SetWeapon(Campaign.Weapon);
             ui.Wallet();
-            if (Opened) ui.Show(this,Opened);
+            if(account) ui.Account(this);
+            else if (Opened) ui.Show(this,Opened);
         }
 
         void Update()
         {
             if (Campaign.Loading) return;
             var keys=Keyboard.current;
-            if (Opened)
+            if (Opened || account)
             {
                 if (keys?.escapeKey.wasPressedThisFrame==true) Close();
+                return;
+            }
+            if(keys?.pKey.wasPressedThisFrame==true)
+            {
+                previousScale=Time.timeScale;
+                Time.timeScale=0;
+                OpenAccount();
                 return;
             }
             // 시설을 미리 연결하고 가장 가까운 상호작용 지점을 고른다.
@@ -76,7 +90,8 @@ namespace DarkFantasy
 
         public void Close()
         {
-            if (!Opened || Campaign.Loading) return;
+            if ((!Opened && !account) || Campaign.Loading) return;
+            account=false;
             Opened=null;
             Nearest=null;
             ui.Hide();
@@ -86,10 +101,22 @@ namespace DarkFantasy
         void OnDestroy()
         {
             Campaign.Changed-=Refresh;
-            if (Opened && !Campaign.Loading) Time.timeScale=previousScale;
+            if ((Opened || account) && !Campaign.Loading) Time.timeScale=previousScale;
         }
 
 #if UNITY_EDITOR
+        [ContextMenu("테스트 / 활성 패스 한 레벨 경험치")]
+        void GrantPassXp()
+        {
+            if(!Application.isPlaying || !Campaign.InTown || !Campaign.ActivePass) return;
+            var pass=Campaign.ActivePass;
+            int level=Campaign.Record.Track(pass).level;
+            if(level>=50) return;
+            Campaign.EarnXP(pass.Required(level));
+            Campaign.Flush();
+            Refresh();
+        }
+
         [ContextMenu("테스트 / 성장 재화 지급")]
         void GrantTestFunds()
         {

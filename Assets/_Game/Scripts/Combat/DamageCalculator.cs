@@ -12,6 +12,7 @@ namespace DarkFantasy
 
     public readonly struct DamageInfo
     {
+        public readonly bool Environment;
         public readonly GameObject Attacker;
         public readonly Faction SourceTeam;
         public readonly IDamageable Target;
@@ -37,8 +38,10 @@ namespace DarkFantasy
         public DamageInfo(GameObject attacker, IDamageable target, Faction team, TagSet tags,
             float power, float multiplier, float criticalChance, float criticalMultiplier,
             StatusEffectData statusSource = null, int depth = 0, ItemData item = null, RelicInstance originRelic = null,
-            SynergyModifiers snapshot = null, float? attackPortion = null)
+            SynergyModifiers snapshot = null, float? attackPortion = null,bool environment=false)
         {
+            Environment=environment;
+            if (attacker && team==Faction.Enemy && attacker.TryGetComponent<Health>(out var source)) power*=1+source.ZoneAttack;
             Synergies = attacker && team == Faction.Player ? attacker.GetComponent<SynergyController>() : null;
             Bonuses = snapshot ?? (Synergies ? Synergies.Bonuses : null);
             AttackPortion = attackPortion ?? power;
@@ -110,7 +113,7 @@ namespace DarkFantasy
             float chance = CriticalChance(info);
             bool critical = rollCritical && (chance >= 1f || (chance > 0f && Random.value < chance));
             if (critical) damage *= info.CriticalMultiplier;
-            if (!info.StatusSource || !info.StatusSource.ignoreDefense)
+            if (!info.Environment && (!info.StatusSource || !info.StatusSource.ignoreDefense))
                 damage = ApplyDefense(damage, defense * (1 - Mathf.Clamp01(Bonus(SynergyEffect.Penetration))));
             if (mods != null)
             {

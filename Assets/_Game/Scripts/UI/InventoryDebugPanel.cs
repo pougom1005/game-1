@@ -22,6 +22,8 @@ namespace DarkFantasy
         SharedItemData candidate;
         ItemSource source;
         bool placing;
+        internal bool RewardOpen { get; set; }
+        internal System.Func<int,bool> ConfirmTrade;
         SharedSlots.Entry moveOrigin;
         public bool Placing => placing && Comparing;
         public event System.Action<SharedItemData,int> Acquired;
@@ -44,6 +46,8 @@ namespace DarkFantasy
                 }
                 else
                 {
+                    if (weapon) weapon.SuppressUiClick();
+                    ConfirmTrade=null;
                     selected=-1;
                     showWeapon=false;
                     candidate = null;
@@ -124,6 +128,19 @@ namespace DarkFantasy
             CancelReplacement();
         }
 
+        internal bool CanDrag => !Hidden && !Comparing && moving<0;
+
+        internal void Drop(int from,int to,SharedSlots.Entry expected)
+        {
+            var slots=inventory.Slots;
+            if (!CanDrag || expected==null || slots[from]!=expected || from==to) return;
+            // 드래그 중에는 데이터를 건드리지 않고 유효한 슬롯에 놓을 때만 한 번 이동한다.
+            bool follow=selected==from && !showWeapon;
+            bool swapped=selected==to && !showWeapon;
+            if (!slots.Move(from,to)) return;
+            if (follow || swapped) Select(follow ? to : from);
+        }
+
         public void BeginMove()
         {
             if (Hidden || Comparing || showWeapon || moving>=0) return;
@@ -165,6 +182,7 @@ namespace DarkFantasy
 
         public void CancelReplacement()
         {
+            ConfirmTrade=null;
             moving = -1;
             moveOrigin = null;
             candidate = null;
@@ -177,7 +195,9 @@ namespace DarkFantasy
             if (!Comparing) return false;
             var next = candidate;
             SharedItemData previous = null;
-            bool success = Placing ? inventory.AcquireAt(selected,next,source)>=0 :
+            var trade=ConfirmTrade;
+            if (trade!=null) previous=inventory.Slots[selected]?.Item;
+            bool success = trade!=null ? trade(selected) : Placing ? inventory.AcquireAt(selected,next,source)>=0 :
                 inventory.TryReplace(selected,next,out previous,source);
             if (!success)
             {
@@ -185,6 +205,7 @@ namespace DarkFantasy
                 Refresh();
                 return false;
             }
+            ConfirmTrade=null;
             candidate = null;
             Select(selected);
             if (previous) Replaced?.Invoke(previous,next);
@@ -217,6 +238,7 @@ namespace DarkFantasy
         void ReadInput(Keyboard keys)
         {
             var slots = inventory.Slots;
+            if (RewardOpen && !Comparing) return;
             if (keys.leftBracketKey.wasPressedThisFrame) Select(selected<=0 ? slots.Capacity-1 : selected-1);
             if (keys.rightBracketKey.wasPressedThisFrame) Select((selected+1)%slots.Capacity);
             if (Comparing)

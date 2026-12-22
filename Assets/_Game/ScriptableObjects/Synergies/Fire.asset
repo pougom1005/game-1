@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Fire
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.SynergyData
   id: Fire
-  displayName: "\uD654\uC5FC"
+  displayName: "\uBD88"
   description: "\uD654\uC0C1 \uCD5C\uB300 \uC911\uCCA9 \uBC0F \uD53C\uD574 \uC99D\uAC00"
   icon: {fileID: 21300000, guid: 4ec090c2335d0d74184537a49a0e5454, type: 3}
   elemental: 1

@@ -20,6 +20,8 @@ MonoBehaviour:
   prefab: {fileID: 8041143813269201064, guid: 97489277980776d4586a106fae76cedb, type: 3}
   rank: 2
   rewards: {fileID: 0}
+  baseExperience: 1000
+  baseGold: 1000
   maxHealth: 400
   attackPower: 20
   defense: 5

@@ -18,13 +18,29 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 2b8991efc1c89af4b846c310d1672b1a, type: 3}
   baseStats:
     maxHealth: 100
-    attackPower: 0
-    defense: 0
+    attackPower: 20
+    defense: 10
     moveSpeed: 5
     attackSpeed: 1
-    criticalChance: 0
-    criticalMultiplier: 2
+    criticalChance: 0.05
+    criticalMultiplier: 1.5
     cooldownReduction: 0
+  attackGrowth: 2
+  defenseGrowth: 1
+  healthGrowth: 10
+  unlockPrice: 0
+  skins:
+  - {fileID: 11400000, guid: 1f7fc92dc12dcfe4888376e3af182dd8, type: 2}
+  - {fileID: 11400000, guid: 8b48221b8795de04bad1c6637ad31bac, type: 2}
+  - {fileID: 11400000, guid: ad5f9e77ace6f754a88c6c8b6bc4c25e, type: 2}
+  - {fileID: 11400000, guid: 00f4d041e7fb9564584dfb4c70d9aff2, type: 2}
+  - {fileID: 11400000, guid: 16a810bccbaa68f419bfcb1ffa39386d, type: 2}
+  dash:
+    charges: 1
+    duration: 0.2
+    distance: 3
+    cooldown: 3
+    immunity: 0.2
   passives: []
   exclusiveWeapons:
   - {fileID: 11400000, guid: 1acc21b82c708704d82c11330309d084, type: 2}

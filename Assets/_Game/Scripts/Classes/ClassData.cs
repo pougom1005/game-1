@@ -2,6 +2,13 @@ using UnityEngine;
 
 namespace DarkFantasy.Data
 {
+    [System.Serializable] public sealed class DashSettings
+    {
+        [Min(1)] public int charges=1;
+        [Min(.01f)] public float duration=.2f, distance=3;
+        [Min(0)] public float cooldown=3, immunity=.2f;
+    }
+
     [CreateAssetMenu(menuName = "Dark Fantasy/Class", fileName = "ClassData")]
     public sealed class ClassData : ScriptableObject
     {
@@ -10,6 +17,20 @@ namespace DarkFantasy.Data
         [TextArea] public string description;
         public Sprite icon;
         public StatValues baseStats;
+        public float attackGrowth, defenseGrowth, healthGrowth;
+        [Min(0)] public int unlockPrice=2000;
+        public SkinData[] skins=System.Array.Empty<SkinData>();
+        public DashSettings dash=new();
+
+        public StatValues AtLevel(int level)
+        {
+            int steps=Mathf.Clamp(level,1,GrowthData.MaxLevel)-1;
+            var value=baseStats;
+            value.attackPower+=attackGrowth*steps;
+            value.defense+=defenseGrowth*steps;
+            value.maxHealth+=healthGrowth*steps;
+            return value;
+        }
         public ScriptableObject[] passives = System.Array.Empty<ScriptableObject>();
 
         // 입장 전에 선택할 수 있는 직업 전용 무기 목록이다.

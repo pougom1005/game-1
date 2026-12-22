@@ -4,7 +4,7 @@ using DarkFantasy.Data;
 
 namespace DarkFantasy
 {
-    public enum ItemSource { General, Shop, Event, Combat, Elite, MiniBoss, Boss, Chest }
+    public enum ItemSource { General, Shop, Event, Combat, Elite, MiniBoss, Boss, Chest, LevelUp, SkillMerchant, RelicExchange, ImpMerchant }
 
     public sealed class SharedSlots
     {
@@ -93,8 +93,14 @@ namespace DarkFantasy
         {
             if (!item || item is not SharedItemData data ||
                 string.IsNullOrWhiteSpace(data.id) || data.tags == null) return false;
-            if (data is CommonSkillData skill) return skill.isCooldownDefined;
-            return source != ItemSource.Chest && data is RelicData relic && relic.effects != null &&
+            bool chest = source is ItemSource.Chest or ItemSource.Combat or ItemSource.Elite or ItemSource.MiniBoss or ItemSource.Boss;
+            if (data is CommonSkillData skill)
+                return !chest && source is not (ItemSource.RelicExchange or ItemSource.ImpMerchant) && skill.isCooldownDefined;
+            if (source is ItemSource.LevelUp or ItemSource.SkillMerchant) return false;
+            if (data is not RelicData relic) return false;
+            if (relic.rarity == RelicRarity.Special &&
+                source is not (ItemSource.Event or ItemSource.RelicExchange or ItemSource.ImpMerchant)) return false;
+            return relic.effects != null &&
                 !Array.Exists(relic.effects, e => e == null) && !Contains(SharedItemType.Relic, relic.id);
         }
 
@@ -139,6 +145,26 @@ namespace DarkFantasy
             }
             if (old != null && next != null) TagsReplaced?.Invoke(old.Item,next.Item);
             else TagsChanged?.Invoke((old ?? next).Item,next != null);
+        }
+
+        internal bool ExchangeSkills(SkillController owner,List<Entry> old,List<CommonSkillData> items)
+        {
+            if(old.Count!=items.Count) return false;
+            var next=new Entry[old.Count];
+            for(int i=0;i<old.Count;i++)
+            {
+                if(this[old[i].Slot]!=old[i] || old[i].Skill==null || !CanOffer(items[i],ItemSource.SkillMerchant)) return false;
+                next[i]=new Entry(items[i],owner,old[i].Slot);
+            }
+            for(int i=0;i<old.Count;i++)
+            {
+                entries[next[i].Slot]=next[i];
+                old[i].MoveTo(-1);
+            }
+            for(int i=0;i<old.Count;i++)
+                if(IsEquipped(next[i].Slot)) UpdateEquipment(old[i],next[i]);
+            Changed?.Invoke();
+            return true;
         }
 
         internal bool Remove(int slot)

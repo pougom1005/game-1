@@ -34,6 +34,8 @@ namespace DarkFantasy
             foreach (var element in hit.Tags.elementTags)
             {
                 var effect = Find(element);
+                if (hit.Attacker && hit.Attacker.TryGetComponent<EnemyController>(out var enemy) &&
+                    enemy.Data.variant!=null && enemy.Data.variant.status && enemy.Data.variant.element==element) effect=enemy.Data.variant.status;
                 if (!effect || effect.trigger == EffectTrigger.Manual || effect.effectType == StatusEffectType.Blessing) continue;
                 target.Effects.Apply(effect, new StatusEffectContext(hit));
             }

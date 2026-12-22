@@ -6,7 +6,7 @@ namespace DarkFantasy.Data
     [Serializable] public struct LevelStep
     {
         [Min(1)] public int cost;
-        public float health, attack, defense;
+        [HideInInspector] public float health, attack, defense;
     }
 
     [Serializable] public struct PassiveRank
@@ -32,9 +32,12 @@ namespace DarkFantasy.Data
     public sealed class GrowthData : ScriptableObject
     {
         public const int MaxLevel = 30;
-        public LevelStep[] levels = new LevelStep[MaxLevel-1];
+        [Tooltip("테스트 비용표 · 직업별 성장량은 ClassData에서 설정")] public LevelStep[] levels = new LevelStep[MaxLevel-1];
         public ClassGrowth[] classes;
-        [Header("시련 전체 클리어 테스트 보상")]
+        public ObjectiveData[] objectives=Array.Empty<ObjectiveData>();
+        public PassData[] passes=Array.Empty<PassData>();
+        [Header("완전 클리어 기본 보상")]
+        [Min(1)] public int awakeningReward=50000;
         [Range(20000,30000)] public int trialReward = 25000;
 
         public ClassGrowth For(ClassData job) => Array.Find(classes,c=>c.job==job);

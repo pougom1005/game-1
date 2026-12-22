@@ -12,7 +12,12 @@ namespace DarkFantasy
         public int Floor { get; internal set; }
         public int StageNumber { get; internal set; }
         public StageRuntimeData Stage { get; internal set; }
+        public DungeonThemeData[] Themes {get;internal set;}
+        public DungeonThemeData Theme=>Themes[Floor-1];
+        public int Tier {get;internal set;}
+        public DungeonDifficultyData Balance {get;internal set;}
         public StageData Difficulty => Data.Difficulty(Floor,StageNumber);
+        public RunEconomy Economy { get; internal set; }
         int gold;
         public event Action<int> GoldChanged;
         public int Gold
@@ -20,6 +25,7 @@ namespace DarkFantasy
             get => gold;
             set
             {
+                value=Mathf.Max(0,value);
                 if (gold == value) return;
                 gold = value;
                 GoldChanged?.Invoke(value);
@@ -33,6 +39,8 @@ namespace DarkFantasy
     public sealed class LabyrinthManager : MonoBehaviour
     {
         public LabyrinthData trial, awakening;
+        public RunEconomyData economyData;
+        public RewardController Rewards { get; private set; }
         public LabyrinthKind selection;
         public bool fixedSeed;
         public int seed;
@@ -65,6 +73,8 @@ namespace DarkFantasy
             Body = player.GetComponent<Rigidbody2D>();
             inventory = player.GetComponent<InventoryDebugPanel>();
             if (inventory) inventory.Hidden = true;
+            if (!economyData) economyData=Resources.Load<RunEconomyData>("RunEconomy");
+            Rewards=new RewardController(this,inventory);
             Hero.Died += Fail;
             if (Campaign.Running)
             {
@@ -93,6 +103,8 @@ namespace DarkFantasy
 
         void OnDestroy()
         {
+            if(Campaign.Running) Campaign.Flush();
+            Rewards?.Dispose();
             AwakeningUnlockRequested -= Campaign.Unlock;
             OnLabyrinthEnded -= ShowResult;
             if (player && player.Stats && Hero) Hero.Died -= Fail;
@@ -111,7 +123,12 @@ namespace DarkFantasy
         {
             var data = kind==LabyrinthKind.TrialLabyrinth ? trial : awakening;
             int runSeed = fixedSeed ? seed : Guid.NewGuid().GetHashCode();
-            if (!Load(new LabyrinthRunState { Data=data, Seed=runSeed },floor,stage)) return false;
+            if (!economyData || !economyData.Valid || Rewards.Active) return false;
+            var balance=DungeonDifficultyData.Load();
+            if (!balance || balance.ranks.Length!=5) return false;
+            var run=new LabyrinthRunState { Data=data, Seed=runSeed, Themes=DungeonThemeData.Draw(runSeed), Balance=balance, Tier=Campaign.Running?Campaign.Tier:0 };
+            run.Economy=new RunEconomy(run,player,economyData);
+            if (!Load(run,floor,stage)) return false;
             player.GetComponent<PlayerMovement>().enabled = true;
             player.GetComponent<WeaponController>().enabled = true;
             return true;
@@ -122,8 +139,7 @@ namespace DarkFantasy
             if (changing || Hero.IsDead || !run.Data) return false;
             var d = run.Data.Difficulty(floor,stage);
             if (d==null || !run.Data.template || !d.normal || !d.elite || !d.miniBoss || !d.boss ||
-                !d.normal.prefab || !d.elite.prefab || !d.miniBoss.prefab || !d.boss.prefab ||
-                d.enemies<1 || d.elites<1 || d.healthScale<=0 || d.attackScale<=0)
+                !d.normal.prefab || !d.elite.prefab || !d.miniBoss.prefab || !d.boss.prefab)
             {
                 Debug.LogError("미궁 방 또는 난이도 설정을 확인하세요.",this);
                 return false;
@@ -160,6 +176,7 @@ namespace DarkFantasy
             Vector3 center = new Vector3(room.Cell.x*40 + ((Run.Floor-1)*5+Run.StageNumber-1)*800,room.Cell.y*40,0);
             Current = Instantiate(Run.Data.template,center,Quaternion.identity,transform);
             var position = Current.Enter(this,room,from);
+            Body.GetComponent<PlayerDodge>().Cancel();
             Body.linearVelocity = Vector2.zero;
             Body.position = position;
             Body.transform.position = position;
@@ -170,11 +187,11 @@ namespace DarkFantasy
                 room.Interaction = InteractionState.Running;
                 EventRequested?.Invoke(room);
             }
-            if (room.Type==RoomType.Shop) ShopRequested?.Invoke(room);
+
         }
 
         bool Ready => Run != null && !Run.Ended && !changing && !Hero.IsDead && movedFrame!=Time.frameCount &&
-            (!inventory || inventory.Hidden);
+            (!inventory || inventory.Hidden) && !Rewards.Active && Run.Economy.Waiting==0;
 
         public bool TryMove(RoomDoor door)
         {
@@ -207,6 +224,11 @@ namespace DarkFantasy
         public bool UseExit()
         {
             if (!Ready || !InsideExit || !Run.Stage.ExitReady) return false;
+            if (Run.Economy.Pending!=null)
+            {
+                Rewards.Show(Run.Economy.Pending);
+                return false;
+            }
             if (Run.Final) Finish(true);
             else if (Run.StageNumber==5) return Load(Run,Run.Floor+1,1);
             else return Load(Run,Run.Floor,Run.StageNumber+1);
@@ -220,6 +242,8 @@ namespace DarkFantasy
             if (Run==null || Run.Ended) return;
             Run.Ended = true;
             Run.Cleared = clear;
+            Rewards.Dispose();
+            Run.Economy.Reset();
             Current.gameObject.SetActive(false);
             player.GetComponent<PlayerMovement>().enabled = false;
             player.GetComponent<WeaponController>().enabled = false;
@@ -240,6 +264,7 @@ namespace DarkFantasy
 
         void Update()
         {
+            if (Run!=null && !Run.Ended && Rewards.Tick()) return;
             var k = Keyboard.current;
             if (Campaign.Loading || k==null || (inventory && !inventory.Hidden)) return;
 #if UNITY_EDITOR
@@ -252,8 +277,14 @@ namespace DarkFantasy
 #endif
             if (!Ready) return;
             if (!k.eKey.wasPressedThisFrame) return;
-            if (Current.Room.Type==RoomType.Rest) RestRequested?.Invoke(Hero);
-            else if (Current.Room.Type==RoomType.Shop) ShopRequested?.Invoke(Current.Room);
+            if(Current.NearMerchant) Rewards.VisitMerchant();
+            else if (Current.NearChest) Rewards.Show(Current.Room.Chest);
+            else if (Current.Room.Type==RoomType.Rest) RestRequested?.Invoke(Hero);
+            else if (Current.Room.Type==RoomType.Shop && (Body.position-(Vector2)Current.spawnPoint.position).sqrMagnitude<=1.44f)
+            {
+                ShopRequested?.Invoke(Current.Room);
+                Rewards.Show(Run.Economy.Shop(Current.Room));
+            }
 #if UNITY_EDITOR
             else if (debugMode && Current.Room.Type==RoomType.Event) CompleteEvent(Current.Room);
 #endif

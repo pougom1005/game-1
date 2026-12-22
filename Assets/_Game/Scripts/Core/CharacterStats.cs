@@ -44,8 +44,31 @@ namespace DarkFantasy
             RefreshStats();
         }
 
+        SpriteRenderer visual;
+        Sprite original;
+        GameObject skinEffect;
+        SkinData worn;
+        void Dress()
+        {
+            if(!visual) return;
+            var id=Campaign.Record.Hero(Class.id).skin;
+            var skin=System.Array.Find(Class.skins,x=>x && x.job==Class && x.id==id && Campaign.Record.skins.Contains(id));
+            if (skin==worn) return;
+            if (skinEffect) Destroy(skinEffect);
+            worn=skin;
+            if(TryGetComponent<CombatFeedback>(out var feedback))
+            {
+                feedback.BaseTint=skin && skin.id.StartsWith("preview_") && ColorUtility.TryParseHtmlString(skin.ColorHex,out var tint)?tint:Color.white;
+                visual.color=feedback.BaseTint;
+            }
+            visual.sprite=skin && skin.sprite?skin.sprite:original;
+            if(skin && skin.effect) skinEffect=Instantiate(skin.effect,visual.transform);
+            if(visual.TryGetComponent<Animator>(out var animator)) animator.runtimeAnimatorController=skin?skin.animationController:null;
+        }
         void Awake()
         {
+            visual=transform.Find("Visual")?.GetComponent<SpriteRenderer>();
+            if(visual) original=visual.sprite;
             Health = GetComponent<Health>();
             Health.Team = Faction.Player;
             Class = Campaign.AppliesTo(gameObject) ? Campaign.Job : characterClass;
@@ -69,17 +92,8 @@ namespace DarkFantasy
             var rules = Campaign.Rules;
             // 영구 출처만 교체하여 유물과 일시 효과를 보존한다.
             modifiers.RemoveWhere(m=>m.ProgressionSource!=null);
-            float hp=0, attack=0, defense=0;
-            for (int i=0;i<profile.level-1;i++)
-            {
-                var step = rules.levels[i];
-                hp+=step.health;
-                attack+=step.attack;
-                defense+=step.defense;
-            }
-            modifiers.Add(new StatModifier("level",StatKind.MaxHealth,hp));
-            modifiers.Add(new StatModifier("level",StatKind.Attack,attack));
-            modifiers.Add(new StatModifier("level",StatKind.Defense,defense));
+            Base = Class.AtLevel(profile.level);
+            Dress();
             foreach (var passive in rules.For(Class).passives)
             {
                 int rank = profile.Rank(Class.id,passive.id);

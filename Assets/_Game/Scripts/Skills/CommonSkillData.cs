@@ -10,6 +10,20 @@ namespace DarkFantasy.Data
     public sealed class CommonSkillData : SharedItemData
     {
         public override SharedItemType ItemType => SharedItemType.CommonSkill;
+        [Tooltip("복수 원소 중 카드에 표시할 원소입니다. 태그에 없으면 첫 번째 원소를 사용합니다.")]
+        public ElementTag displayElement;
+
+        // 표시만 결정한다. 실제 공격 태그와 시너지 기여도는 원본 배열 그대로 사용한다.
+        public ElementTag CardElement
+        {
+            get
+            {
+                var elements = tags?.elementTags;
+                if (elements == null || elements.Length == 0) return ElementTag.NonElemental;
+                return System.Array.IndexOf(elements,displayElement) >= 0 ? displayElement : elements[0];
+            }
+        }
+
         public GameObject skillPrefab, visualEffect;
         public AudioClip sound;
         public SkillExecution execution;

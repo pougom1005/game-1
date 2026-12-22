@@ -26,6 +26,12 @@ namespace DarkFantasy
         public readonly ModifierMode Mode;
         public readonly float Amount;
         public readonly string ProgressionSource;
+        internal StatModifier(StatKind stat,float amount)
+        {
+            Stat=stat;
+            Mode=ModifierMode.Percent;
+            Amount=amount;
+        }
         internal StatModifier(string source, StatKind stat, float amount)
         {
             ProgressionSource = source;

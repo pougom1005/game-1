@@ -14,7 +14,6 @@ namespace DarkFantasy
         [SerializeField] bool preserveProgress = true;
         [Tooltip("켜면 보관 중에도 남은 쿨타임이 감소합니다.")]
         public bool advanceStoredCooldowns;
-        PlayerDodge dodge;
         PlayerAim aim;
         WeaponController weapon;
         readonly System.Collections.Generic.List<SkillInstance> activeSkills = new(EquipmentRules.SharedSlotCount);
@@ -42,7 +41,6 @@ namespace DarkFantasy
         {
             Stats = GetComponent<CharacterStats>();
             Synergies = GetComponent<SynergyController>();
-            dodge = GetComponent<PlayerDodge>();
             aim = GetComponent<PlayerAim>();
             weapon = GetComponent<WeaponController>();
             Targeting = new SkillTargetingSystem(targets, walls);
@@ -122,7 +120,7 @@ namespace DarkFantasy
         }
 
         public bool CanCast(CommonSkillData data) => isActiveAndEnabled && !Campaign.Loading && Time.timeScale > 0 &&
-            !Stats.Health.IsDead && !Stats.Health.Effects.Frozen && (data.allowDuringDodge || !dodge.IsDodging);
+            !Stats.Health.IsDead && !Stats.Health.Effects.Frozen;
 
         internal DamageInfo Damage(CommonSkillData data, Health target, float multiplier = 1)
         {

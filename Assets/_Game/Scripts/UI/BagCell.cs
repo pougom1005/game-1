@@ -5,7 +5,8 @@ using DarkFantasy.Data;
 
 namespace DarkFantasy
 {
-    public sealed class BagCell : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
+    public sealed class BagCell : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler,
+        IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         public Image rim, surface, icon;
         public Text caption, badge;
@@ -14,6 +15,8 @@ namespace DarkFantasy
         public ItemFrame frame;
         public RectTransform tagStrip;
         public System.Action Click, Hover, Leave;
+        internal InventoryBagView Bag;
+        internal int Index;
         bool selected, hovered, stored;
         Color baseColor;
 
@@ -41,6 +44,8 @@ namespace DarkFantasy
             caption.gameObject.SetActive(card);
             frame.Bind(style,item);
             var art=icon.rectTransform;
+            // Image의 비율 보정 기준을 중앙에 둬서 세로 여백을 균등하게 나눈다.
+            art.pivot=Vector2.one*.5f;
             art.anchorMin=card ? new Vector2(.18f,.29f) : new Vector2(.16f,.17f);
             art.anchorMax=Vector2.one-art.anchorMin;
             art.offsetMin=art.offsetMax=Vector2.zero;
@@ -96,9 +101,26 @@ namespace DarkFantasy
         void OnDisable() => hovered = false;
         public void OnPointerEnter(PointerEventData e) { hovered = true; Tint(); Hover?.Invoke(); }
         public void OnPointerExit(PointerEventData e) { hovered = false; Tint(); Leave?.Invoke(); }
+        public void OnBeginDrag(PointerEventData e)
+        {
+            if (!Bag || e.button!=PointerEventData.InputButton.Left) return;
+            e.eligibleForClick=false;
+            Bag.StartDrag(Index,e);
+        }
+
+        public void OnDrag(PointerEventData e)
+        {
+            if (Bag) Bag.FollowDrag(Index,e);
+        }
+
+        public void OnEndDrag(PointerEventData e)
+        {
+            if (Bag) Bag.ReleaseDrag(Index,e);
+        }
+
         public void OnPointerClick(PointerEventData e)
         {
-            if (e.button == PointerEventData.InputButton.Left) Click?.Invoke();
+            if (!e.dragging && e.button == PointerEventData.InputButton.Left) Click?.Invoke();
         }
     }
 }

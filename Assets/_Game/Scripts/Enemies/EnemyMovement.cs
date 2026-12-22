@@ -28,8 +28,10 @@ namespace DarkFantasy
 
         void OnDisable() => remaining = 0;
 
+        Health health;
         void Awake()
         {
+            health=GetComponent<Health>();
             body = GetComponent<Rigidbody2D>();
             visual = GetComponentInChildren<SpriteRenderer>();
         }
@@ -44,7 +46,7 @@ namespace DarkFantasy
             Face(offset);
             // 동적 원형 콜라이더끼리 물리적으로 분리하고 정지 거리 안으로 파고들지 않는다.
             float remaining = Mathf.Max(0, offset.magnitude - stopRange + .001f);
-            body.linearVelocity = offset.normalized * Mathf.Min(speed, remaining / Time.fixedDeltaTime);
+            body.linearVelocity=health.Terrain(body.linearVelocity,offset.normalized*Mathf.Min(speed,remaining/Time.fixedDeltaTime),speed);
         }
 
         public void Stop() => body.linearVelocity = Vector2.zero;

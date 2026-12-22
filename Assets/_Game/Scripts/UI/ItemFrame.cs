@@ -16,7 +16,8 @@ namespace DarkFantasy
             skill=item is CommonSkillData;
             var relic=item as RelicData;
             glow=relic && relic.rarity==RelicRarity.Legendary && style.legendaryGlow;
-            color=relic ? style.Tint(relic.rarity) : style.cardEdge;
+            color=item is CommonSkillData data ? style.Tint(data.CardElement) :
+                relic ? style.Tint(relic.rarity) : Color.clear;
             enabled=item;
             SetVerticesDirty();
         }
@@ -67,13 +68,14 @@ namespace DarkFantasy
             Edge(v,card,style.cardBorder,color);
             Quad(v,card.x+6,card.y+28,card.width-12,1,color);
             Quad(v,card.x+6,card.yMax-27,card.width-12,1,color);
+            Color corner=Color.Lerp(color,Color.white,.32f);
             for (int i=0;i<4;i++)
             {
                 float x=(i&1)==0?card.x:card.xMax-4;
                 float y=i<2?card.y:card.yMax-4;
-                Quad(v,x,y,4,4,style.corner);
-                Quad(v,x+((i&1)==0?4:-6),y+1,6,2,style.corner);
-                Quad(v,x+1,y+(i<2?4:-6),2,6,style.corner);
+                Quad(v,x,y,4,4,corner);
+                Quad(v,x+((i&1)==0?4:-6),y+1,6,2,corner);
+                Quad(v,x+1,y+(i<2?4:-6),2,6,corner);
             }
         }
     }

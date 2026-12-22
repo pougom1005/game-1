@@ -2,13 +2,14 @@ using UnityEngine;
 
 namespace DarkFantasy.Data
 {
-    public enum RelicRarity { Common, Uncommon, Rare, Epic, Legendary }
+    // 기존 희귀·영웅·전설 데이터의 직렬화 번호를 유지한다.
+    public enum RelicRarity { Normal=0, Rare=2, Epic=3, Legendary=4, Special=5 }
 
     [CreateAssetMenu(menuName = "Dark Fantasy/Relic", fileName = "RelicData")]
     public sealed class RelicData : SharedItemData
     {
         public override SharedItemType ItemType => SharedItemType.Relic;
-        [Tooltip("표시용 등급입니다. 미지정 에셋은 일반 색상을 사용합니다.")]
+        [Tooltip("표시용 등급입니다. 미지정 에셋은 노말 색상을 사용합니다.")]
         public RelicRarity rarity;
         public RelicEffect[] effects = System.Array.Empty<RelicEffect>();
     }

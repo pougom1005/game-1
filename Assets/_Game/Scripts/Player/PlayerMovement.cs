@@ -59,7 +59,8 @@ namespace DarkFantasy
         {
             if (stats && stats.Health.Effects.Frozen)
             {
-                if (roll.IsDodging) roll.ResetDodge();
+                roll.Cancel();
+                roll.Step(Time.fixedDeltaTime,out _);
                 body.linearVelocity = Vector2.zero;
                 State = PlayerState.Frozen;
                 return;
@@ -75,7 +76,8 @@ namespace DarkFantasy
             // 2단계 이동 테스트 프리팹은 직업 없이도 기존 속도를 사용한다.
             float speed = stats ? stats.Final.moveSpeed : moveSpeed;
             if (weapon && weapon.BlocksMovement) speed = 0f;
-            body.linearVelocity = input * (speed * Mathf.Max(0f, SpeedMultiplier));
+            var desired=input*(speed*Mathf.Max(0f,SpeedMultiplier));
+            body.linearVelocity=stats?stats.Health.Terrain(body.linearVelocity,desired,stats.Base.moveSpeed):desired;
             State = body.linearVelocity.sqrMagnitude > 0f ? PlayerState.Moving : PlayerState.Idle;
         }
 

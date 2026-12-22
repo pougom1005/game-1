@@ -10,20 +10,20 @@ namespace DarkFantasy.Data
     public sealed class StageData
     {
         public EnemyData normal, elite, miniBoss, boss;
-        [Min(1)] public int enemies = 2, elites = 1;
-        [Min(.01f)] public float healthScale = 1, attackScale = 1;
+        [HideInInspector] public int enemies = 2, elites = 1;
+        [HideInInspector] public float healthScale = 1, attackScale = 1;
 
         public EnemyData Enemy(RoomType type) => type switch
         {
             RoomType.Combat => normal, RoomType.Elite => elite,
             RoomType.MiniBoss => miniBoss, RoomType.Boss => boss, _ => null
         };
-        public int Count(RoomType type) => type == RoomType.Combat ? enemies : type == RoomType.Elite ? elites : 1;
     }
 
     [Serializable]
     public sealed class FloorData
     {
+        public RegionTheme region;
         public StageData[] stages = new StageData[5];
     }
 

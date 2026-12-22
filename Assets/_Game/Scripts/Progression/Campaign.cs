@@ -13,11 +13,36 @@ namespace DarkFantasy
     }
 
     // 저장 시 에셋 참조 대신 고유 ID와 누적 진행 상태만 전달한다.
-    [Serializable] public sealed class ProgressRecord
+    [Serializable] public sealed partial class ProgressRecord
     {
         [Serializable] public sealed class Purchase { public string job, passive; public int rank; }
-        public int level = 1, mana, awakening;
+        public int mana, awakening;
+        [SerializeField,UnityEngine.Serialization.FormerlySerializedAs("level")] int legacyLevel=1;
+        public int level
+        {
+            get=>Hero(jobId).level;
+            set=>Hero(jobId).level=Mathf.Clamp(value,1,30);
+        }
+        [Serializable] public sealed class CharacterRecord
+        {
+            public string id,skin;
+            public int level=1;
+            public bool owned;
+        }
+        public List<CharacterRecord> characters=new();
+        public CharacterRecord Hero(string id)
+        {
+            var found=characters.Find(x=>x.id==id);
+            if(found!=null) return found;
+            found=new CharacterRecord{id=id,owned=id=="warrior",level=id=="warrior"?Mathf.Clamp(legacyLevel,1,30):1};
+            characters.Add(found);
+            return found;
+        }
+        public int diamonds,moonstones,rareTickets;
+        public List<string> skins=new();
         public bool unlocked;
+        public int trialTier, awakeningTier;
+        public int Highest(LabyrinthKind kind)=>kind==LabyrinthKind.TrialLabyrinth?trialTier:awakeningTier;
         public string jobId, weaponId;
         public List<Purchase> purchases = new();
 
@@ -25,15 +50,16 @@ namespace DarkFantasy
             purchases.Find(p=>p.job==job && p.passive==id)?.rank ?? 0;
     }
 
-    // 플레이 세션 안에서만 유지한다. 방, 전투 객체, 인벤토리 참조는 보관하지 않는다.
+    // 영구 기록만 직렬화하고 전투 객체와 런 인벤토리는 저장하지 않는다.
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
-    public static class Campaign
+    public static partial class Campaign
     {
         public static ProgressRecord Record { get; private set; } = new();
         public static GrowthData Rules { get; private set; }
         public static ClassData Job { get; private set; }
         public static WeaponData Weapon { get; private set; }
         public static LabyrinthKind Destination { get; private set; }
+        public static int Tier {get;private set;}
         public static bool Loading { get; private set; }
         public static bool Running { get; private set; }
         public static bool Returning { get; private set; }
@@ -50,6 +76,7 @@ namespace DarkFantasy
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
+            PeriodKey=_=>"preview";
             Record = new();
             Rules = null;
             Job = null;
@@ -70,9 +97,18 @@ namespace DarkFantasy
 
         internal static void Arrive(GrowthData rules)
         {
+            if(!Rules && store==null)
+            {
+                string directory=Application.persistentDataPath;
+#if UNITY_EDITOR
+                if(UnityEditor.SessionState.GetBool("DarkFantasy.IsolatedTests",false))
+                    directory=System.IO.Path.Combine(Application.temporaryCachePath,Guid.NewGuid().ToString("N"));
+#endif
+                Connect(new LocalProgressStore(directory,MockPurchaseService.Available));
+            }
             Rules = rules;
             Running = false;
-            var group = Array.Find(rules.classes,x=>x.job.id==Record.jobId) ?? rules.classes[0];
+            var group = Array.Find(rules.classes,x=>x.job.id==Record.jobId && Record.Hero(x.job.id).owned) ?? rules.classes[0];
             Job = group.job;
             Weapon = Array.Find(Job.exclusiveWeapons,x=>x && x.id==Record.weaponId && Valid(Job,x));
             if (!Weapon) Weapon = Array.Find(Job.exclusiveWeapons,x=>Valid(Job,x));
@@ -86,7 +122,7 @@ namespace DarkFantasy
 
         public static bool Choose(ClassData job, WeaponData weapon)
         {
-            if (!InTown || !job || Rules.For(job)==null || !Valid(job,weapon)) return false;
+            if (!InTown || !job || !Record.Hero(job.id).owned || Rules.For(job)==null || !Valid(job,weapon)) return false;
             Job = job;
             Weapon = weapon;
             Record.jobId = job.id;
@@ -95,6 +131,8 @@ namespace DarkFantasy
             return true;
         }
 
+        internal static void Flush()=>store?.Save(Record);
+
         static void Notify()
         {
             store?.Save(Record);
@@ -102,7 +140,7 @@ namespace DarkFantasy
         }
 
         public static int Balance(CurrencyType currency) => currency==CurrencyType.ManaStone ? Record.mana :
-            currency==CurrencyType.AwakeningStone ? Record.awakening : 0;
+            currency==CurrencyType.AwakeningStone ? Record.awakening : currency==CurrencyType.Diamond?Record.diamonds:currency==CurrencyType.Moonstone?Record.moonstones:0;
 
         // 지급과 소비는 요청 키로 멱등 처리한다. 잔액과 구매 결과를 함께 확정한 뒤 알린다.
         static bool Transact(CurrencyType currency,int delta,string key,Action commit)
@@ -132,7 +170,7 @@ namespace DarkFantasy
         {
             if (!InTown || expectedLevel!=Record.level || expectedLevel>=GrowthData.MaxLevel) return false;
             int cost=Rules.levels[expectedLevel-1].cost;
-            return cost>0 && Transact(CurrencyType.ManaStone,-cost,"level/"+expectedLevel,()=>Record.level++);
+            return cost>0 && Transact(CurrencyType.ManaStone,-cost,"level/"+Job.id+"/"+expectedLevel,()=>Record.level++);
         }
 
         public static bool Buy(int index,int expectedRank)
@@ -156,10 +194,12 @@ namespace DarkFantasy
             });
         }
 
-        public static bool Enter(LabyrinthKind kind)
+        public static bool Enter(LabyrinthKind kind,int tier=0)
         {
+            if (tier<0 || tier>4 || tier>Record.Highest(kind)) return false;
             if (!InTown || !Valid(Job,Weapon) ||
                 (kind!=LabyrinthKind.TrialLabyrinth && (kind!=LabyrinthKind.AwakeningLabyrinth || !Record.unlocked))) return false;
+            Tier=tier;
             Destination=kind;
             runId=Guid.NewGuid().ToString("N");
             settled=false;
@@ -176,10 +216,20 @@ namespace DarkFantasy
 
         internal static void Settle(LabyrinthRunState run)
         {
-            if (!Running || settled || !run.Ended) return;
+            if (!Running || settled || !run.Ended || run.Data.kind!=Destination || run.Tier!=Tier) return;
             settled=true;
-            if (run.Cleared && run.Final && run.Data.kind==LabyrinthKind.TrialLabyrinth &&
-                Grant(CurrencyType.ManaStone,Rules.trialReward,runId)) Reward=Rules.trialReward;
+            if (!run.Cleared || !run.Final) { Notify(); return; }
+            Report(Goal.Clear);
+            Report(Goal.TierClear);
+            int next=Math.Min(4,run.Tier+1);
+            bool trial=Destination==LabyrinthKind.TrialLabyrinth;
+            int amount=(int)Math.Round((trial?Rules.trialReward:Rules.awakeningReward)*run.Balance.ranks[run.Tier].reward);
+            Transact(run.Data.Reward,amount,"clear/"+runId,()=>
+            {
+                if (trial) Record.trialTier=Math.Max(next,Record.trialTier);
+                else Record.awakeningTier=Math.Max(next,Record.awakeningTier);
+                Reward=amount;
+            });
         }
 
         public static bool Return() => Running && settled && Travel("Town",false);

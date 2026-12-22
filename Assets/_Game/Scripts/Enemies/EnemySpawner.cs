@@ -23,18 +23,21 @@ namespace DarkFantasy
         public int AliveCount => alive.Count;
         public bool IsSpawning { get; private set; }
         public event Action Cleared;
+        internal event Action<EnemyData> Defeated;
         Transform roomRoot;
         public int Remaining => count - Spawned + AliveCount;
 
         // 방에 속한 적은 방이 제거될 때 함께 정리한다.
-        internal void StartEncounter(EnemyData source, int total, Health hero, Transform[] spawnPoints)
+        EnemyData[] roster;
+        internal void StartEncounter(EnemyData[] sources, Health hero, Transform[] spawnPoints)
         {
             startAutomatically = false;
             roomRoot = transform;
-            enemy = source;
+            roster=sources;
+            enemy=sources[0];
             player = hero;
             points = spawnPoints;
-            maxAlive = count = total;
+            maxAlive = count = sources.Length;
             StartSpawning();
         }
 
@@ -62,10 +65,11 @@ namespace DarkFantasy
 
         void Update()
         {
-            if (!IsSpawning || AliveCount >= maxAlive || Time.time < nextSpawn ||
+            if (Time.timeScale<=0 || !IsSpawning || AliveCount >= maxAlive || Time.time < nextSpawn ||
                 !player || player.IsDead || !player.isActiveAndEnabled) return;
 
             var point = points.Length == 0 ? transform : points[Spawned % points.Length];
+            if (roster!=null) enemy=roster[Spawned];
             var unit = Instantiate(enemy.prefab, point ? point.position : transform.position, Quaternion.identity, roomRoot);
             if (roomRoot && unit.Data != enemy) unit.ApplyData(enemy);
             unit.GetComponent<EnemyAI>().SetTarget(player);
@@ -80,6 +84,8 @@ namespace DarkFantasy
         {
             unit.Killed -= OnKilled;
             if (!alive.Remove(unit)) return;
+            // 사망 이벤트로 생존 목록에서 제거된 적만 한 번 정산한다.
+            Defeated?.Invoke(unit.Data);
             // 다음 생성 대기 중 잠시 생존 수가 0이 되는 경우는 제외한다.
             if (Spawned < count || AliveCount > 0) return;
             Cleared?.Invoke();

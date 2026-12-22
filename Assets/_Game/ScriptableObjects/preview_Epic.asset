@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c07341dd615450141ac6328355046a3d, type: 3}
+  m_Name: preview_Epic
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.SkinData
+  id: preview_Epic
+  title: "\uC790\uC218\uC815 \uAE30\uC0AC (\uD14C\uC2A4\uD2B8)"
+  condition: "\uC784\uC2DC \uC0C9\uC0C1 \uC678\uD615"
+  job: {fileID: 11400000, guid: 4944e5f42003d95aa7b99232af1b5c1a, type: 2}
+  grade: 2
+  sprite: {fileID: 21300000, guid: 2b8991efc1c89af4b846c310d1672b1a, type: 3}
+  animationController: {fileID: 0}
+  effect: {fileID: 0}

@@ -110,12 +110,16 @@ namespace DarkFantasy
                 movement.Knockback(target.transform.position-transform.position,knockbackDistance,knockbackSeconds);
         }
 
+        // 팝업을 닫은 프레임의 클릭이 공격으로 다시 처리되지 않게 한다.
+        int uiCloseFrame = -1;
+        internal void SuppressUiClick() => uiCloseFrame = Time.frameCount;
+
         void Update()
         {
             hitStop.Tick();
             if (InTown || Campaign.Loading || Time.timeScale <= 0 || hitStop.Active) return;
             if (striking) Advance();
-            if (!attack.action.WasPressedThisFrame()) return;
+            if (uiCloseFrame == Time.frameCount || !attack.action.WasPressedThisFrame()) return;
             aim.RefreshDirection();
             TryAttack(aim.Direction, Time.time);
         }

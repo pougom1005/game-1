@@ -1,0 +1,204 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd8e43094afa99c4fa930868ea406dee, type: 3}
+  m_Name: Chaos
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.DungeonThemeData
+  id: Chaos
+  title: "\uD63C\uB3C8\uC758 \uB3D9\uAD74"
+  primary:
+    attackTags: 
+    elementTags: 
+  secondary:
+    attackTags: 
+    elementTags: 
+  mainWeight: 3
+  extraWeight: 1.5
+  hazards:
+  - kind: 0
+    color: {r: 0.64705884, g: 0.6156863, b: 0.58431375, a: 0.62}
+    strength: 0.05
+    interval: 1
+    radius: 0.65
+    status: 0
+  - kind: 1
+    color: {r: 0.93333334, g: 0.38039216, b: 0.27058825, a: 0.62}
+    strength: 0.02
+    interval: 1
+    radius: 0.65
+    status: 1
+  - kind: 2
+    color: {r: 0.28627452, g: 0.56078434, b: 0.91764706, a: 0.62}
+    strength: 0.25
+    interval: 1
+    radius: 0.65
+    status: 2
+  - kind: 3
+    color: {r: 0.54901963, g: 0.87058824, b: 0.9607843, a: 0.62}
+    strength: 2
+    interval: 1
+    radius: 0.65
+    status: 0
+  - kind: 4
+    color: {r: 0.91764706, g: 0.79607844, b: 0.27058825, a: 0.62}
+    strength: 1
+    interval: 5
+    radius: 0.65
+    status: 4
+  - kind: 5
+    color: {r: 0.38431373, g: 0.8352941, b: 0.7176471, a: 0.62}
+    strength: 0.3
+    interval: 1
+    radius: 0.65
+    status: 0
+  - kind: 6
+    color: {r: 0.72156864, g: 0.5411765, b: 0.31764707, a: 0.62}
+    strength: 1
+    interval: 1
+    radius: 0.65
+    status: 0
+  - kind: 7
+    color: {r: 0.39215687, g: 0.7254902, b: 0.2627451, a: 0.62}
+    strength: 1
+    interval: 1
+    radius: 0.65
+    status: 7
+  - kind: 8
+    color: {r: 1, g: 0.9411765, b: 0.6901961, a: 0.62}
+    strength: 0.15
+    interval: 1
+    radius: 0.65
+    status: 0
+  - kind: 9
+    color: {r: 0.6117647, g: 0.34901962, b: 0.83137256, a: 0.62}
+    strength: 0.15
+    interval: 1
+    radius: 0.65
+    status: 0
+  bossHazards: 0
+  variants:
+  - original: {fileID: 11400000, guid: c39203c1300bf9d48ab13125729cde5e, type: 2}
+    title: "\uD654\uC5FC \uC2AC\uB77C\uC784"
+    element: 1
+    sprite: {fileID: 0}
+    animator: {fileID: 0}
+    status: {fileID: 11400000, guid: cec7d3ba78bcc7f3b74e61514293f2a0, type: 2}
+    immune: 01000000i
+    attack: 1
+    defense: 1
+    health: 1
+    style: 0
+  - original: {fileID: 11400000, guid: c39203c1300bf9d48ab13125729cde5e, type: 2}
+    title: "\uBB3C\uACB0 \uC2AC\uB77C\uC784"
+    element: 2
+    sprite: {fileID: 0}
+    animator: {fileID: 0}
+    status: {fileID: 11400000, guid: 77f88163e041b92db1f8cee602614fb9, type: 2}
+    immune: 02000000i
+    attack: 1
+    defense: 1
+    health: 1
+    style: 0
+  - original: {fileID: 11400000, guid: c39203c1300bf9d48ab13125729cde5e, type: 2}
+    title: "\uC11C\uB9AC \uC2AC\uB77C\uC784"
+    element: 3
+    sprite: {fileID: 0}
+    animator: {fileID: 0}
+    status: {fileID: 11400000, guid: 01c99a5071caed1fbc4bfdb1066c888f, type: 2}
+    immune: 03000000i
+    attack: 1
+    defense: 1
+    health: 1
+    style: 0
+  - original: {fileID: 11400000, guid: c39203c1300bf9d48ab13125729cde5e, type: 2}
+    title: "\uB1CC\uC804 \uC2AC\uB77C\uC784"
+    element: 4
+    sprite: {fileID: 0}
+    animator: {fileID: 0}
+    status: {fileID: 11400000, guid: 1293b4a6c73b99059c4dc97f4d6ec9fc, type: 2}
+    immune: 04000000i
+    attack: 1
+    defense: 1
+    health: 1
+    style: 0
+  - original: {fileID: 11400000, guid: c39203c1300bf9d48ab13125729cde5e, type: 2}
+    title: "\uB3CC\uD48D \uC2AC\uB77C\uC784"
+    element: 5
+    sprite: {fileID: 0}
+    animator: {fileID: 0}
+    status: {fileID: 11400000, guid: 713f8f22280290675e48ddabf5b8e07d, type: 2}
+    immune: 05000000i
+    attack: 1
+    defense: 1
+    health: 1
+    style: 0
+  - original: {fileID: 11400000, guid: c39203c1300bf9d48ab13125729cde5e, type: 2}
+    title: "\uC554\uC11D \uC2AC\uB77C\uC784"
+    element: 6
+    sprite: {fileID: 0}
+    animator: {fileID: 0}
+    status: {fileID: 11400000, guid: 59532f38d3349e563f49251877da565f, type: 2}
+    immune: 06000000i
+    attack: 1
+    defense: 1
+    health: 1
+    style: 0
+  - original: {fileID: 11400000, guid: c39203c1300bf9d48ab13125729cde5e, type: 2}
+    title: "\uB9F9\uB3C5 \uC2AC\uB77C\uC784"
+    element: 7
+    sprite: {fileID: 0}
+    animator: {fileID: 0}
+    status: {fileID: 11400000, guid: 715601a7855adf5f7db47acc5c47b9fe, type: 2}
+    immune: 07000000i
+    attack: 1
+    defense: 1
+    health: 1
+    style: 0
+  - original: {fileID: 11400000, guid: c39203c1300bf9d48ab13125729cde5e, type: 2}
+    title: "\uAD11\uD718 \uC2AC\uB77C\uC784"
+    element: 8
+    sprite: {fileID: 0}
+    animator: {fileID: 0}
+    status: {fileID: 11400000, guid: b44467edc3c37da605c58730f7f23020, type: 2}
+    immune: 08000000i
+    attack: 1
+    defense: 1
+    health: 1
+    style: 0
+  - original: {fileID: 11400000, guid: c39203c1300bf9d48ab13125729cde5e, type: 2}
+    title: "\uC2EC\uC5F0 \uC2AC\uB77C\uC784"
+    element: 9
+    sprite: {fileID: 0}
+    animator: {fileID: 0}
+    status: {fileID: 11400000, guid: 4f7fe57089d6c03c20784645dbfad876, type: 2}
+    immune: 09000000i
+    attack: 1
+    defense: 1
+    health: 1
+    style: 0
+  floorTile: {fileID: 0}
+  wallTile: {fileID: 0}
+  decoration: {fileID: 0}
+  lighting: {r: 0.8136471, g: 0.71788234, b: 0.8757647, a: 1}
+  music: {fileID: 0}
+  ambient: {fileID: 0}
+  monsters:
+  - {fileID: 11400000, guid: c39203c1300bf9d48ab13125729cde5e, type: 2}
+  - {fileID: 11400000, guid: 3bf58ec0031214e4eb30a5b9e1f9eec5, type: 2}
+  - {fileID: 11400000, guid: 3ab05b48aa7ff6443982654c001451db, type: 2}
+  - {fileID: 11400000, guid: 84e9f570e8618fb4a87e523ab711e885, type: 2}
+  - {fileID: 11400000, guid: d706dc051b871a64887e7e2ee81151c6, type: 2}
+  - {fileID: 11400000, guid: d508061cfea77fb438d7d6731fa23bb4, type: 2}
+  - {fileID: 11400000, guid: ce25d5d045af0dc43aaae9cffdcdce49, type: 2}
+  - {fileID: 11400000, guid: 6885916cc64134c449f0070db7c30d43, type: 2}
+  elites: []
+  bosses: []
+  mutationChance: 0.7

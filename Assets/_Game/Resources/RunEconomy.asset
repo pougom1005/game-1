@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee8e6c2a0f08ac74f9c2cf13ce882fa3, type: 3}
+  m_Name: RunEconomy
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.RunEconomyData
+  skills: {fileID: 11400000, guid: 73b221450570ee341a7bf4cf545f1845, type: 2}
+  relics: {fileID: 11400000, guid: b123e5ad0e3f7124089daff01108ec40, type: 2}
+  slotPrefab: {fileID: 5518418566105078288, guid: 72938af891406d948a94477ebd9466e6, type: 3}
+  chestSprite: {fileID: 21300000, guid: 2bafd2b57d00e14418ec95afa9857bd6, type: 3}
+  floorGrowth: 0.3
+  firstLevel: 100
+  levelGrowth: 0.2
+  combat:
+    chance: 30
+    minimum: 1
+    maximum: 3
+    refreshCost: 50
+    normal: 50
+    rare: 30
+    epic: 15
+    legendary: 5
+  elite:
+    chance: 100
+    minimum: 2
+    maximum: 4
+    refreshCost: 100
+    normal: 15
+    rare: 40
+    epic: 30
+    legendary: 15
+  miniBoss:
+    chance: 100
+    minimum: 3
+    maximum: 5
+    refreshCost: 300
+    normal: 0
+    rare: 45
+    epic: 30
+    legendary: 25
+  boss:
+    chance: 100
+    minimum: 4
+    maximum: 6
+    refreshCost: 500
+    normal: 0
+    rare: 25
+    epic: 40
+    legendary: 35
+  shop:
+    chance: 100
+    minimum: 3
+    maximum: 3
+    refreshCost: 100
+    normal: 50
+    rare: 30
+    epic: 15
+    legendary: 5
+  maxRefreshes: 3
+  skillPrice: 200
+  normalPrice: 100
+  rarePrice: 300
+  epicPrice: 500
+  legendaryPrice: 700
+  specialPrice: 1000
+  regions:
+  - region: 1
+    tags:
+      attackTags: 
+      elementTags: 
+    weight: 1
+  - region: 2
+    tags:
+      attackTags: 
+      elementTags: 
+    weight: 1
+  - region: 0
+    tags:
+      attackTags: 
+      elementTags: 
+    weight: 1

@@ -11,11 +11,17 @@ namespace DarkFantasy
 
     public sealed class RoomRuntimeData
     {
+        public bool MerchantUsed {get;internal set;}
+        public bool SkillMerchant {get;internal set;}
+        public CaveLayout Cave {get;internal set;}
         public readonly Vector2Int Cell;
         public readonly List<RoomRuntimeData> Links = new(4);
         public RoomType Type { get; internal set; }
         public RoomState State { get; internal set; }
         public InteractionState Interaction { get; internal set; }
+        internal bool chestChecked;
+        public RewardOffer Chest { get; internal set; }
+        public RewardOffer Shop { get; internal set; }
         public bool Visited => State != RoomState.Unvisited;
         public bool Cleared => State == RoomState.Cleared;
         public bool Combat => Type is RoomType.Combat or RoomType.Elite or RoomType.MiniBoss or RoomType.Boss;
@@ -66,6 +72,13 @@ namespace DarkFantasy
                 foreach (var room in graph.Rooms)
                     if (room != graph.Entrance && room != graph.Destination)
                         room.Type = Roll(data,random.Next(100));
+                // 상인은 방 유형 추첨과 별도로 배치하며 미니맵에는 표시하지 않는다.
+                var merchant=new Random(unchecked(seed+floor*599));
+                if (stage==merchant.Next(1,6))
+                {
+                    var options=graph.Rooms.FindAll(x=>x!=graph.Entrance && x!=graph.Destination);
+                    options[merchant.Next(options.Count)].SkillMerchant=true;
+                }
                 return graph;
             }
             throw new InvalidOperationException("제한된 시도 안에 방 연결 조건을 만족하지 못했습니다.");

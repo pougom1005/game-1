@@ -39,7 +39,18 @@ namespace DarkFantasy
             Health.SetMaximum(data.maxHealth);
             Health.Defense = data.defense;
             Health.RestoreFull();
-            GetComponentInChildren<SpriteRenderer>().sprite = data.sprite;
+            var visual=GetComponentInChildren<SpriteRenderer>();
+            visual.sprite=data.sprite;
+            if(data.variant!=null && TryGetComponent<CombatFeedback>(out var feedback))
+            {
+                var room=GetComponentInParent<RoomController>();
+                if(room) feedback.BaseTint=room.Owner.Run.Theme.lighting;
+            }
+            if (data.variant?.animator)
+            {
+                if(!visual.TryGetComponent<Animator>(out var animator)) animator=visual.gameObject.AddComponent<Animator>();
+                animator.runtimeAnimatorController=data.variant.animator;
+            }
         }
 
         void OnEnable() => Health.Died += Die;

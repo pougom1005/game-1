@@ -15,6 +15,7 @@ namespace DarkFantasy
         [System.Serializable]
         public sealed class Card
         {
+            [System.NonSerialized] public BagCell preview;
             public GameObject root;
             public Image icon;
             public Text category, title, tags, description;
@@ -29,13 +30,16 @@ namespace DarkFantasy
         public BagCell[] slots, synergies;
         public Card equipped, incoming;
         public Text storedCount, actionLabel, occupancy, message, debug, synergyTitle, effect, pageLabel;
+        BagCell ghost;
+        SharedSlots.Entry dragged;
+        int dragIndex=-1, pointer;
         InventoryDebugPanel owner;
         SkillController inventory;
         WeaponController gear;
         Font font;
         int page, count, pinned = -1;
         readonly SynergyData[] active = new SynergyData[TagCounter.Kinds];
-        static readonly string[] names = { "물리","마법","원거리","근접","무속성","화염","물","얼음","번개","바람","땅","풀","빛","어둠" };
+        static readonly string[] names = { "물리","마법","원거리","근접","무속성","불","물","얼음","번개","바람","땅","풀","빛","어둠" };
         static readonly Color32 gold = new(236,193,117,255), cyan = new(112,206,221,255);
 
         public void Bind(InventoryDebugPanel panel,SkillController skills,WeaponController controller)
@@ -50,6 +54,10 @@ namespace DarkFantasy
                 var events = new GameObject("Bag Input",typeof(EventSystem),typeof(InputSystemUIInputModule));
                 events.transform.SetParent(transform,false);
             }
+            // 슬롯 프리팹을 그대로 재사용한다. 미리보기에는 아이템 인스턴스나 입력 처리가 없다.
+            ghost=Preview(overlay.transform);
+            equipped.preview=Preview(equipped.root.transform);
+            incoming.preview=Preview(incoming.root.transform);
             closeDetail.onClick.AddListener(owner.CloseDetails);
             close.onClick.AddListener(owner.Close);
             cancel.onClick.AddListener(owner.CancelReplacement);
@@ -64,6 +72,8 @@ namespace DarkFantasy
             for (int i=0;i<slots.Length;i++)
             {
                 int index=i;
+                slots[i].Bag=this;
+                slots[i].Index=i;
                 slots[i].Click = ()=>owner.Select(index);
             }
             for (int i=0;i<synergies.Length;i++)
@@ -76,12 +86,68 @@ namespace DarkFantasy
             SetOpen(false);
         }
 
+        BagCell Preview(Transform parent)
+        {
+            var cell=Instantiate(slots[0],parent,false);
+            cell.gameObject.name="Item Preview";
+            cell.gameObject.AddComponent<CanvasGroup>().blocksRaycasts=false;
+            cell.caption.font=font;
+            var rect=(RectTransform)cell.transform;
+            rect.anchorMin=rect.anchorMax=rect.pivot=Vector2.up;
+            rect.sizeDelta=new Vector2(100,138);
+            rect.anchoredPosition=Vector2.zero;
+            cell.gameObject.SetActive(false);
+            return cell;
+        }
+
+        internal void StartDrag(int index,PointerEventData e)
+        {
+            if (!owner.CanDrag || dragged!=null || inventory.Slots[index]==null) return;
+            dragged=inventory.Slots[index];
+            pointer=e.pointerId;
+            dragIndex=index;
+            ghost.ShowItem(dragged.Item);
+            ghost.gameObject.SetActive(true);
+            ghost.transform.SetAsLastSibling();
+            FollowDrag(index,e);
+        }
+
+        internal void FollowDrag(int index,PointerEventData e)
+        {
+            if (dragIndex!=index || pointer!=e.pointerId) return;
+            if (RectTransformUtility.ScreenPointToWorldPointInRectangle((RectTransform)overlay.transform,
+                e.position,e.pressEventCamera,out var point))
+            {
+                var rect=(RectTransform)ghost.transform;
+                rect.pivot=Vector2.one*.5f;
+                rect.position=point;
+            }
+        }
+
+        internal void ReleaseDrag(int index,PointerEventData e)
+        {
+            if (dragIndex!=index || pointer!=e.pointerId) return;
+            var hit=e.pointerCurrentRaycast.gameObject;
+            var target=hit ? hit.GetComponentInParent<BagCell>() : null;
+            var original=dragged;
+            StopDrag();
+            if (target && target.Bag==this) owner.Drop(index,target.Index,original);
+        }
+
+        void StopDrag()
+        {
+            dragged=null;
+            dragIndex=-1;
+            if (ghost) ghost.gameObject.SetActive(false);
+        }
+
         void OnDestroy() { if (font) Destroy(font); }
         void OnDisable() { if (owner) owner.Close(); }
         void Update()
         {
             if (Campaign.Loading || !owner || !owner.isActiveAndEnabled || Keyboard.current == null) return;
             var k=Keyboard.current;
+            if (owner.RewardOpen && owner.Hidden) return;
             if (k.vKey.wasPressedThisFrame) owner.Hidden = !owner.Hidden;
             else if (!owner.Hidden && k.escapeKey.wasPressedThisFrame) owner.Close();
             else if (!owner.Hidden && k.bKey.wasPressedThisFrame && count>synergies.Length)
@@ -93,6 +159,7 @@ namespace DarkFantasy
             overlay.SetActive(value);
             if (!value)
             {
+                StopDrag();
                 page=0;
                 pinned=-1;
                 detailHeader.SetActive(false);
@@ -100,6 +167,8 @@ namespace DarkFantasy
                 incoming.root.SetActive(false);
             }
         }
+
+        internal static string ElementName(ElementTag element) => names[TagCounter.Key(element)];
 
         internal static string Tags(ItemData item)
         {
@@ -134,6 +203,17 @@ namespace DarkFantasy
 
         void Detail(Card card,ItemData item,RelicInstance relic,string prefix,bool stored=false)
         {
+            bool compare=owner.Comparing && item is SharedItemData;
+            card.preview.gameObject.SetActive(compare);
+            card.icon.gameObject.SetActive(!compare);
+            if (compare)
+            {
+                card.preview.ShowItem((SharedItemData)item);
+                card.preview.transform.localScale=Vector3.one*.86f;
+            }
+            var tagRect=card.tags.rectTransform;
+            tagRect.anchoredPosition=new Vector2(compare?92:0,-80);
+            tagRect.sizeDelta=new Vector2(compare?226:318,44);
             card.root.SetActive(item);
             if (!item)
             {
@@ -157,12 +237,12 @@ namespace DarkFantasy
             {
                 card.category.text=prefix+"공용 스킬";
                 string scaling=skill.attackCoefficient==0 ? "" : $" + 공격력 × {skill.attackCoefficient:g}";
-                string basic=$"기본 피해  {skill.baseDamage:g}{scaling}    ·    재사용  {skill.cooldownSeconds:g}초";
+                string basic=$"기본 피해  {skill.baseDamage:g}{scaling}    ·    쿨타임  {skill.cooldownSeconds:g}초";
                 string applied="효과 및 시너지 비활성";
                 if (!stored)
                 {
                     float damage=DamageCalculator.Preview(inventory.Damage(skill,null));
-                    applied=$"일반 적중  {damage:0.##}    ·    재사용  {inventory.Cooldown(skill):0.##}초";
+                    applied=$"현재 피해  {damage:0.##}    ·    쿨타임  {inventory.Cooldown(skill):0.##}초";
                 }
                 card.description.text=basic+"\n"+applied+"\n\n"+skill.description;
             }
@@ -178,6 +258,7 @@ namespace DarkFantasy
         public void Render(int selected,bool inspectWeapon,SharedItemData candidate,int moving,string notice)
         {
             var data=inventory.Slots;
+            if (dragged!=null && (!owner.CanDrag || data[dragIndex]!=dragged)) StopDrag();
             occupancy.text=$"{data.EquippedUsed}  /  {SharedSlots.EquippedCapacity}";
             storedCount.text=$"{data.StoredUsed}  /  {SharedSlots.StorageCapacity}";
             weapon.Paint(gear.Equipped.icon,gear.Equipped.displayName,"전용 무기",gold,inspectWeapon);

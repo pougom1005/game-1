@@ -31,8 +31,13 @@ namespace DarkFantasy
             Mathf.Max(0, 1 - Effects.DefenseRate));
         public float TotalTakenIncrease => DamageTakenIncrease + Effects.TakenIncrease;
 
+        internal float ZoneAttack, ZoneSlow, Wind, Inertia=1;
+        internal Vector2 Terrain(Vector2 previous,Vector2 desired,float speed) =>
+            Vector2.Lerp(previous,desired*(1-ZoneSlow),1/Inertia)+Vector2.right*(Wind*speed);
+        PlayerDodge dash;
         void Awake()
         {
+            dash=GetComponent<PlayerDodge>();
             Current = maximum;
             if (!TryGetComponent(out StatusEffectController effects))
                 effects = gameObject.AddComponent<StatusEffectController>();
@@ -56,7 +61,7 @@ namespace DarkFantasy
 
         public DamageResult TakeDamage(DamageInfo info)
         {
-            if (ProtectedInTown || IsDead || !ReferenceEquals(info.Target, this) ||
+            if ((dash && dash.Invincible) || ProtectedInTown || IsDead || !ReferenceEquals(info.Target, this) ||
                 (Team != Faction.Neutral && Team == info.SourceTeam))
                 return new DamageResult(info, false, 0);
             var result = DamageCalculator.Calculate(info, EffectiveDefense, TotalTakenIncrease);
@@ -67,6 +72,7 @@ namespace DarkFantasy
             if (lethal)
             {
                 Effects.Clear();
+                if (dash) dash.Cancel();
                 Died?.Invoke();
             }
             else if (!IsDead && ElementEffectResolver.Catalog)

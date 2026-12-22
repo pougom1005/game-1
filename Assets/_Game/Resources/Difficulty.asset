@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3782e17ab6dc4aa49bd9528583920ae8, type: 3}
+  m_Name: Difficulty
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.DungeonDifficultyData
+  attackGrowth: 1.2
+  defenseGrowth: 1.1
+  healthGrowth: 1.3
+  ranks:
+  - title: "\uBCF4\uD1B5"
+    attack: 1
+    defense: 1
+    health: 1
+    reward: 1
+  - title: "\uC5B4\uB824\uC6C0"
+    attack: 1.2
+    defense: 1.1
+    health: 1.3
+    reward: 1.5
+  - title: "\uC545\uBABD"
+    attack: 1.5
+    defense: 1.2
+    health: 1.7
+    reward: 2
+  - title: "\uC9C0\uC625"
+    attack: 1.8
+    defense: 1.35
+    health: 2.2
+    reward: 3
+  - title: "\uC2EC\uC5F0"
+    attack: 2.3
+    defense: 1.5
+    health: 3
+    reward: 4
+  awakeningDamage: 1.5
+  monsters:
+  - {fileID: 11400000, guid: c39203c1300bf9d48ab13125729cde5e, type: 2}
+  - {fileID: 11400000, guid: 3bf58ec0031214e4eb30a5b9e1f9eec5, type: 2}
+  - {fileID: 11400000, guid: 3ab05b48aa7ff6443982654c001451db, type: 2}
+  - {fileID: 11400000, guid: 84e9f570e8618fb4a87e523ab711e885, type: 2}
+  - {fileID: 11400000, guid: d706dc051b871a64887e7e2ee81151c6, type: 2}
+  - {fileID: 11400000, guid: d508061cfea77fb438d7d6731fa23bb4, type: 2}
+  - {fileID: 11400000, guid: ce25d5d045af0dc43aaae9cffdcdce49, type: 2}
+  - {fileID: 11400000, guid: 6885916cc64134c449f0070db7c30d43, type: 2}
+  finalBoss: {fileID: 0}
