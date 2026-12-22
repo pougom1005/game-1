@@ -12,6 +12,8 @@ namespace DarkFantasy
         [SerializeField, Range(0,1)] float reductionCap = 1f;
         [SerializeField, Min(.01f)] float minimumCooldown = .1f;
         [SerializeField] bool preserveProgress = true;
+        [Tooltip("켜면 보관 중에도 남은 쿨타임이 감소합니다.")]
+        public bool advanceStoredCooldowns;
         PlayerDodge dodge;
         PlayerAim aim;
         WeaponController weapon;
@@ -33,7 +35,7 @@ namespace DarkFantasy
         public System.Collections.Generic.IEnumerable<ItemData> TagSources()
         {
             if (weapon && weapon.Equipped) yield return weapon.Equipped;
-            foreach (var entry in Slots.Items()) yield return entry.Item;
+            foreach (var entry in Slots.Equipped()) yield return entry.Item;
         }
 
         void Awake()
@@ -73,22 +75,32 @@ namespace DarkFantasy
             foreach (var skill in initialSkills) Equip(skill);
         }
 
-        public int Equip(ItemData item)
+        public int Equip(ItemData item, ItemSource source=ItemSource.General)
         {
-            if (!Stats || Stats.Health.IsDead || !item) return -1;
+            int index = Slots.FirstEmpty(false);
+            return AcquireAt(index >= 0 ? index : Slots.FirstEmpty(true),item,source);
+        }
+
+        public bool CanAcquire(ItemData item, ItemSource source) =>
+            Stats && !Stats.Health.IsDead && Slots.CanOffer(item,source) &&
+            (item is not CommonSkillData skill || SkillPool.Allowed(skill,Stats.Class ? Stats.Class.excludedSkillTags : null));
+
+        public int AcquireAt(int index,ItemData item,ItemSource source)
+        {
+            if (!CanAcquire(item,source) || index<0 || index>=Slots.Capacity || Slots[index]!=null) return -1;
             if (item is RelicData && !TryGetComponent<RelicController>(out _))
                 gameObject.AddComponent<RelicController>();
-            return Slots.Equip(item, this);
+            return Slots.Equip(item, this,index,source);
         }
 
         // 획득 조건과 기존 아이템 처리 정책은 교체를 요청한 쪽에서 결정한다.
-        public bool TryReplace(int slot, SharedItemData item, out SharedItemData previous)
+        public bool TryReplace(int slot, SharedItemData item, out SharedItemData previous, ItemSource source=ItemSource.General)
         {
             previous = null;
-            if (!Stats || Stats.Health.IsDead || !Slots.CanReplace(slot, item)) return false;
+            if (!CanAcquire(item,source) || !Slots.CanReplace(slot,item,source)) return false;
             if (item is RelicData && !TryGetComponent<RelicController>(out _))
                 gameObject.AddComponent<RelicController>();
-            return Slots.Replace(slot, item, this, out previous);
+            return Slots.Replace(slot, item, this, out previous,source);
         }
 
         public bool Unequip(int slot) => Slots.Remove(slot);
@@ -109,7 +121,7 @@ namespace DarkFantasy
             return Mathf.Max(Mathf.Max(.01f, minimumCooldown), data.cooldownSeconds * (1f - reduction));
         }
 
-        public bool CanCast(CommonSkillData data) => isActiveAndEnabled && Time.timeScale > 0 &&
+        public bool CanCast(CommonSkillData data) => isActiveAndEnabled && !Campaign.Loading && Time.timeScale > 0 &&
             !Stats.Health.IsDead && !Stats.Health.Effects.Frozen && (data.allowDuringDodge || !dodge.IsDodging);
 
         internal DamageInfo Damage(CommonSkillData data, Health target, float multiplier = 1)
@@ -124,6 +136,14 @@ namespace DarkFantasy
         void Update()
         {
             if (Time.timeScale <= 0 || Stats.Health.IsDead) return;
+            if (advanceStoredCooldowns)
+                for (int i=SharedSlots.EquippedCapacity;i<Slots.Capacity;i++)
+                {
+                    var stored = Slots[i]?.Skill;
+                    if (stored == null || stored.Remaining <= 0) continue;
+                    stored.TickStored(Time.deltaTime);
+                    CooldownChanged?.Invoke(stored);
+                }
             Targeting.BeginFrame();
             for (int i = activeSkills.Count - 1; i >= 0; i--)
             {
@@ -135,14 +155,16 @@ namespace DarkFantasy
                 {
                     skill.WaitingForTarget = true;
                     if (skill.Data.noTargetPolicy == NoTargetPolicy.WaitReady) continue;
+                    skill.Restart();
                 }
                 else
                 {
                     if (!SkillExecutor.Execute(skill, cast)) continue;
+                    // 발동 이벤트에서 보관으로 옮겨도 이미 시작한 주기는 유지한다.
+                    skill.Restart();
                     Cast?.Invoke(skill);
                 }
                 if (!skill.Active) continue;
-                skill.Restart();
                 CooldownChanged?.Invoke(skill);
             }
         }

@@ -25,6 +25,15 @@ namespace DarkFantasy
         public readonly StatKind Stat;
         public readonly ModifierMode Mode;
         public readonly float Amount;
+        public readonly string ProgressionSource;
+        internal StatModifier(string source, StatKind stat, float amount)
+        {
+            ProgressionSource = source;
+            Stat = stat;
+            Mode = ModifierMode.Flat;
+            Amount = amount;
+        }
+
         internal StatModifier(RelicInstance source, RelicEffect effect)
         {
             Source = source;
@@ -85,7 +94,7 @@ namespace DarkFantasy
             {
                 if (state.Applied && Owner) Owner.SetModifier(state.Modifier, false);
                 state.Applied = false;
-                state.readyAt = state.expires = 0;
+                state.expires = 0; // 재장착으로 발동 대기시간을 초기화하지 않는다.
             }
             foreach (var pair in applied)
                 if (pair.target) pair.target.RemoveSource(pair.type, this);

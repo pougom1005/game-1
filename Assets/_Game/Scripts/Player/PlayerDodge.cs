@@ -26,7 +26,7 @@ namespace DarkFantasy
 
         public void TryStart(Vector2 heading)
         {
-            if (IsDodging || CooldownRemaining > 0f || heading.sqrMagnitude == 0f) return;
+            if (Time.timeScale <= 0f || IsDodging || CooldownRemaining > 0f || heading.sqrMagnitude == 0f) return;
             direction = heading.normalized;
             timeLeft = duration;
             distanceLeft = distance;

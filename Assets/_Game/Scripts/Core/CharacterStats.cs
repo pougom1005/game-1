@@ -48,7 +48,7 @@ namespace DarkFantasy
         {
             Health = GetComponent<Health>();
             Health.Team = Faction.Player;
-            Class = characterClass;
+            Class = Campaign.AppliesTo(gameObject) ? Campaign.Job : characterClass;
             if (!Class)
             {
                 Debug.LogError("직업 데이터가 필요합니다.", this);
@@ -56,8 +56,37 @@ namespace DarkFantasy
                 return;
             }
             Base = Class.baseStats;
-            ApplyBonuses(default);
+            if (Campaign.AppliesTo(gameObject)) ApplyProgress();
+            else ApplyBonuses(default);
             Health.RestoreFull();
+        }
+
+        internal void ApplyProgress()
+        {
+            Class = Campaign.Job;
+            Base = Class.baseStats;
+            var profile = Campaign.Record;
+            var rules = Campaign.Rules;
+            // 영구 출처만 교체하여 유물과 일시 효과를 보존한다.
+            modifiers.RemoveWhere(m=>m.ProgressionSource!=null);
+            float hp=0, attack=0, defense=0;
+            for (int i=0;i<profile.level-1;i++)
+            {
+                var step = rules.levels[i];
+                hp+=step.health;
+                attack+=step.attack;
+                defense+=step.defense;
+            }
+            modifiers.Add(new StatModifier("level",StatKind.MaxHealth,hp));
+            modifiers.Add(new StatModifier("level",StatKind.Attack,attack));
+            modifiers.Add(new StatModifier("level",StatKind.Defense,defense));
+            foreach (var passive in rules.For(Class).passives)
+            {
+                int rank = profile.Rank(Class.id,passive.id);
+                if (rank>0 && rank<=passive.ranks.Length)
+                    modifiers.Add(new StatModifier(Class.id+"/"+passive.id,passive.stat,passive.ranks[rank-1].totalBonus));
+            }
+            RefreshStats();
         }
 
         // 매번 원본에 합산 보너스를 더해 중첩 적용에 의한 오차를 막는다.

@@ -41,6 +41,7 @@ namespace DarkFantasy.Data
         public bool allowCycles;
         [Range(0,9)] public int maximumJunctions = 3;
         [Range(1,100)] public int attempts = 24;
+        [Tooltip("입구에서 보스방까지의 최소 통로 수"),Min(2)] public int minimumBossDistance = 3;
         public bool revealLayout = true;
 
         public bool ValidWeights => combat >= 0 && events >= 0 && rest >= 0 && shop >= 0 && elite >= 0 &&

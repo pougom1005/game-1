@@ -11,7 +11,7 @@ namespace DarkFantasy
         [SerializeField] SkillPool pool;
         [SerializeField] EnemySpawner spawner;
         readonly TagSet example = new TagSet { attackTags = new[] { AttackTag.Melee } };
-        readonly string[] cooldown = new string[EquipmentRules.SharedSlotCount];
+        readonly string[] cooldown = new string[EquipmentRules.TotalSlots];
         int selected;
         bool filter;
         float reduction, refresh;
@@ -19,8 +19,6 @@ namespace DarkFantasy
         string header, rules;
 
         void OnEnable() => controller.SlotsChanged += Refresh;
-        // 6단계의 중복 타이머 실험에만 허용한다. 일반 인벤토리 기본값은 거절이다.
-        void Start() => controller.Slots.AllowDuplicates = true;
         void OnDisable() => controller.SlotsChanged -= Refresh;
 
         void Update()
@@ -70,7 +68,7 @@ namespace DarkFantasy
             {
                 var s = slots[i]?.Skill;
                 if (s == null) continue;
-                cooldown[i] = s.Remaining > 0 ? $"{s.Remaining:0.0}s" :
+                cooldown[i] = !s.Active ? "보관" : s.Remaining > 0 ? $"{s.Remaining:0.0}s" :
                     !s.Ready ? "정지" : s.WaitingForTarget ? "대기" : "준비";
             }
         }
@@ -99,18 +97,18 @@ namespace DarkFantasy
             var slots = controller.Slots;
             for (int i = 0; i < slots.Capacity; i++)
             {
-                float y = 48 + i*40;
-                if (i == selected) Box(7,y,304,38,new Color(.23f,.21f,.32f));
-                GUI.Label(new Rect(15,y+5,32,25),(i+1).ToString("00"),body);
+                float y = 45 + i*27;
+                if (i == selected) Box(7,y,304,26,new Color(.23f,.21f,.32f));
+                GUI.Label(new Rect(15,y+1,32,25),(i+1).ToString("00"),body);
                 var entry = slots[i];
-                if (entry == null) { GUI.Label(new Rect(82,y+5,170,25),"—",body); continue; }
+                if (entry == null) { GUI.Label(new Rect(82,y+1,170,25),"—",body); continue; }
                 GUI.Label(new Rect(82,y+1,150,25),entry.Item.displayName,body);
                 var s = entry.Skill;
                 if (s == null) continue;
-                if (s.Data.icon) GUI.DrawTexture(new Rect(45,y+3,30,30),s.Data.icon.texture);
+                if (s.Data.icon) GUI.DrawTexture(new Rect(45,y+1,23,23),s.Data.icon.texture);
                 GUI.Label(new Rect(245,y+1,60,25),cooldown[i],body);
-                Box(83,y+27,211,4,new Color(.2f,.21f,.3f));
-                Box(83,y+27,211*Mathf.Clamp01(1-s.Remaining/s.FinalCooldown),4,s.Data.tint);
+                Box(83,y+23,211,2,new Color(.2f,.21f,.3f));
+                Box(83,y+23,211*Mathf.Clamp01(1-s.Remaining/s.FinalCooldown),2,s.Data.tint);
             }
             GUI.Label(new Rect(16,535,300,25),rules,body);
             GUI.Label(new Rect(16,561,300,25),"F1 화염구   F2 서리 칼날   F3 번개",body);

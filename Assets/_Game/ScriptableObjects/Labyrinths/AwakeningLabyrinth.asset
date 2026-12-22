@@ -1,0 +1,232 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64e3163844318074d8fe1ddee12f2f96, type: 3}
+  m_Name: AwakeningLabyrinth
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.LabyrinthData
+  kind: 1
+  displayName: "\uAC01\uC131\uC758 \uBBF8\uAD81"
+  template: {fileID: 4412127590771415596, guid: 5709f503aa7f4e64dbed92415612064d, type: 3}
+  floors:
+  - stages:
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+  - stages:
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+  - stages:
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+  - stages:
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+  - stages:
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+    - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
+      elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
+      miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
+      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      enemies: 2
+      elites: 1
+      healthScale: 1
+      attackScale: 1
+  combat: 80
+  events: 5
+  rest: 5
+  shop: 5
+  elite: 5
+  allowCycles: 0
+  maximumJunctions: 3
+  attempts: 24
+  revealLayout: 1

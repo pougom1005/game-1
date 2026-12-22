@@ -13,6 +13,7 @@ namespace DarkFantasy
         public float Maximum => maximum;
         public Faction Team { get; internal set; }
         public float Current { get; private set; }
+        internal bool ProtectedInTown { get; set; }
         public bool IsDead => Current <= 0;
         public float Defense { get => defense; set => defense = value; }
         public float DefenseReduction { get; set; }
@@ -55,7 +56,7 @@ namespace DarkFantasy
 
         public DamageResult TakeDamage(DamageInfo info)
         {
-            if (IsDead || !ReferenceEquals(info.Target, this) ||
+            if (ProtectedInTown || IsDead || !ReferenceEquals(info.Target, this) ||
                 (Team != Faction.Neutral && Team == info.SourceTeam))
                 return new DamageResult(info, false, 0);
             var result = DamageCalculator.Calculate(info, EffectiveDefense, TotalTakenIncrease);

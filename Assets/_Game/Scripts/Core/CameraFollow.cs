@@ -7,11 +7,16 @@ namespace DarkFantasy
     {
         [SerializeField] Transform target;
         [SerializeField, Min(0f)] float followSpeed = 9f;
+        public CameraShakeController shake = new();
+
+        void OnDisable() => shake.Remove(transform);
 
         void LateUpdate()
         {
+            shake.Remove(transform);
             if (!target) return;
             Follow(Time.deltaTime);
+            shake.Apply(transform);
         }
 
         void Follow(float deltaTime)

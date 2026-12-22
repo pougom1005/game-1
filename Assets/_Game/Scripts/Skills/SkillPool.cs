@@ -9,11 +9,12 @@ namespace DarkFantasy
     public sealed class SkillPool : ScriptableObject
     {
         [SerializeField] CommonSkillData[] skills = Array.Empty<CommonSkillData>();
+        [SerializeField, Range(.01f,1f)] float ownedWeightMultiplier = .9f;
         public IReadOnlyList<CommonSkillData> Registered => skills;
 
         public static bool Allowed(CommonSkillData skill, TagSet excluded)
         {
-            if (!skill) return false;
+            if (!skill || string.IsNullOrWhiteSpace(skill.id) || skill.tags == null || !skill.isCooldownDefined) return false;
             if (excluded == null) return true;
             foreach (var tag in skill.tags.attackTags)
                 if (Array.IndexOf(excluded.attackTags, tag) >= 0) return false;
@@ -30,10 +31,27 @@ namespace DarkFantasy
             return result;
         }
 
-        public CommonSkillData Pick(ClassData job)
+        // 같은 스킬이 여러 슬롯에 있어도 보유 배율은 한 번만 적용한다.
+        public float Weight(CommonSkillData skill, SharedSlots slots)
         {
+            if (slots == null || !slots.CanOffer(skill)) return 0;
+            return slots.Contains(SharedItemType.CommonSkill,skill.id) ? ownedWeightMultiplier : 1f;
+        }
+
+        public CommonSkillData Pick(ClassData job, SharedSlots slots)
+        {
+            if (slots == null) return null;
             var valid = Candidates(job);
-            return valid.Count == 0 ? null : valid[UnityEngine.Random.Range(0, valid.Count)];
+            float total = 0;
+            foreach (var data in valid) total += Weight(data, slots);
+            if (total <= 0) return null;
+            float roll = UnityEngine.Random.value * total;
+            foreach (var data in valid)
+            {
+                roll -= Weight(data, slots);
+                if (roll < 0) return data;
+            }
+            return valid[valid.Count-1];
         }
     }
 }

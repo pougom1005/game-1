@@ -2,11 +2,31 @@ using UnityEngine;
 
 namespace DarkFantasy
 {
-    [RequireComponent(typeof(Rigidbody2D))]
+    [DefaultExecutionOrder(30), RequireComponent(typeof(Rigidbody2D))]
     public sealed class EnemyMovement : MonoBehaviour
     {
         Rigidbody2D body;
         SpriteRenderer visual;
+        Vector2 push;
+        float remaining;
+
+        public void Knockback(Vector2 direction, float distance, float seconds)
+        {
+            if (distance <= 0 || direction.sqrMagnitude < .000001f) return;
+            remaining = Mathf.Max(Time.fixedDeltaTime,seconds);
+            push = direction.normalized * (distance / remaining);
+        }
+
+        // AI가 속도를 정한 뒤 물리 이동을 요청하여 벽 충돌을 유지한다.
+        void FixedUpdate()
+        {
+            if (remaining <= 0) return;
+            float step = Mathf.Min(remaining,Time.fixedDeltaTime);
+            body.MovePosition(body.position + push*step);
+            remaining -= step;
+        }
+
+        void OnDisable() => remaining = 0;
 
         void Awake()
         {

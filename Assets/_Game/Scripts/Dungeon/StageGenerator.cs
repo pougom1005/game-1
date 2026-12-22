@@ -20,7 +20,7 @@ namespace DarkFantasy
         public bool Cleared => State == RoomState.Cleared;
         public bool Combat => Type is RoomType.Combat or RoomType.Elite or RoomType.MiniBoss or RoomType.Boss;
         public int Distance { get; internal set; } = -1;
-        internal RoomRuntimeData Parent;
+        public bool HasExit => Type == RoomType.Exit || (Cleared && Type is RoomType.MiniBoss or RoomType.Boss);
         internal RoomRuntimeData(Vector2Int cell) => Cell = cell;
 
         public RoomRuntimeData Neighbor(Vector2Int direction)
@@ -33,8 +33,9 @@ namespace DarkFantasy
     public sealed class StageRuntimeData
     {
         public readonly List<RoomRuntimeData> Rooms = new(9);
-        public RoomRuntimeData Entrance, Exit, Guardian;
-        public bool ExitReady => Guardian == null || Guardian.Cleared;
+        public RoomRuntimeData Entrance, Destination, Guardian;
+        public bool ExitReady => Destination.HasExit;
+        public RoomRuntimeData Exit => ExitReady ? Destination : null;
         public int Junctions { get; internal set; }
     }
 
@@ -56,15 +57,14 @@ namespace DarkFantasy
                 ChooseEnds(graph,random);
                 if (stage == 3 || stage == 5)
                 {
-                    if (graph.Exit.Distance < 2) continue;
-                    var guardian = graph.Exit.Parent;
-                    int steps = random.Next(graph.Exit.Distance-1);
-                    for (int j=0; j<steps; j++) guardian = guardian.Parent;
-                    graph.Guardian = guardian;
-                    guardian.Type = stage == 3 ? RoomType.MiniBoss : RoomType.Boss;
+                    // 별도 출구방을 두지 않고 최장 거리 방을 보스에게 배정한다.
+                    if (graph.Destination.Distance < Mathf.Max(2,data.minimumBossDistance)) continue;
+                    graph.Guardian = graph.Destination;
+                    graph.Guardian.Type = stage == 3 ? RoomType.MiniBoss : RoomType.Boss;
                 }
+                else graph.Destination.Type = RoomType.Exit;
                 foreach (var room in graph.Rooms)
-                    if (room != graph.Entrance && room != graph.Exit && room != graph.Guardian)
+                    if (room != graph.Entrance && room != graph.Destination)
                         room.Type = Roll(data,random.Next(100));
                 return graph;
             }
@@ -124,7 +124,7 @@ namespace DarkFantasy
             if (b.Links.Count==3) g.Junctions++;
         }
 
-        // 순환 연결까지 확정한 후 BFS로 최단 거리와 경로를 기록한다.
+        // 순환 연결까지 확정한 후 BFS로 최단 거리를 구하고 최장 거리 동점 중 하나를 뽑는다.
         static void ChooseEnds(StageRuntimeData g, Random rng)
         {
             var queue = new Queue<RoomRuntimeData>();
@@ -141,13 +141,11 @@ namespace DarkFantasy
                 {
                     if (next.Distance >= 0) continue;
                     next.Distance = room.Distance+1;
-                    next.Parent = room;
                     queue.Enqueue(next);
                     if (next.Distance > max) { max = next.Distance; ties = 0; }
-                    if (next.Distance == max && rng.Next(++ties)==0) g.Exit = next;
+                    if (next.Distance == max && rng.Next(++ties)==0) g.Destination = next;
                 }
             }
-            g.Exit.Type = RoomType.Exit;
         }
     }
 }

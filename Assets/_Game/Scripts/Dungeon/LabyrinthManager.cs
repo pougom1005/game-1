@@ -13,7 +13,18 @@ namespace DarkFantasy
         public int StageNumber { get; internal set; }
         public StageRuntimeData Stage { get; internal set; }
         public StageData Difficulty => Data.Difficulty(Floor,StageNumber);
-        public int Gold { get; set; }
+        int gold;
+        public event Action<int> GoldChanged;
+        public int Gold
+        {
+            get => gold;
+            set
+            {
+                if (gold == value) return;
+                gold = value;
+                GoldChanged?.Invoke(value);
+            }
+        }
         public bool Final => Floor==5 && StageNumber==5;
         public bool Ended { get; internal set; }
         public bool Cleared { get; internal set; }
@@ -39,10 +50,12 @@ namespace DarkFantasy
         InventoryDebugPanel inventory;
         bool changing;
         int movedFrame = -1;
-        public bool InsideExit => Current && Current.Room.Type == RoomType.Exit &&
-            (Body.position-(Vector2)Current.exitMarker.transform.position).sqrMagnitude <= 1.44f;
+        public bool InsideExit => Current && Current.ExitPortal && !Run.Ended &&
+            (Body.position-(Vector2)Current.ExitPortal.transform.position).sqrMagnitude <= 1.44f;
 
 #if UNITY_EDITOR
+        [Header("개발용 HUD 및 테스트 단축키")]
+        public bool debugMode;
         [Header("에디터 전용 · F9로 선택한 스테이지 재생성")]
         [Range(1,5)] public int testFloor=1, testStage=1;
         public bool previewLocked;
@@ -53,6 +66,15 @@ namespace DarkFantasy
             inventory = player.GetComponent<InventoryDebugPanel>();
             if (inventory) inventory.Hidden = true;
             Hero.Died += Fail;
+            if (Campaign.Running)
+            {
+                selection = Campaign.Destination;
+                RestoreUnlock(Campaign.Record.unlocked);
+                AwakeningUnlockRequested += Campaign.Unlock;
+                OnLabyrinthEnded += ShowResult;
+                if (!Begin(selection)) Debug.LogError("미궁 시작 설정을 확인하세요.",this);
+                return;
+            }
 #if UNITY_EDITOR
             Preview();
 #else
@@ -60,8 +82,19 @@ namespace DarkFantasy
 #endif
         }
 
+        void ShowResult()
+        {
+            Campaign.Settle(Run);
+            player.enabled = false;
+            player.GetComponent<WeaponController>().hitStop.Stop();
+            Time.timeScale = 0;
+            TownView.Result(transform,Run);
+        }
+
         void OnDestroy()
         {
+            AwakeningUnlockRequested -= Campaign.Unlock;
+            OnLabyrinthEnded -= ShowResult;
             if (player && player.Stats && Hero) Hero.Died -= Fail;
         }
 
@@ -78,7 +111,10 @@ namespace DarkFantasy
         {
             var data = kind==LabyrinthKind.TrialLabyrinth ? trial : awakening;
             int runSeed = fixedSeed ? seed : Guid.NewGuid().GetHashCode();
-            return Load(new LabyrinthRunState { Data=data, Seed=runSeed },floor,stage);
+            if (!Load(new LabyrinthRunState { Data=data, Seed=runSeed },floor,stage)) return false;
+            player.GetComponent<PlayerMovement>().enabled = true;
+            player.GetComponent<WeaponController>().enabled = true;
+            return true;
         }
 
         bool Load(LabyrinthRunState run,int floor,int stage)
@@ -137,7 +173,8 @@ namespace DarkFantasy
             if (room.Type==RoomType.Shop) ShopRequested?.Invoke(room);
         }
 
-        bool Ready => Run != null && !Run.Ended && !changing && !Hero.IsDead && movedFrame!=Time.frameCount;
+        bool Ready => Run != null && !Run.Ended && !changing && !Hero.IsDead && movedFrame!=Time.frameCount &&
+            (!inventory || inventory.Hidden);
 
         public bool TryMove(RoomDoor door)
         {
@@ -204,22 +241,21 @@ namespace DarkFantasy
         void Update()
         {
             var k = Keyboard.current;
-            if (k==null) return;
+            if (Campaign.Loading || k==null || (inventory && !inventory.Hidden)) return;
 #if UNITY_EDITOR
-            if (k.f9Key.wasPressedThisFrame) { Preview(); return; }
-            if (Ready && k.f10Key.wasPressedThisFrame && Current.Room.State!=RoomState.InCombat && Run.Stage.ExitReady)
+            if (debugMode && k.f9Key.wasPressedThisFrame) { Preview(); return; }
+            if (debugMode && Ready && k.f10Key.wasPressedThisFrame && Current.Room.State!=RoomState.InCombat && Run.Stage.ExitReady)
             {
                 Enter(Run.Stage.Exit,Vector2Int.zero);
                 return;
             }
 #endif
             if (!Ready) return;
-            if (inventory && k.vKey.wasPressedThisFrame) inventory.Hidden = !inventory.Hidden;
             if (!k.eKey.wasPressedThisFrame) return;
             if (Current.Room.Type==RoomType.Rest) RestRequested?.Invoke(Hero);
             else if (Current.Room.Type==RoomType.Shop) ShopRequested?.Invoke(Current.Room);
 #if UNITY_EDITOR
-            else if (Current.Room.Type==RoomType.Event) CompleteEvent(Current.Room);
+            else if (debugMode && Current.Room.Type==RoomType.Event) CompleteEvent(Current.Room);
 #endif
             else UseExit();
         }
@@ -228,10 +264,22 @@ namespace DarkFantasy
         public bool Preview()
         {
             if (Hero.IsDead || (!CanEnter(selection) && !previewLocked)) return false;
-            if (!StartAt(selection,testFloor,testStage)) return false;
-            player.GetComponent<PlayerMovement>().enabled = true;
-            player.GetComponent<WeaponController>().enabled = true;
-            return true;
+            return StartAt(selection,testFloor,testStage);
+        }
+
+        [ContextMenu("테스트 / 현재 방 그래프 출력")]
+        void PrintGraph()
+        {
+            if (Run == null) return;
+            var log = new System.Text.StringBuilder();
+            log.AppendLine($"{Run.Data.displayName} {Run.Floor}-{Run.StageNumber}   Seed {Run.Seed}");
+            foreach (var r in Run.Stage.Rooms)
+            {
+                log.Append($"{r.Cell} {r.Type}  거리 {r.Distance}  연결");
+                foreach (var neighbor in r.Links) log.Append(" ").Append(neighbor.Cell);
+                log.AppendLine();
+            }
+            Debug.Log(log.ToString(),this);
         }
 #endif
     }

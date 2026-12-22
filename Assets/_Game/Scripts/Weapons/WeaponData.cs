@@ -20,6 +20,15 @@ namespace DarkFantasy.Data
         [Min(0)] public float range;
         [Range(0, 360)] public float angle;
         [Min(0)] public float damageMultiplier = 1f;
+        [Header("대기 자세 · 오른쪽 손 기준")]
+        public Vector2 handOffset = new(.34f,-.18f);
+        [Range(-180,180)] public float idleAngle = 62;
+        [Min(0)] public float gripToCenter = .54f;
+        [Header("무기별 동작 · 해제하면 컨트롤러 설정 사용")]
+        public bool customMotion;
+        [Min(0)] public float windup=.12f, swing=.1f, recovery=.18f;
+        [Range(0,120)] public float halfArc=90;
+        public AnimationCurve rotation = AnimationCurve.EaseInOut(0,0,1,1);
         public bool allowMovement = true;
     }
 }

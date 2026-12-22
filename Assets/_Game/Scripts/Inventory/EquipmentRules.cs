@@ -5,5 +5,7 @@ namespace DarkFantasy.Data
     public static class EquipmentRules
     {
         public const int SharedSlotCount = 12;
+        public const int StorageCount = 6;
+        public const int TotalSlots = SharedSlotCount + StorageCount;
     }
 }

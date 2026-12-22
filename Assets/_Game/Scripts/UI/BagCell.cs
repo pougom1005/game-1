@@ -1,0 +1,104 @@
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using DarkFantasy.Data;
+
+namespace DarkFantasy
+{
+    public sealed class BagCell : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
+    {
+        public Image rim, surface, icon;
+        public Text caption, badge;
+        [Header("공용 아이템 슬롯")]
+        public ItemStyleData style;
+        public ItemFrame frame;
+        public RectTransform tagStrip;
+        public System.Action Click, Hover, Leave;
+        bool selected, hovered, stored;
+        Color baseColor;
+
+        public void Paint(Sprite sprite,string title,string type,Color accent,bool chosen,bool inStorage=false)
+        {
+            stored = inStorage;
+            icon.color = stored ? new Color32(170,170,180,255) : Color.white;
+            icon.enabled = sprite;
+            icon.sprite = sprite;
+            caption.text = title;
+            badge.text = type;
+            badge.color = accent;
+            selected = chosen;
+            baseColor = string.IsNullOrEmpty(title) ? new Color32(19,18,23,255) : new Color32(39,37,45,255);
+            Tint();
+        }
+
+        // 구매나 획득은 호출부에서 처리하고 이 프리팹은 표시와 클릭만 전달한다.
+        public void ShowItem(SharedItemData item,bool chosen=false,bool inStorage=false)
+        {
+            bool card=item is CommonSkillData;
+            Paint(item ? item.icon : null,card ? item.displayName : "","",Color.white,chosen,inStorage);
+            icon.color=Color.white;
+            icon.preserveAspect=true;
+            caption.gameObject.SetActive(card);
+            frame.Bind(style,item);
+            var art=icon.rectTransform;
+            art.anchorMin=card ? new Vector2(.18f,.29f) : new Vector2(.16f,.17f);
+            art.anchorMax=Vector2.one-art.anchorMin;
+            art.offsetMin=art.offsetMax=Vector2.zero;
+            tagStrip.gameObject.SetActive(card);
+            if (card) DrawTags(TagCounter.Mask(item.tags));
+        }
+
+        void DrawTags(int mask)
+        {
+            int used=0;
+            for (int key=0;key<TagCounter.Kinds && key<style.tagIcons.Length;key++)
+            {
+                if ((mask & (1<<key))==0 || !style.tagIcons[key]) continue;
+                Image image;
+                if (used==tagStrip.childCount)
+                {
+                    image=new GameObject("Tag",typeof(RectTransform),typeof(Image)).GetComponent<Image>();
+                    image.transform.SetParent(tagStrip,false);
+                    image.preserveAspect=true;
+                    image.raycastTarget=false;
+                }
+                else image=tagStrip.GetChild(used).GetComponent<Image>();
+                image.sprite=style.tagIcons[key];
+                used++;
+            }
+            for (int i=0;i<tagStrip.childCount;i++)
+            {
+                var rect=(RectTransform)tagStrip.GetChild(i);
+                rect.gameObject.SetActive(i<used);
+                if (i>=used) continue;
+                float width=Mathf.Min(.28f,1f/used);
+                float x=.5f+(i-used*.5f)*width;
+                rect.anchorMin=new Vector2(x,0);
+                rect.anchorMax=new Vector2(x+width,1);
+                rect.offsetMin=rect.offsetMax=Vector2.zero;
+            }
+        }
+
+        void Tint()
+        {
+            rim.color = selected ? new Color32(251,200,100,255) :
+                hovered ? new Color32(226,205,166,255) :
+                stored ? new Color32(76,76,86,255) : new Color32(131,102,59,255);
+            if (frame)
+            {
+                if (!selected && !hovered) rim.color = new Color32(60,56,62,255);
+                surface.color = stored ? new Color32(17,17,22,255) : new Color32(35,32,38,255);
+                return;
+            }
+            surface.color = selected ? new Color32(63,49,36,255) : hovered ? new Color32(52,49,59,255) : baseColor;
+        }
+
+        void OnDisable() => hovered = false;
+        public void OnPointerEnter(PointerEventData e) { hovered = true; Tint(); Hover?.Invoke(); }
+        public void OnPointerExit(PointerEventData e) { hovered = false; Tint(); Leave?.Invoke(); }
+        public void OnPointerClick(PointerEventData e)
+        {
+            if (e.button == PointerEventData.InputButton.Left) Click?.Invoke();
+        }
+    }
+}

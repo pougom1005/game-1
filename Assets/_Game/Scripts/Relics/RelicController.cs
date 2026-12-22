@@ -42,7 +42,7 @@ namespace DarkFantasy
             hp.Died += StopAll;
             dodge.Started += OnDodge;
             dodge.Completed += OnCompleted;
-            foreach (var entry in skills.Slots.Items(SharedItemType.Relic)) OnEquipment(entry,true);
+            foreach (var entry in skills.Slots.Equipped(SharedItemType.Relic)) OnEquipment(entry,true);
         }
 
         void OnDisable()

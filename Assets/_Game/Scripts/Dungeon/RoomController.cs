@@ -8,7 +8,8 @@ namespace DarkFantasy
         public Transform spawnPoint;
         public Transform[] enemyPoints;
         public RoomDoor[] doors;
-        public SpriteRenderer exitMarker;
+        public SpriteRenderer portalPrefab;
+        public SpriteRenderer ExitPortal { get; private set; }
         public BoxCollider2D bounds;
         public LabyrinthManager Owner { get; private set; }
         public RoomRuntimeData Room { get; private set; }
@@ -45,9 +46,15 @@ namespace DarkFantasy
                 Spawner.StartEncounter(source, level.Count(room.Type), owner.Hero, enemyPoints);
             }
             else RefreshDoors();
-            exitMarker.enabled = room.Type == RoomType.Exit;
-            exitMarker.color = owner.Run.Stage.ExitReady ? new Color(1,.8f,.2f) : Color.red;
+            if (room.HasExit) SpawnPortal();
             return from == Vector2Int.zero ? spawnPoint.position : Door(from).arrival.position;
+        }
+
+        // 재방문 시에도 방 중앙의 안전한 지점에 포탈 하나만 복원한다.
+        void SpawnPortal()
+        {
+            if (ExitPortal || !Room.HasExit) return;
+            ExitPortal = Instantiate(portalPrefab,spawnPoint.position,Quaternion.identity,transform);
         }
 
         void RefreshDoors()
@@ -62,6 +69,7 @@ namespace DarkFantasy
             if (Owner.Current != this || Owner.Run.Ended || Owner.Hero.IsDead) return;
             Room.State = RoomState.Cleared;
             RefreshDoors();
+            if (Owner.Run.Stage.Guardian == Room) SpawnPortal();
             Owner.Victory(Room);
         }
 

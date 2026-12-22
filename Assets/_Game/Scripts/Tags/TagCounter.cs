@@ -11,6 +11,7 @@ namespace DarkFantasy
         public static int Key(AttackTag tag) => (int)tag;
         public static int Key(ElementTag tag) => AttackKinds + (int)tag;
         readonly List<ItemData>[] sources = new List<ItemData>[Kinds];
+        readonly Dictionary<string, (CommonSkillData source, int count)> skills = new();
         public event Action<int> Changed;
 
         public TagCounter()
@@ -53,6 +54,23 @@ namespace DarkFantasy
 
         int Apply(ItemData item, bool added)
         {
+            // 실행 인스턴스 수와 태그 기여도를 분리한다. 같은 ID의 다른 에셋 참조도 처리한다.
+            if (item is CommonSkillData skill)
+            {
+                skills.TryGetValue(skill.id, out var held);
+                int count = held.count + (added ? 1 : -1);
+                if (count < 0) return 0;
+                if (count == 0)
+                {
+                    skills.Remove(skill.id);
+                    item = held.source;
+                }
+                else
+                {
+                    skills[skill.id] = (held.source ?? skill, count);
+                    if (held.count > 0) return 0;
+                }
+            }
             int bits = Mask(item.tags);
             for (int i = 0; i < Kinds; i++)
             {
@@ -65,6 +83,7 @@ namespace DarkFantasy
 
         internal void Recount(IEnumerable<ItemData> items)
         {
+            skills.Clear();
             foreach (var list in sources) list.Clear();
             if (items != null) foreach (var item in items) Apply(item, true);
             Changed?.Invoke((1 << Kinds) - 1);

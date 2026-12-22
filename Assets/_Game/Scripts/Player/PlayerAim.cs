@@ -12,6 +12,7 @@ namespace DarkFantasy
         [SerializeField] SpriteRenderer visual;
         Camera view;
 
+        public bool Left => visual.flipX;
         public Vector2 Direction { get; private set; } = Vector2.right;
 
         void OnEnable()
@@ -20,7 +21,7 @@ namespace DarkFantasy
             view = Camera.main;
         }
 
-        void LateUpdate() => RefreshDirection();
+        void LateUpdate() { if (Time.timeScale > 0f) RefreshDirection(); }
 
         public void RefreshDirection()
         {

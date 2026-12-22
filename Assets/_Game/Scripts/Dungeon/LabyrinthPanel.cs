@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using DarkFantasy.Data;
 
 namespace DarkFantasy
@@ -6,26 +7,41 @@ namespace DarkFantasy
     [RequireComponent(typeof(LabyrinthManager))]
     public sealed class LabyrinthPanel : MonoBehaviour
     {
-        static readonly string[] names = { "입구","출구","전투","이벤트","휴식","상점","정예","중간 보스","보스" };
-        static readonly string[] icons = { "입","출","전","사","휴","상","정","중","보" };
-        static readonly Color gold = new(1,.8f,.43f), mint = new(.37f,.94f,.85f), ink = new(.043f,.046f,.09f,.96f);
         LabyrinthManager manager;
-        GUIStyle text, title, node;
-        Font font;
-        string heading, status, objective, info, result;
-        int lastRemaining = -1;
-        Vector2 origin;
-        float pitch;
-        readonly Vector2[] cells = new Vector2[9];
-        StageRuntimeData mapped;
+        LabyrinthHudView view;
+        LabyrinthRunState run;
+        InventoryDebugPanel inventory;
+        CombatFeedback feedback;
+        Health hero, boss;
+        BossHealthBar bossBar;
+        bool collapsed, reveal;
+        [SerializeField, Min(.1f)] float promptRadius = 1.2f;
 
-        void Awake() => manager = GetComponent<LabyrinthManager>();
+        void Awake()
+        {
+            manager = GetComponent<LabyrinthManager>();
+            hero = manager.player.GetComponent<Health>();
+            feedback = hero.GetComponent<CombatFeedback>();
+            inventory = hero.GetComponent<InventoryDebugPanel>();
+            view = new LabyrinthHudView(transform);
+        }
 
         void OnEnable()
         {
+            view.Root.gameObject.SetActive(true);
+            if (feedback) feedback.HideOverhead = true;
+            hero.Changed += LifeChanged;
             manager.RoomEntered += Refresh;
             manager.RoomCleared += Refresh;
             manager.OnLabyrinthEnded += End;
+            if (manager.Current) Refresh(manager.Current.Room);
+        }
+
+        void Start()
+        {
+            LifeChanged(hero.Current,hero.Maximum);
+            if (!manager.Current)
+                view.Result.text = manager.CanEnter(manager.selection) ? "미궁에 입장할 수 없습니다" : "시련의 미궁을 먼저 클리어하세요";
         }
 
         void OnDisable()
@@ -33,139 +49,128 @@ namespace DarkFantasy
             manager.RoomEntered -= Refresh;
             manager.RoomCleared -= Refresh;
             manager.OnLabyrinthEnded -= End;
+            if (hero) hero.Changed -= LifeChanged;
+            if (feedback) feedback.HideOverhead = false;
+            if (run != null) run.GoldChanged -= ShowGold;
+            run = null;
+            if (view.Root) view.Root.gameObject.SetActive(false);
         }
 
-        void OnDestroy() { if (font) Destroy(font); }
+        void OnDestroy() => view?.Release();
 
-        void End()
+        void LifeChanged(float current,float max)
         {
-            result = manager.Run.Cleared ? "미궁 클리어" : "미궁 도전 실패";
-            if (manager.Run.Cleared && manager.Run.Data.kind == LabyrinthKind.TrialLabyrinth)
-                result += "    ·    각성의 미궁 해금";
+            LabyrinthHudView.Fill(view.HeroFill,max>0 ? current/max : 0);
+            view.Life.text = $"{current:0.#} / {max:0.#}";
         }
 
-        void Update()
-        {
-            if (!manager.Current || manager.Run.Ended) return;
-            if (manager.Current.Room.State == RoomState.InCombat && manager.Current.Spawner.Remaining != lastRemaining)
-                Refresh(manager.Current.Room);
-        }
+        void ShowGold(int value) => view.Money.text = value.ToString("N0");
 
         void Refresh(RoomRuntimeData room)
         {
-            var run = manager.Run;
-            result = null;
-            var graph = run.Stage;
-            if (mapped != graph)
+            if (manager.Run != run)
             {
-                mapped = graph;
-                Vector2Int lo=graph.Rooms[0].Cell, hi=lo;
-                foreach (var r in graph.Rooms) { lo=Vector2Int.Min(lo,r.Cell); hi=Vector2Int.Max(hi,r.Cell); }
-                pitch = Mathf.Min(49, 270f/Mathf.Max(1,hi.x-lo.x), 224f/Mathf.Max(1,hi.y-lo.y));
-                origin = new Vector2(178,253) - new Vector2(lo.x+hi.x,-lo.y-hi.y)*(.5f*pitch);
-                for (int i=0;i<graph.Rooms.Count;i++) cells[i]=Point(graph.Rooms[i]);
-                heading = $"{run.Data.displayName}     {run.Floor}층  ·  {run.StageNumber} 스테이지";
-                info = $"시드  {run.Seed}    /    방 {graph.Rooms.Count}개    /    출구 {graph.Exit.Distance}칸";
+                if (run != null) run.GoldChanged -= ShowGold;
+                run = manager.Run;
+                run.GoldChanged += ShowGold;
+                ShowGold(run.Gold);
             }
-            lastRemaining = room.State==RoomState.InCombat ? manager.Current.Spawner.Remaining : 0;
-            string state = lastRemaining>0 ? $"전투 중   {lastRemaining}마리 남음" : room.Cleared ? "완료" : "탐색 중";
-            var gate = graph.Guardian;
-            string boss = gate == null ? "일반 스테이지" :
-                (run.Final ? "최종 보스" : names[(int)gate.Type]) + (gate.Cleared ? " 처치 완료" : " 미처치");
-            status = $"{names[(int)room.Type]}    /    {state}\n{boss}    ·    출구 {(graph.ExitReady?"활성":"잠김")}";
-            objective = room.Type switch
-            {
-                RoomType.Exit => graph.ExitReady ? "중앙의 금빛 발판에서 E  ·  다음으로" : "보스를 먼저 처치하세요",
-                RoomType.Event => room.Cleared ? "이벤트 완료" : "이벤트 진행 중   ·   E 시험 완료",
-                RoomType.Rest => "E   휴식 요청  ·  회복량 미설정",
-                RoomType.Shop => "E   상점 요청  ·  거래 미구현",
-                _ => lastRemaining>0 ? "적을 모두 처치하면 문이 열립니다" : "청록색 문으로 이동하세요"
-            };
+            view.Result.text = "";
+            view.Title.text = run.Data.displayName;
+            view.Stage.text = $"{run.Floor}층   ·   {run.StageNumber} 스테이지";
+            reveal = run.Data.revealLayout;
+            view.Map.Refresh(run.Stage,manager.Current.Room,reveal);
+            if (run.Ended) End();
         }
 
-        Vector2 Point(RoomRuntimeData room) => origin+new Vector2(room.Cell.x,-room.Cell.y)*pitch;
-        bool Visible(RoomRuntimeData room) => room.Visited || manager.Run.Data.revealLayout;
-        static void Box(Rect rect,Color color)
+        // 기존 보스 체력 보간기를 공유한다. 두 번째 체력바를 생성하지 않는다.
+        internal void BindBoss(Health unit,BossHealthBar bar,string displayName)
         {
-            GUI.color=color;
-            GUI.DrawTexture(rect,Texture2D.whiteTexture);
-            GUI.color=Color.white;
+            boss = unit;
+            bossBar = bar;
+            view.BossName.text = displayName;
         }
 
-        void Label(float x,float y,string value,Color color,bool large=false)
+        void End()
         {
-            GUI.color=color;
-            GUI.Label(new Rect(x,y,480,55),value,large?title:text);
-            GUI.color=Color.white;
+            view.Result.text = run.Cleared ? "미궁 클리어" : "미궁 도전 실패";
+            if (Campaign.Running) view.Result.text = "";
+            else if (run.Cleared && run.Data.kind==LabyrinthKind.TrialLabyrinth)
+                view.Result.text += "\n각성의 미궁 해금";
+            view.Boss.gameObject.SetActive(false);
+            view.Prompt.gameObject.SetActive(false);
+            view.Marker.gameObject.SetActive(false);
         }
 
-        void OnGUI()
+        void LateUpdate()
         {
-            if (Event.current.type!=EventType.Repaint) return;
-            if (text==null)
-            {
-                font=Font.CreateDynamicFontFromOSFont(new[]{"Malgun Gothic","Arial"},16);
-                text=new GUIStyle(GUI.skin.label){font=font,fontSize=16,fontStyle=FontStyle.Bold};
-                title=new GUIStyle(text){fontSize=20};
-                node=new GUIStyle(text){alignment=TextAnchor.MiddleCenter};
-            }
-            var saved=GUI.matrix;
-            float scale=Mathf.Min(Screen.width/1580f,Screen.height/870f);
-            GUI.matrix=Matrix4x4.TRS(new Vector3(14*scale,14*scale,0),Quaternion.identity,Vector3.one*scale);
-            if (!manager.Current)
-            {
-                Box(new Rect(0,0,360,65),ink);
-                Label(14,18,manager.CanEnter(manager.selection)?"미궁 설정 확인 필요":"잠김  ·  시련의 미궁 5-5 클리어 필요",gold);
-            }
-            else
-            {
-                Box(new Rect(0,0,356,548),ink);
-                Box(new Rect(0,0,356,3),gold);
-                Label(15,12,heading,gold,true);
-                Label(15,48,status,Color.white);
-                Label(15,94,objective,mint);
-                DrawMap();
-                Label(15,396,"금색 현재 위치   ·   청록 완료   ·   ? 미방문",gold);
-                Label(15,426,info,Color.white);
-                Label(15,456,"V  인벤토리     E  상호작용",mint);
+            bool debug = false;
 #if UNITY_EDITOR
-                Label(15,489,"F9  재생성     F10  열린 출구로 이동\nInspector에서 층 · 스테이지 · 시드 선택",Color.gray);
+            debug = manager.debugMode;
+            Diagnostics(debug);
 #endif
-                if (result!=null)
-                {
-                    float x=Screen.width/scale*.5f-244, y=Screen.height/scale*.5f-57;
-                    Box(new Rect(x,y,460,96),ink);
-                    Label(x+20,y+14,result,gold,true);
-                    Label(x+20,y+53,heading,Color.white);
-                }
-            }
-            GUI.matrix=saved;
+            if (inventory) inventory.DebugControls = debug;
+            bool open = inventory && !inventory.Hidden;
+            if (Keyboard.current?.lKey.wasPressedThisFrame == true) collapsed = !collapsed;
+            bool live = run != null && !run.Ended && manager.Current;
+            view.Map.gameObject.SetActive(live && !open && !collapsed);
+            view.Wallet.gameObject.SetActive(run != null && !open);
+            bool showBoss = live && boss && boss.isActiveAndEnabled && !boss.IsDead &&
+                manager.Current.Room.State == RoomState.InCombat;
+            view.Boss.gameObject.SetActive(showBoss);
+            if (showBoss) LabyrinthHudView.Fill(view.BossFill,bossBar.Displayed);
+            if (!live) return;
+            if (reveal != run.Data.revealLayout) Refresh(manager.Current.Room);
+            Interaction(open,debug);
         }
 
-        void DrawMap()
+        void Interaction(bool inventoryOpen,bool debug)
         {
-            var rooms = mapped.Rooms;
-            for (int i=0;i<rooms.Count;i++)
+            var current = manager.Current;
+            var room = current.Room;
+            bool exit = current.ExitPortal != null;
+            bool landmark = room.Type is RoomType.Rest or RoomType.Shop ||
+                (room.Type == RoomType.Event && !room.Cleared);
+            bool usable = exit ? run.Stage.ExitReady : landmark && (room.Type != RoomType.Event || debug);
+            var target = current.ExitPortal;
+            Vector3 position = target ? target.transform.position : current.spawnPoint.position;
+            bool near = exit ? manager.InsideExit :
+                (manager.Body.position-(Vector2)position).sqrMagnitude <= promptRadius*promptRadius;
+            bool prompt = !inventoryOpen && usable && near;
+            bool marker = !inventoryOpen && landmark && !prompt;
+            view.Prompt.gameObject.SetActive(prompt);
+            view.Marker.gameObject.SetActive(marker);
+            if (!prompt && !marker) return;
+            // 방 중앙 또는 출구의 월드 위치를 기준으로 카메라 이동을 따라간다.
+            var screen = manager.view.WorldToScreenPoint(position);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(view.Root,screen,null,out var local);
+            if (prompt) view.Prompt.anchoredPosition = local + Vector2.up*130;
+            if (marker)
             {
-                var r=rooms[i];
-                if (!Visible(r)) continue;
-                foreach (var neighbor in r.Links)
+                if (view.Marker.marker != room.Type)
                 {
-                    if (!Visible(neighbor) || neighbor.Cell.x<r.Cell.x || neighbor.Cell.y<r.Cell.y) continue;
-                    var a=cells[i]; var b=Point(neighbor);
-                    Box(new Rect(Mathf.Min(a.x,b.x)-2,Mathf.Min(a.y,b.y)-2,Mathf.Abs(a.x-b.x)+4,Mathf.Abs(a.y-b.y)+4),Color.gray);
+                    view.Marker.marker = room.Type;
+                    view.Marker.SetVerticesDirty();
                 }
-            }
-            float side=Mathf.Min(32,pitch-5);
-            for (int i=0;i<rooms.Count;i++)
-            {
-                var r=rooms[i];
-                if (!Visible(r)) continue;
-                var box = new Rect(cells[i].x-side/2,cells[i].y-side/2,side,side);
-                Box(box,manager.Current.Room==r ? gold : r.Cleared ? mint : r.Visited ? Color.white : Color.gray);
-                Box(new Rect(box.x+2,box.y+2,side-4,side-4),manager.Current.Room==r?new Color(.44f,.29f,.11f):ink);
-                GUI.Label(box,r.Visited ? icons[(int)r.Type] : "?",node);
+                view.Marker.rectTransform.anchoredPosition = local + Vector2.up*90;
             }
         }
+
+#if UNITY_EDITOR
+        float nextReport;
+        void Diagnostics(bool visible)
+        {
+            view.Diagnostics.gameObject.SetActive(visible);
+            if (!visible || run == null || Time.unscaledTime < nextReport) return;
+            nextReport = Time.unscaledTime+.2f;
+            var stage = run.Stage;
+            var room = manager.Current;
+            var remaining = room.Spawner ? room.Spawner.Remaining : 0;
+            view.Diagnostics.text = $"시드 {run.Seed}    방 {stage.Rooms.Count}개    목적지 {stage.Destination.Distance}칸\n" +
+                $"{room.Room.Type}  ·  {room.Room.State}    남은 적 {remaining}\n" +
+                $"보스 {(stage.Guardian==null?"없음":stage.Guardian.Cleared?"처치":"미처치")}   출구 {(stage.ExitReady?"활성":"잠김")}\n" +
+                "F9 재생성    F10 출구 이동\nV 인벤토리    L 지도    E 상호작용";
+        }
+#endif
     }
 }

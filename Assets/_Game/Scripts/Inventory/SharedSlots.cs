@@ -4,6 +4,8 @@ using DarkFantasy.Data;
 
 namespace DarkFantasy
 {
+    public enum ItemSource { General, Shop, Event, Combat, Elite, MiniBoss, Boss, Chest }
+
     public sealed class SharedSlots
     {
         public sealed class Entry
@@ -29,75 +31,114 @@ namespace DarkFantasy
             }
         }
 
-        readonly Entry[] entries = new Entry[EquipmentRules.SharedSlotCount];
+        readonly Entry[] entries = new Entry[EquipmentRules.TotalSlots];
+        public const int EquippedCapacity = EquipmentRules.SharedSlotCount;
+        public const int StorageCapacity = EquipmentRules.StorageCount;
+        public static bool IsEquipped(int slot) => slot >= 0 && slot < EquippedCapacity;
+        public int EquippedUsed
+        {
+            get
+            {
+                int used = 0;
+                for (int i=0;i<EquippedCapacity;i++) if (entries[i]!=null) used++;
+                return used;
+            }
+        }
+        public int StoredUsed => Used - EquippedUsed;
+        public int FirstEmpty(bool storage) => storage
+            ? Array.IndexOf(entries,null,EquippedCapacity,StorageCapacity)
+            : Array.IndexOf(entries,null,0,EquippedCapacity);
+        public IEnumerable<Entry> Equipped(SharedItemType? type=null) => Range(0,EquippedCapacity,type);
+        public IEnumerable<Entry> Stored(SharedItemType? type=null) => Range(EquippedCapacity,Capacity,type);
+        public int SkillCount(string id, bool equippedOnly=false)
+        {
+            int count = 0;
+            foreach (var entry in equippedOnly ? Equipped() : Items())
+                if (entry.Skill != null && entry.Item.id == id) count++;
+            return count;
+        }
         public int Used { get; private set; }
         public int Capacity => entries.Length;
         public int Free => Capacity - Used;
-        public bool AllowDuplicates { get; set; }
         public Entry this[int slot] => slot >= 0 && slot < Capacity ? entries[slot] : null;
         public event Action Changed;
         public event Action<SharedItemData, bool> TagsChanged;
         internal event Action<SharedItemData, SharedItemData> TagsReplaced;
         internal event Action<Entry, bool> EquipmentChanged;
 
-        public IEnumerable<Entry> Items(SharedItemType? type = null)
+        public IEnumerable<Entry> Items(SharedItemType? type = null) => Range(0,Capacity,type);
+
+        IEnumerable<Entry> Range(int start,int end,SharedItemType? type)
         {
-            foreach (var entry in entries)
+            for(int i=start;i<end;i++)
+            {
+                var entry = entries[i];
                 if (entry != null && (!type.HasValue || entry.Item.ItemType == type)) yield return entry;
+            }
         }
 
-        public bool CanAdd(ItemData item) => Free > 0 && Valid(item);
+        public bool Contains(SharedItemType type, string id)
+        {
+            foreach (var entry in entries)
+                if (entry != null && entry.Item.ItemType == type && entry.Item.id == id) return true;
+            return false;
+        }
 
-        public bool CanReplace(int slot, SharedItemData item) => this[slot] != null &&
-            item && this[slot].Item.id != item.id && Valid(item);
+        public bool CanAdd(ItemData item, ItemSource source=ItemSource.General) => Free > 0 && CanOffer(item,source);
 
-        bool Valid(ItemData item)
+        public bool CanReplace(int slot, SharedItemData item, ItemSource source=ItemSource.General) => this[slot] != null && CanOffer(item,source);
+
+        // 빈 슬롯이 없어도 교체 후보는 제공한다. 실제 장착 직전에도 같은 검사를 거친다.
+        public bool CanOffer(ItemData item, ItemSource source=ItemSource.General)
         {
             if (!item || item is not SharedItemData data ||
                 string.IsNullOrWhiteSpace(data.id) || data.tags == null) return false;
-            if (data is CommonSkillData skill && !skill.isCooldownDefined) return false;
-            if (data is RelicData relic && (relic.effects == null || Array.Exists(relic.effects, e => e == null))) return false;
-            if (data is not CommonSkillData && data is not RelicData) return false;
-            if (!AllowDuplicates)
-                foreach (var entry in entries)
-                    if (entry != null && entry.Item.id == data.id) return false;
-            return true;
+            if (data is CommonSkillData skill) return skill.isCooldownDefined;
+            return source != ItemSource.Chest && data is RelicData relic && relic.effects != null &&
+                !Array.Exists(relic.effects, e => e == null) && !Contains(SharedItemType.Relic, relic.id);
         }
 
-        internal int Equip(ItemData item, SkillController owner)
+        internal int Equip(ItemData item, SkillController owner, int index, ItemSource source)
         {
-            if (!CanAdd(item)) return -1;
-            int index = Array.IndexOf(entries, null);
+            if (index < 0 || index >= Capacity || entries[index]!=null || !CanAdd(item,source)) return -1;
             var entry = new Entry((SharedItemData)item, owner, index);
             entries[index] = entry;
             Used++;
-            EquipmentChanged?.Invoke(entry, true);
-            TagsChanged?.Invoke(entry.Item, true);
+            if (IsEquipped(index)) UpdateEquipment(null,entry);
             Changed?.Invoke();
             return index;
         }
 
         // 검증과 인스턴스 생성을 먼저 끝내고, 빈 슬롯을 거치지 않고 교체한다.
-        internal bool Replace(int slot, SharedItemData item, SkillController owner, out SharedItemData previous)
+        internal bool Replace(int slot, SharedItemData item, SkillController owner, out SharedItemData previous, ItemSource source)
         {
             previous = null;
-            if (!CanReplace(slot, item)) return false;
+            if (!CanReplace(slot, item,source)) return false;
             var old = entries[slot];
             var next = new Entry(item, owner, slot);
             previous = old.Item;
             entries[slot] = next;
-            Detach(old);
-            EquipmentChanged?.Invoke(next, true);
-            TagsReplaced?.Invoke(previous, item);
+            old.MoveTo(-1);
+            if (IsEquipped(slot)) UpdateEquipment(old,next);
             Changed?.Invoke();
             return true;
         }
 
-        void Detach(Entry entry)
+        // 최종 배치를 확정한 뒤 태그 변경을 한 번만 알린다.
+        void UpdateEquipment(Entry old, Entry next)
         {
-            entry.MoveTo(-1);
-            entry.Skill?.Deactivate();
-            EquipmentChanged?.Invoke(entry, false);
+            if (old != null)
+            {
+                old.Skill?.Deactivate();
+                EquipmentChanged?.Invoke(old,false);
+            }
+            if (next != null)
+            {
+                next.Skill?.Activate();
+                EquipmentChanged?.Invoke(next,true);
+            }
+            if (old != null && next != null) TagsReplaced?.Invoke(old.Item,next.Item);
+            else TagsChanged?.Invoke((old ?? next).Item,next != null);
         }
 
         internal bool Remove(int slot)
@@ -106,8 +147,8 @@ namespace DarkFantasy
             if (entry == null) return false;
             entries[slot] = null;
             Used--;
-            Detach(entry);
-            TagsChanged?.Invoke(entry.Item, false);
+            entry.MoveTo(-1);
+            if (IsEquipped(slot)) UpdateEquipment(entry,null);
             Changed?.Invoke();
             return true;
         }
@@ -116,9 +157,19 @@ namespace DarkFantasy
         public bool Move(int from, int to)
         {
             if (this[from] == null || to < 0 || to >= Capacity || from == to) return false;
+            var a = entries[from];
+            var b = entries[to];
+            if (a.Slot != from || (b != null && b.Slot != to)) return false;
             (entries[from], entries[to]) = (entries[to], entries[from]);
             entries[from]?.MoveTo(from);
             entries[to].MoveTo(to);
+            if (IsEquipped(from) != IsEquipped(to))
+            {
+                if (IsEquipped(from)) UpdateEquipment(a,b);
+                else UpdateEquipment(b,a);
+            }
+            System.Diagnostics.Debug.Assert(entries[from] == b && entries[to] == a && a.Slot == to &&
+                (b == null || b.Slot == from));
             Changed?.Invoke();
             return true;
         }

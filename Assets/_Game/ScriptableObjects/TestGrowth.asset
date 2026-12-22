@@ -1,0 +1,189 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f71bb397cec894242be8dffdff2c470c, type: 3}
+  m_Name: TestGrowth
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.GrowthData
+  levels:
+  - cost: 200
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 432
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 664
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 896
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 1128
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 1360
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 1592
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 1824
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 2056
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 2288
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 2520
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 2752
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 2984
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 3216
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 3448
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 3680
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 3912
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 4144
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 4376
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 4608
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 4840
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 5072
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 5304
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 5536
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 5768
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 6000
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 6232
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 6464
+    health: 3
+    attack: 1
+    defense: 0.5
+  - cost: 6704
+    health: 3
+    attack: 1
+    defense: 0.5
+  classes:
+  - job: {fileID: 11400000, guid: 4944e5f42003d95aa7b99232af1b5c1a, type: 2}
+    passives:
+    - id: warrior_test_0
+      title: "\uAC15\uAC74"
+      description: "\uCD5C\uB300 \uC0DD\uBA85\uB825 \uC99D\uAC00"
+      stat: 0
+      ranks:
+      - cost: 32000
+        totalBonus: 10
+      - cost: 48000
+        totalBonus: 20
+    - id: warrior_test_1
+      title: "\uD22C\uC9C0"
+      description: "\uACF5\uACA9\uB825 \uC99D\uAC00"
+      stat: 1
+      ranks:
+      - cost: 44000
+        totalBonus: 2
+      - cost: 66000
+        totalBonus: 4
+    - id: warrior_test_2
+      title: "\uCCA0\uAC11"
+      description: "\uBC29\uC5B4\uB825 \uC99D\uAC00"
+      stat: 2
+      ranks:
+      - cost: 56000
+        totalBonus: 2
+      - cost: 84000
+        totalBonus: 4
+    - id: warrior_test_3
+      title: "\uBD88\uAD74"
+      description: "\uCD5C\uB300 \uC0DD\uBA85\uB825 \uC99D\uAC00"
+      stat: 0
+      ranks:
+      - cost: 68000
+        totalBonus: 10
+      - cost: 102000
+        totalBonus: 20
+    - id: warrior_test_4
+      title: "\uB9F9\uACF5"
+      description: "\uACF5\uACA9\uB825 \uC99D\uAC00"
+      stat: 1
+      ranks:
+      - cost: 88000
+        totalBonus: 2
+      - cost: 132000
+        totalBonus: 4
+    - id: warrior_test_5
+      title: "\uC218\uD638"
+      description: "\uBC29\uC5B4\uB825 \uC99D\uAC00"
+      stat: 2
+      ranks:
+      - cost: 112000
+        totalBonus: 2
+      - cost: 168000
+        totalBonus: 4
+  trialReward: 25000

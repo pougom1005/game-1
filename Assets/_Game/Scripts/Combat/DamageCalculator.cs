@@ -91,6 +91,12 @@ namespace DarkFantasy
 
         // 방어력 감소는 방어 공식 전에, 받는 피해 증가는 그 뒤에 독립 적용한다.
         public static DamageResult Calculate(DamageInfo info, float defense, float takenIncrease)
+            => Resolve(info,defense,takenIncrease,true);
+
+        // 미리보기는 일반 적중 한 번을 기준으로 하며 전투 난수와 피해 이벤트를 소비하지 않는다.
+        public static float Preview(DamageInfo info) => Resolve(info,0,0,false).FinalDamage;
+
+        static DamageResult Resolve(DamageInfo info,float defense,float takenIncrease,bool rollCritical)
         {
             var mods = info.Bonuses;
             var scope = Scope(info);
@@ -102,7 +108,7 @@ namespace DarkFantasy
                 Bonus(SynergyEffect.MeleeDamage), Bonus(SynergyEffect.RangedDamage),
                 Bonus(SynergyEffect.BasicDamage), Bonus(SynergyEffect.ElementDamage));
             float chance = CriticalChance(info);
-            bool critical = chance >= 1f || (chance > 0f && Random.value < chance);
+            bool critical = rollCritical && (chance >= 1f || (chance > 0f && Random.value < chance));
             if (critical) damage *= info.CriticalMultiplier;
             if (!info.StatusSource || !info.StatusSource.ignoreDefense)
                 damage = ApplyDefense(damage, defense * (1 - Mathf.Clamp01(Bonus(SynergyEffect.Penetration))));

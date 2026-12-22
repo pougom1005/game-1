@@ -40,6 +40,7 @@ namespace DarkFantasy
 
         void Update()
         {
+            if (Campaign.Loading || Time.timeScale <= 0f) { input = Vector2.zero; return; }
             bool pressed = dodge.action.WasPressedThisFrame();
             if (pressed) aim.RefreshDirection();
             ApplyInput(move.action.ReadValue<Vector2>(), pressed);
