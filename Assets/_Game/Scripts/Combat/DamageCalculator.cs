@@ -1,0 +1,117 @@
+using UnityEngine;
+using DarkFantasy.Data;
+
+namespace DarkFantasy
+{
+    public enum DamageCause { Other, Weapon, Skill, Status, Relic }
+    public interface IDamageable
+    {
+        bool IsDead { get; }
+        DamageResult TakeDamage(DamageInfo info);
+    }
+
+    public readonly struct DamageInfo
+    {
+        public readonly GameObject Attacker;
+        public readonly Faction SourceTeam;
+        public readonly IDamageable Target;
+        public readonly TagSet Tags;
+        public readonly StatusEffectData StatusSource;
+        public readonly int Depth;
+        public readonly ItemData Item;
+        public readonly RelicInstance OriginRelic;
+        public readonly SynergyController Synergies;
+        public readonly SynergyModifiers Bonuses;
+        public readonly float AttackPortion;
+        public DamageCause Cause => IsStatusDamage ? DamageCause.Status :
+            OriginRelic != null ? DamageCause.Relic : Item is CommonSkillData ? DamageCause.Skill :
+            Item is WeaponData ? DamageCause.Weapon : DamageCause.Other;
+        public bool IsStatusDamage => StatusSource != null;
+        public readonly float BaseDamage, Multiplier, CriticalChance, CriticalMultiplier;
+
+        public DamageInfo(GameObject attacker, IDamageable target, WeaponData weapon, StatValues stats)
+            : this(attacker, target, Faction.Player, weapon.tags, stats.TotalAttack(weapon.attackPower),
+                weapon.damageMultiplier, stats.criticalChance, stats.criticalMultiplier, item: weapon) { }
+
+        // 몬스터는 장비를 만들지 않고 공격용 태그만 전달한다.
+        public DamageInfo(GameObject attacker, IDamageable target, Faction team, TagSet tags,
+            float power, float multiplier, float criticalChance, float criticalMultiplier,
+            StatusEffectData statusSource = null, int depth = 0, ItemData item = null, RelicInstance originRelic = null,
+            SynergyModifiers snapshot = null, float? attackPortion = null)
+        {
+            Synergies = attacker && team == Faction.Player ? attacker.GetComponent<SynergyController>() : null;
+            Bonuses = snapshot ?? (Synergies ? Synergies.Bonuses : null);
+            AttackPortion = attackPortion ?? power;
+            Item = item;
+            OriginRelic = originRelic;
+            StatusSource = statusSource;
+            Depth = depth;
+            Attacker = attacker;
+            SourceTeam = team;
+            Target = target;
+            Tags = tags;
+            BaseDamage = power;
+            Multiplier = multiplier;
+            CriticalChance = criticalChance;
+            CriticalMultiplier = criticalMultiplier;
+        }
+    }
+
+    public readonly struct DamageResult
+    {
+        public readonly DamageInfo Info;
+        public readonly bool IsCritical;
+        public readonly float FinalDamage;
+
+        public DamageResult(DamageInfo info, bool critical, float damage)
+        {
+            Info = info;
+            IsCritical = critical;
+            FinalDamage = damage;
+        }
+    }
+
+    public static class DamageCalculator
+    {
+        static float Combine(bool multiply, float skill, float melee, float ranged, float basic, float elemental)
+            => multiply ? (1+skill)*(1+melee)*(1+ranged)*(1+basic)*(1+elemental)
+                : 1+skill+melee+ranged+basic+elemental;
+
+        public static float CriticalChance(DamageInfo hit)
+        {
+            float added = hit.Bonuses?.Value(SynergyEffect.Critical, Scope(hit), TagCounter.Mask(hit.Tags)) ?? 0;
+            return Mathf.Clamp01(hit.CriticalChance + added);
+        }
+
+        static EffectScope Scope(DamageInfo hit) => hit.IsStatusDamage ? EffectScope.Status :
+            hit.Item is CommonSkillData ? EffectScope.Skill : hit.Item is WeaponData ? EffectScope.Weapon : EffectScope.Other;
+
+        public static float ApplyDefense(float damage, float defense)
+            => damage * 100f / (100f + Mathf.Max(0f, defense));
+
+        // 방어력 감소는 방어 공식 전에, 받는 피해 증가는 그 뒤에 독립 적용한다.
+        public static DamageResult Calculate(DamageInfo info, float defense, float takenIncrease)
+        {
+            var mods = info.Bonuses;
+            var scope = Scope(info);
+            int mask = info.IsStatusDamage ? 1 << TagCounter.Key(info.StatusSource.element) : TagCounter.Mask(info.Tags);
+            float Bonus(SynergyEffect type) => mods?.Value(type,scope,mask) ?? 0;
+            // 물리 공격력은 고정 스킬 피해가 아닌 공격력 계수 부분에만 반영한다.
+            float damage = (info.BaseDamage + info.AttackPortion * Bonus(SynergyEffect.Attack)) * info.Multiplier;
+            damage *= Combine(info.Synergies && info.Synergies.multiplyDamageBonuses, Bonus(SynergyEffect.SkillDamage),
+                Bonus(SynergyEffect.MeleeDamage), Bonus(SynergyEffect.RangedDamage),
+                Bonus(SynergyEffect.BasicDamage), Bonus(SynergyEffect.ElementDamage));
+            float chance = CriticalChance(info);
+            bool critical = chance >= 1f || (chance > 0f && Random.value < chance);
+            if (critical) damage *= info.CriticalMultiplier;
+            if (!info.StatusSource || !info.StatusSource.ignoreDefense)
+                damage = ApplyDefense(damage, defense * (1 - Mathf.Clamp01(Bonus(SynergyEffect.Penetration))));
+            if (mods != null)
+            {
+                bool blessed = info.Synergies && info.Synergies.Blessed;
+                damage *= 1 + mods.Value(SynergyEffect.Outgoing,scope,mask,blessed);
+            }
+            return new DamageResult(info, critical, Mathf.Max(0, damage * (1f + takenIncrease)));
+        }
+    }
+}

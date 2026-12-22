@@ -1,0 +1,130 @@
+using UnityEngine;
+using DarkFantasy.Data;
+
+namespace DarkFantasy.Data
+{
+    [System.Serializable]
+    public struct StatValues
+    {
+        public float maxHealth, attackPower, defense, moveSpeed;
+        // 공격 속도는 무기의 초당 공격 횟수에 곱하는 배율이다.
+        public float attackSpeed, criticalChance, criticalMultiplier, cooldownReduction;
+        [System.NonSerialized] public float weaponAttackBonus;
+        public float TotalAttack(float weaponPower) => attackPower + weaponPower * (1 + weaponAttackBonus);
+    }
+}
+
+namespace DarkFantasy
+{
+    [DefaultExecutionOrder(-50), RequireComponent(typeof(Health))]
+    public sealed class CharacterStats : MonoBehaviour
+    {
+        [SerializeField] bool keepHealthRatio;
+        public float SkillCooldownBonus { get; private set; }
+        readonly System.Collections.Generic.HashSet<StatModifier> modifiers = new();
+        public System.Collections.Generic.IReadOnlyCollection<StatModifier> Modifiers => modifiers;
+
+        internal void SetModifier(StatModifier modifier, bool apply)
+        {
+            if (apply ? modifiers.Add(modifier) : modifiers.Remove(modifier)) RefreshStats();
+        }
+        [SerializeField] ClassData characterClass;
+        public ClassData Class { get; private set; }
+        public StatValues Base { get; private set; }
+        public StatValues Final { get; private set; }
+        public Health Health { get; private set; }
+        public float CurrentHealth => Health.Current;
+        StatValues equipment;
+        float testCooldownBonus;
+
+        // 디버그 조절 시 장비나 축복에서 받은 보너스를 덮어쓰지 않는다.
+        public void SetTestCooldownBonus(float value)
+        {
+            testCooldownBonus = Mathf.Clamp01(value);
+            RefreshStats();
+        }
+
+        void Awake()
+        {
+            Health = GetComponent<Health>();
+            Health.Team = Faction.Player;
+            Class = characterClass;
+            if (!Class)
+            {
+                Debug.LogError("직업 데이터가 필요합니다.", this);
+                enabled = false;
+                return;
+            }
+            Base = Class.baseStats;
+            ApplyBonuses(default);
+            Health.RestoreFull();
+        }
+
+        // 매번 원본에 합산 보너스를 더해 중첩 적용에 의한 오차를 막는다.
+        public void ApplyBonuses(StatValues bonus)
+        {
+            equipment = bonus;
+            RefreshStats();
+        }
+
+        internal void RefreshStats()
+        {
+            var bonus = equipment;
+            var values = new StatValues
+            {
+                maxHealth = Mathf.Max(1, Base.maxHealth + bonus.maxHealth),
+                attackPower = Mathf.Max(0, Base.attackPower + bonus.attackPower),
+                defense = Base.defense + bonus.defense,
+                moveSpeed = Mathf.Max(0, Base.moveSpeed + bonus.moveSpeed),
+                attackSpeed = Mathf.Max(0, Base.attackSpeed + bonus.attackSpeed),
+                criticalChance = Mathf.Clamp01(Base.criticalChance + bonus.criticalChance),
+                criticalMultiplier = Mathf.Max(0, Base.criticalMultiplier + bonus.criticalMultiplier),
+                cooldownReduction = Mathf.Clamp01(Base.cooldownReduction + bonus.cooldownReduction + testCooldownBonus)
+            };
+            // 같은 능력치의 고정치를 더한 후 비율 합계를 적용한다.
+            float Modified(StatKind stat, float value, bool weaponOnly = false)
+            {
+                float flat = 0, rate = 0;
+                foreach (var mod in modifiers)
+                {
+                    if (mod.Stat != stat) continue;
+                    if (mod.Mode == ModifierMode.Percent) rate += mod.Amount;
+                    else if (!weaponOnly) flat += mod.Amount;
+                }
+                return (value + flat) * Mathf.Max(0, 1 + rate);
+            }
+            values.maxHealth = Mathf.Max(1, Modified(StatKind.MaxHealth, values.maxHealth));
+            values.attackPower = Mathf.Max(0, Modified(StatKind.Attack, values.attackPower));
+            values.weaponAttackBonus = Modified(StatKind.Attack, 1, true) - 1;
+            values.defense = Modified(StatKind.Defense, values.defense);
+            values.moveSpeed = Mathf.Max(0, Modified(StatKind.MoveSpeed, values.moveSpeed));
+            values.attackSpeed = Mathf.Max(0, Modified(StatKind.AttackSpeed, values.attackSpeed));
+            values.criticalChance = Mathf.Clamp01(Modified(StatKind.CritChance, values.criticalChance));
+            values.criticalMultiplier = Mathf.Max(0, Modified(StatKind.CritMultiplier, values.criticalMultiplier));
+            values.cooldownReduction = Mathf.Clamp01(Modified(StatKind.CooldownReduction, values.cooldownReduction));
+            SkillCooldownBonus = Modified(StatKind.SkillCooldownReduction, 0);
+            var buff = Health.Effects.Get(StatusEffectType.Blessing);
+            if (buff != null)
+            {
+                float amount = buff.Data.amount * buff.Stacks;
+                float Boost(float value) => buff.Data.percentage ? value * (1 + amount) : value + amount;
+                switch (buff.Data.buffStat)
+                {
+                    case BuffStat.Attack:
+                        values.attackPower = Boost(values.attackPower);
+                        if (buff.Data.percentage) values.weaponAttackBonus = (1+values.weaponAttackBonus)*(1+amount)-1;
+                        break;
+                    case BuffStat.Defense: values.defense = Boost(values.defense); break;
+                    case BuffStat.MoveSpeed: values.moveSpeed = Boost(values.moveSpeed); break;
+                    case BuffStat.AttackSpeed: values.attackSpeed = Boost(values.attackSpeed); break;
+                    case BuffStat.CriticalChance: values.criticalChance = Mathf.Clamp01(Boost(values.criticalChance)); break;
+                    case BuffStat.CriticalMultiplier: values.criticalMultiplier = Boost(values.criticalMultiplier); break;
+                    case BuffStat.CooldownReduction: values.cooldownReduction = Mathf.Clamp01(Boost(values.cooldownReduction)); break;
+                }
+            }
+            Final = values;
+            if (Health.Maximum != Final.maxHealth) Health.SetMaximum(Final.maxHealth, keepHealthRatio);
+            Health.Defense = Final.defense;
+        }
+    }
+}

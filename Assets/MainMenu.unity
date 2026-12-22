@@ -2418,15 +2418,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 229676dc4871e9a41aa991bfbae41019, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MainMenu
-  firstScene: 1
-  menuPanel: {fileID: 1722360028}
-  settingsPanel: {fileID: 1519819271}
-  loadButton: {fileID: 1138077596}
-  volumeSlider: {fileID: 369819232}
-  fullscreenToggle: {fileID: 1891243173}
-  newGameButton: {fileID: 0}
-  settingsButton: {fileID: 0}
-  frame: {fileID: 0}
 --- !u!114 &1946343839
 MonoBehaviour:
   m_ObjectHideFlags: 0

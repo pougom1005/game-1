@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 661f9cca426118f43995bd6593e5b805, type: 3}
+  m_Name: GoblinData
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.EnemyData
+  id: goblin
+  displayName: "\uACE0\uBE14\uB9B0"
+  description: "\uD50C\uB808\uC774\uC5B4\uB97C \uCD94\uC801\uD574 \uADFC\uC811 \uACF5\uACA9\uD558\uB294 \uC77C\uBC18 \uBAAC\uC2A4\uD130."
+  icon: {fileID: 21300000, guid: 8d9bcf129cbe3724bb5692ea039deaf7, type: 3}
+  sprite: {fileID: 21300000, guid: 8d9bcf129cbe3724bb5692ea039deaf7, type: 3}
+  prefab: {fileID: 8041143813269201064, guid: 97489277980776d4586a106fae76cedb, type: 3}
+  rank: 0
+  rewards: {fileID: 0}
+  maxHealth: 60
+  attackPower: 10
+  defense: 5
+  moveSpeed: 2.5
+  detectionRange: 8
+  attackRange: 1.2
+  windup: 0.4
+  recovery: 0.8
+  attackSpeed: 1
+  criticalChance: 0
+  criticalMultiplier: 1
+  attackTags:
+    attackTags: 0000000003000000i
+    elementTags: 00000000i

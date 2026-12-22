@@ -1,0 +1,86 @@
+using System;
+using UnityEngine;
+
+namespace DarkFantasy
+{
+    public enum Faction { Neutral, Player, Enemy }
+
+    [DefaultExecutionOrder(-100)]
+    public sealed class Health : MonoBehaviour, IDamageable
+    {
+        [SerializeField, Min(1)] float maximum = 100f;
+        [SerializeField] float defense;
+        public float Maximum => maximum;
+        public Faction Team { get; internal set; }
+        public float Current { get; private set; }
+        public bool IsDead => Current <= 0;
+        public float Defense { get => defense; set => defense = value; }
+        public float DefenseReduction { get; set; }
+        public float DamageTakenIncrease { get; set; }
+        public event Action<float, float> Changed;
+        public event Action<DamageResult> Damaged;
+        public event Action<DamageResult, bool> Dealt;
+        public event Action<Health, Data.StatusEffectData, DamageInfo> Inflicted;
+        internal void ReportStatus(Health target, Data.StatusEffectData effect, DamageInfo hit)
+            => Inflicted?.Invoke(target, effect, hit);
+        public event Action Died;
+
+        public StatusEffectController Effects { get; private set; }
+        public float EffectiveDefense => Mathf.Max(0, (defense - DefenseReduction - Effects.FlatReduction) *
+            Mathf.Max(0, 1 - Effects.DefenseRate));
+        public float TotalTakenIncrease => DamageTakenIncrease + Effects.TakenIncrease;
+
+        void Awake()
+        {
+            Current = maximum;
+            if (!TryGetComponent(out StatusEffectController effects))
+                effects = gameObject.AddComponent<StatusEffectController>();
+            Effects = effects;
+        }
+
+        public void SetMaximum(float value, bool keepRatio = false)
+        {
+            float ratio = Current / maximum;
+            maximum = Mathf.Max(1, value);
+            Current = keepRatio ? ratio * maximum : Mathf.Min(Current, maximum);
+            Changed?.Invoke(Current, maximum);
+        }
+
+        public void Heal(float amount)
+        {
+            if (IsDead || amount <= 0 || Current >= maximum) return;
+            Current = Mathf.Min(Current + amount, maximum);
+            Changed?.Invoke(Current, maximum);
+        }
+
+        public DamageResult TakeDamage(DamageInfo info)
+        {
+            if (IsDead || !ReferenceEquals(info.Target, this) ||
+                (Team != Faction.Neutral && Team == info.SourceTeam))
+                return new DamageResult(info, false, 0);
+            var result = DamageCalculator.Calculate(info, EffectiveDefense, TotalTakenIncrease);
+            Current = Mathf.Max(0, Current - result.FinalDamage);
+            bool lethal = IsDead;
+            Changed?.Invoke(Current, maximum);
+            Damaged?.Invoke(result);
+            if (lethal)
+            {
+                Effects.Clear();
+                Died?.Invoke();
+            }
+            else if (!IsDead && ElementEffectResolver.Catalog)
+                ElementEffectResolver.Catalog.Resolve(this, info);
+            // 처치 여부는 이번 피해가 체력을 0으로 만든 순간에만 참이다.
+            if (info.Attacker && info.Attacker.TryGetComponent(out Health source))
+                source.Dealt?.Invoke(result, lethal);
+            return result;
+        }
+
+        // 사망 후에는 일반 회복으로 되살아나지 않는다.
+        public void RestoreFull()
+        {
+            Current = maximum;
+            Changed?.Invoke(Current, maximum);
+        }
+    }
+}

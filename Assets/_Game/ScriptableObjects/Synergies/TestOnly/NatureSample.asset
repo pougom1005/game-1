@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40f016cc6e1e504b9fa070e287399cf3, type: 3}
+  m_Name: NatureSample
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.RelicData
+  displayName: "\uD480\xB7"
+  tags:
+    attackTags: 
+    elementTags: 07000000i
+  id: test_only_Nature
+  description: "\uC2DC\uB108\uC9C0 \uAC80\uC99D \uC804\uC6A9. \uD68D\uB4DD \uD6C4\uBCF4\uC5D0\uC11C \uC81C\uC678\uB429\uB2C8\uB2E4."
+  icon: {fileID: 21300000, guid: 0d123829007ad304b8af951fa040df71, type: 3}
+  effects: []

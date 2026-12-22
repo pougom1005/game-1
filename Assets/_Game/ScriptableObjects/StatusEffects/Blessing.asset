@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fb56867581cacbe41ee753addcb109d, type: 3}
+  m_Name: Blessing
+  m_EditorClassIdentifier: 
+  element: 8
+  effectType: 7
+  displayName: "\uCD95\uBCF5"
+  description: "\uD50C\uB808\uC774\uC5B4\uC5D0\uAC8C \uC774\uB85C\uC6B4 \uD6A8\uACFC\uB97C \uBD80\uC5EC\uD55C\uB2E4."
+  id: blessing
+  icon: {fileID: 0}
+  visualEffect: {fileID: 0}
+  duration: 5
+  interval: 0
+  maxStacks: 1
+  amount: 0.2
+  chance: 1
+  stacking: 0
+  refresh: 0
+  consume: 0
+  trigger: 2
+  dispellable: 1
+  spreadable: 0
+  allowCritical: 0
+  ignoreDefense: 0
+  allowFurtherEffects: 0
+  additionalEffect: {fileID: 0}
+  percentage: 1
+  buffStat: 0
+  radius: 0
+  targetsPerStack: 1
+  chainFalloff: 0
+  spreadStacks: 1
+  reactionRadiusMultiplier: 1
+  bossResistance: 0

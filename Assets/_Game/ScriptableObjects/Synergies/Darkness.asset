@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16430de4dcd74494b959ae745fc337b6, type: 3}
+  m_Name: Darkness
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.SynergyData
+  id: Darkness
+  displayName: "\uC5B4\uB460"
+  description: "\uC800\uC8FC\uB85C \uC801\uC774 \uBC1B\uB294 \uD53C\uD574 \uC99D\uAC00\uC728 \uAC15\uD654"
+  icon: {fileID: 21300000, guid: 0d2fcb47091e23c45a00232dc5d4ff7e, type: 3}
+  elemental: 1
+  attack: 0
+  element: 9
+  tiers:
+  - tier: 1
+    required: 2
+    effects:
+    - effect: 23
+      scope: 4
+      condition: 0
+      unit: 1
+      value: 0.05
+  - tier: 2
+    required: 4
+    effects:
+    - effect: 23
+      scope: 4
+      condition: 0
+      unit: 1
+      value: 0.1
+  - tier: 3
+    required: 6
+    effects:
+    - effect: 23
+      scope: 4
+      condition: 0
+      unit: 1
+      value: 0.2

@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fb56867581cacbe41ee753addcb109d, type: 3}
+  m_Name: Spread
+  m_EditorClassIdentifier: 
+  element: 5
+  effectType: 4
+  displayName: "\uD655\uC0B0"
+  description: "\uB2E4\uB978 \uC6D0\uC18C \uD6A8\uACFC\uB97C \uC8FC\uBCC0 \uC801\uC5D0\uAC8C \uC804\uD30C\uD574 \uC6D0\uC18C \uBC18\uC751 \uBC94\uC704\uB97C \uB113\uD78C\uB2E4."
+  id: spread
+  icon: {fileID: 0}
+  visualEffect: {fileID: 0}
+  duration: 0
+  interval: 0
+  maxStacks: 1
+  amount: 0
+  chance: 1
+  stacking: 0
+  refresh: 0
+  consume: 0
+  trigger: 0
+  dispellable: 1
+  spreadable: 0
+  allowCritical: 0
+  ignoreDefense: 0
+  allowFurtherEffects: 0
+  additionalEffect: {fileID: 0}
+  percentage: 0
+  buffStat: 0
+  radius: 3
+  targetsPerStack: 5
+  chainFalloff: 0
+  spreadStacks: 1
+  reactionRadiusMultiplier: 1.5
+  bossResistance: 0

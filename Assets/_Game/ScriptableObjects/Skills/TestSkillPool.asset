@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1ea1e0e632edfb40ada35d53cfe5f5e, type: 3}
+  m_Name: TestSkillPool
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.SkillPool
+  skills:
+  - {fileID: 11400000, guid: 8a1b95b26399808448595d76bd1d8322, type: 2}
+  - {fileID: 11400000, guid: dd0e0e2eb1d6215428998993c49155f8, type: 2}
+  - {fileID: 11400000, guid: 68929cbefd67d744197e2fccb8966e83, type: 2}
+  - {fileID: 11400000, guid: 158efeff9ec13f948b7a120ca4833bac, type: 2}
+  - {fileID: 11400000, guid: 9389b428f745275488d678446e05a396, type: 2}
+  - {fileID: 11400000, guid: 2202429476cf829439d92f9cd62ef2e2, type: 2}

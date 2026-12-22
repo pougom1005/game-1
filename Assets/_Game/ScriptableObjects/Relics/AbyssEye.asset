@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40f016cc6e1e504b9fa070e287399cf3, type: 3}
+  m_Name: AbyssEye
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.RelicData
+  displayName: "\uC2EC\uC5F0\uC758 \uB208"
+  tags:
+    attackTags: 01000000i
+    elementTags: 09000000i
+  id: AbyssEye
+  description: "\uC9C1\uC811 \uACF5\uACA9 \uCE58\uBA85\uD0C0 \uC2DC \uC800\uC8FC\uB97C \uBD80\uC5EC\uD569\uB2C8\uB2E4. \uB0B4\uBD80 \uB300\uAE30\uC2DC\uAC04 3\uCD08."
+  icon: {fileID: 21300000, guid: 0d2fcb47091e23c45a00232dc5d4ff7e, type: 3}
+  effects:
+  - trigger: 7
+    action: 3
+    stat: 0
+    mode: 0
+    amount: 1
+    threshold: 0
+    requiredStatus: 0
+    requiredState: 0
+    status: {fileID: 11400000, guid: 4f7fe57089d6c03c20784645dbfad876, type: 2}
+    chance: 1
+    cooldown: 3
+    duration: 0
+    visualEffect: {fileID: 0}
+    sound: {fileID: 0}

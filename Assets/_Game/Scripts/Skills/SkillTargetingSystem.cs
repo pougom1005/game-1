@@ -1,0 +1,144 @@
+using System.Collections.Generic;
+using UnityEngine;
+using DarkFantasy.Data;
+
+namespace DarkFantasy
+{
+    public readonly struct SkillCast
+    {
+        public readonly Health Target;
+        public readonly Vector2 Origin, Center, Direction;
+        public SkillCast(Health target, Vector2 origin, Vector2 center, Vector2 direction)
+        {
+            Target = target;
+            Origin = origin;
+            Center = center;
+            Direction = direction;
+        }
+    }
+
+    public sealed class SkillTargetingSystem
+    {
+        readonly ContactFilter2D targetFilter, travelFilter;
+        readonly int wallBits;
+        readonly List<Collider2D> parts = new(32);
+        readonly List<RaycastHit2D> hits = new(16);
+        readonly List<Health> nearby = new(32);
+        readonly HashSet<Health> seen = new();
+        float cachedRadius;
+
+        public SkillTargetingSystem(LayerMask targets, LayerMask walls)
+        {
+            wallBits = walls.value;
+            var filter = new ContactFilter2D { useTriggers = true };
+            filter.SetLayerMask(targets);
+            targetFilter = filter;
+            filter.SetLayerMask(targets.value | walls.value);
+            travelFilter = filter;
+        }
+
+        public void BeginFrame() => cachedRadius = -1;
+        static bool Valid(Health unit) => unit && unit.isActiveAndEnabled && !unit.IsDead && unit.Team != Faction.Player;
+
+        void Query(Vector2 center, float range, List<Health> result)
+        {
+            result.Clear();
+            seen.Clear();
+            Physics2D.OverlapCircle(center, range, targetFilter, parts);
+            foreach (var part in parts)
+            {
+                var unit = part.GetComponentInParent<Health>();
+                if (Valid(unit) && seen.Add(unit)) result.Add(unit);
+            }
+        }
+
+        static bool InSector(Vector2 offset, Vector2 direction, float angle)
+            => angle >= 360 || offset.sqrMagnitude < .000001f ||
+                Vector2.Dot(offset.normalized, direction) >= Mathf.Cos(angle * .5f * Mathf.Deg2Rad) - .00001f;
+
+        public bool TrySelect(SkillInstance skill, Vector2 aim, out SkillCast cast)
+        {
+            var d = skill.Data;
+            Vector2 origin = skill.Owner.transform.position;
+            cast = default;
+            if (d.targeting == SkillTarget.Self)
+            {
+                cast = new SkillCast(skill.Owner.Stats.Health, origin, origin, aim);
+                return true;
+            }
+            bool around = d.targeting == SkillTarget.AroundOwner;
+            bool aimed = d.targeting == SkillTarget.Aim;
+            float radius = d.radius * skill.Size;
+            float range = around ? radius : d.searchRange;
+            if (aimed && d.execution == SkillExecution.Projectile)
+            {
+                var start = origin + aim * d.launchOffset.x + Vector2.Perpendicular(aim) * d.launchOffset.y;
+                if (!Trace(start, aim, range, d.projectileRadius * skill.Size, skill.Owner.transform, out var victim) || !victim)
+                    return false;
+                cast = new SkillCast(victim, origin, victim.transform.position, aim);
+                return true;
+            }
+            // 같은 프레임에 준비된 스킬끼리 탐색 결과를 공유한다.
+            if (range > cachedRadius)
+            {
+                cachedRadius = range;
+                Query(origin, range, nearby);
+            }
+            Health chosen = null;
+            float best = range * range;
+            int eligible = 0;
+            foreach (var unit in nearby)
+            {
+                if (!Valid(unit)) continue;
+                Vector2 offset = (Vector2)unit.transform.position - origin;
+                float sq = offset.sqrMagnitude;
+                if (sq > range * range) continue;
+                if ((around || aimed) && !InSector(offset, aim, d.angle)) continue;
+                if (d.execution == SkillExecution.Melee && sq > radius * radius) continue;
+                if (d.targeting == SkillTarget.Random)
+                {
+                    if (Random.Range(0, ++eligible) != 0) continue;
+                }
+                else if (sq > best) continue;
+                best = sq;
+                chosen = unit;
+            }
+            if (!chosen) return false;
+            Vector2 destination = chosen.transform.position;
+            Vector2 direction = aimed || around ? aim : (destination - origin).normalized;
+            if (direction.sqrMagnitude < .001f) direction = aim;
+            var center = around || d.execution == SkillExecution.Melee ? origin : destination;
+            cast = new SkillCast(chosen, origin, center, direction);
+            return true;
+        }
+
+        internal void Area(Vector2 center, Vector2 direction, CommonSkillData data, float radius, List<Health> result)
+        {
+            Query(center, radius, result);
+            for (int i = result.Count - 1; i >= 0; i--)
+            {
+                Vector2 offset = (Vector2)result[i].transform.position - center;
+                if (offset.sqrMagnitude > radius * radius || !InSector(offset, direction, data.angle))
+                    result.RemoveAt(i);
+            }
+        }
+
+        // 한 프레임의 이동 경로 전체를 검사해서 얇은 벽을 통과하지 않는다.
+        internal bool Trace(Vector2 start, Vector2 direction, float distance, float radius, Transform owner, out Health target)
+        {
+            target = null;
+            Physics2D.CircleCast(start, radius, direction, travelFilter, hits, distance);
+            foreach (var hit in hits)
+            {
+                var part = hit.collider;
+                if (part.transform.IsChildOf(owner)) continue;
+                if ((wallBits & (1 << part.gameObject.layer)) != 0 && !part.isTrigger) return true;
+                var unit = part.GetComponentInParent<Health>();
+                if (!Valid(unit)) continue;
+                target = unit;
+                return true;
+            }
+            return false;
+        }
+    }
+}

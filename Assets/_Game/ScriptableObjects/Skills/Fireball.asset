@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ec0b551f108f7fd3472270e87e5ffd2, type: 3}
+  m_Name: Fireball
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.CommonSkillData
+  displayName: "\uD654\uC5FC\uAD6C"
+  tags:
+    attackTags: 0100000002000000i
+    elementTags: 01000000i
+  id: Fireball
+  description: "\uBD88\uB369\uC774\uB97C \uBC1C\uC0AC\uD574 \uD654\uC0C1\uC744 \uC785\uD78C\uB2E4."
+  icon: {fileID: 21300000, guid: 4ec090c2335d0d74184537a49a0e5454, type: 3}
+  skillPrefab: {fileID: 7414445516922000708, guid: 99fa0aa9d4ea5f945870358677734700, type: 3}
+  visualEffect: {fileID: 0}
+  sound: {fileID: 0}
+  execution: 0
+  targeting: 0
+  baseDamage: 15
+  attackCoefficient: 0
+  radius: 2
+  searchRange: 8
+  angle: 360
+  maxTargets: 1
+  projectileSpeed: 8
+  projectileRadius: 0.14
+  duration: 0
+  tickInterval: 0
+  launchOffset: {x: 0, y: 0}
+  status: {fileID: 11400000, guid: cec7d3ba78bcc7f3b74e61514293f2a0, type: 2}
+  tint: {r: 0.9254902, g: 0.34117648, b: 0.1882353, a: 1}
+  castImmediately: 0
+  allowDuringDodge: 0
+  noTargetPolicy: 0
+  isCooldownDefined: 1
+  cooldownSeconds: 3
