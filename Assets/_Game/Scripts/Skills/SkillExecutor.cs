@@ -24,6 +24,10 @@ namespace DarkFantasy
                     if (d.projectileSpeed <= 0 || d.searchRange <= 0) return false;
                     LaunchProjectiles(skill, cast);
                     break;
+                case SkillExecution.OwnerState:
+                    if (d.duration <= 0) return false;
+                    SkillEffect.Launch(skill, cast);
+                    break;
                 case SkillExecution.PersistentArea:
                     if (d.tickInterval <= 0 || d.duration <= 0) return false;
                     SkillEffect.Launch(skill, cast);

@@ -55,6 +55,17 @@ namespace DarkFantasy
             }
         }
 
+        Vector2 push;
+        float pushed;
+        const float PushSeconds=.15f;
+        // 방패 등에 맞아 밀려나는 이동. 속도로만 더해 벽 충돌을 유지하고, 회피를 쓰면 끊긴다.
+        internal void Push(Vector2 direction,float distance)
+        {
+            if(!isActiveAndEnabled || distance<=0 || direction.sqrMagnitude<.000001f) return;
+            push=direction.normalized*(distance/PushSeconds);
+            pushed=PushSeconds;
+        }
+
         void FixedUpdate()
         {
             if (stats && stats.Health.Effects.Frozen)
@@ -69,6 +80,7 @@ namespace DarkFantasy
             if (roll.Step(Time.fixedDeltaTime, out Vector2 velocity))
             {
                 State = PlayerState.Dodging;
+                pushed=0;
                 body.linearVelocity = velocity;
                 return;
             }
@@ -78,6 +90,11 @@ namespace DarkFantasy
             if (weapon && weapon.BlocksMovement) speed = 0f;
             var desired=input*(speed*Mathf.Max(0f,SpeedMultiplier));
             body.linearVelocity=stats?stats.Health.Terrain(body.linearVelocity,desired,stats.Base.moveSpeed):desired;
+            if (pushed>0)
+            {
+                body.linearVelocity+=push*Mathf.Min(1,pushed/Time.fixedDeltaTime);
+                pushed-=Time.fixedDeltaTime;
+            }
             State = body.linearVelocity.sqrMagnitude > 0f ? PlayerState.Moving : PlayerState.Idle;
         }
 
@@ -85,6 +102,7 @@ namespace DarkFantasy
         {
             // 프로젝트 공용 액션은 다른 컴포넌트도 사용하므로 비활성화하지 않는다.
             input = Vector2.zero;
+            pushed = 0;
             body.linearVelocity = Vector2.zero;
             roll.ResetDodge();
             State = PlayerState.Idle;

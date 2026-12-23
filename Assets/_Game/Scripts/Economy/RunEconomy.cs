@@ -17,15 +17,20 @@ namespace DarkFantasy
         public bool Merchant=>Source==ItemSource.SkillMerchant;
         public bool IsShop => Source==ItemSource.Shop;
         public bool IsLevel => Source==ItemSource.LevelUp;
+        // 장착과 보관 칸이 모두 찼을 때 가방의 획득 대기 영역에서 끌어 놓기로 처리하는 보상
+        public bool OnBag => IsLevel || Source==ItemSource.Chest;
         public bool Opened { get; internal set; }
-        public bool Claiming { get; internal set; }
+
         public bool Complete { get; internal set; }
         public int Refreshes { get; internal set; }
         public int Requested { get; internal set; }
         public int Missing => Requested-Items.Count;
         public IReadOnlyList<SharedItemData> Items { get; internal set; }=Array.Empty<SharedItemData>();
         internal readonly HashSet<int> sold=new();
+        // 버린 보상. sold에도 함께 들어 있어 다시 받을 수 없고, 화면에서만 수령과 구분한다.
+        internal readonly HashSet<int> waived=new();
         public bool Sold(int i) => sold.Contains(i);
+        public bool Waived(int i) => waived.Contains(i);
         public int Remaining => Items.Count-sold.Count;
 
         internal RewardOffer(ItemSource source,OfferRules rules,string title,int level=0)
@@ -127,6 +132,24 @@ namespace DarkFantasy
             return true;
         }
 
+        // 상자의 유물 하나를 버린다. 받은 것과 똑같이 처리 완료로 남아 다시 얻거나 새 목록으로 바꿀 수 없다.
+        internal bool Discard(RewardOffer offer,int index)
+        {
+            if (busy || run.Ended || offer==null || offer.Source!=ItemSource.Chest || !offer.Opened || offer.Complete ||
+                index<0 || index>=offer.Items.Count || offer.Sold(index)) return false;
+            offer.waived.Add(index);
+            Settle(offer,index);
+            return true;
+        }
+
+        void Settle(RewardOffer offer,int index)
+        {
+            offer.sold.Add(index);
+            if (offer.IsShop || offer.Remaining>0) return;
+            offer.Complete=true;
+            outstanding.Remove(offer);
+        }
+
         // 다음 스테이지로 넘어가면 이전 스테이지에서 받지 않은 상자 보상과 유물 예약을 함께 소멸시킨다.
         internal void LeaveStage()
         {
@@ -210,8 +233,11 @@ namespace DarkFantasy
             if (offer.IsLevel) return result;
             var pool=Data.relics.Candidates(slots,offer.Source);
             pool.RemoveAll(x=>Reserved(x,offer));
+            // 상자는 처리하지 않은 자리만 새로 뽑고, 이미 받거나 버린 유물은 그 뒤에 잃었더라도 다시 넣지 않는다.
+            int settled=offer.IsShop ? 0 : offer.sold.Count;
+            if (settled>0) pool.RemoveAll(x=>offer.sold.Any(i=>offer.Items[i].id==x.id));
             var prior=new HashSet<string>(offer.Items.OfType<RelicData>().Select(x=>x.id));
-            int count=offer.IsShop ? 3 : offer.Requested;
+            int count=offer.IsShop ? 3 : offer.Requested-settled;
             for (int i=0;i<count && pool.Count>0;i++)
             {
                 var rolled=offer.Rules.Roll(rng);
@@ -257,7 +283,7 @@ namespace DarkFantasy
         }
 
         public bool CanRefresh(RewardOffer offer) => !busy && !run.Ended && offer!=null && offer.Opened &&
-            !offer.IsLevel && !offer.Claiming && !offer.Complete &&
+            !offer.IsLevel && !offer.Complete &&
             offer.Refreshes<Data.maxRefreshes && run.Gold>=offer.Rules.refreshCost &&
             (offer.IsShop || Data.relics.Candidates(player.Slots,offer.Source).Any(x=>
                 !Reserved(x,offer) && !offer.Items.Any(item=>item.id==x.id)));
@@ -266,13 +292,20 @@ namespace DarkFantasy
         {
             if (!CanRefresh(offer)) return false;
             var next=Generate(offer);
-            if (next.Count==0 || (!offer.IsShop && next.Count<offer.Items.Count) ||
+            if (next.Count==0 || (!offer.IsShop && next.Count<offer.Remaining) ||
                 (offer.sold.Count==0 && next.Count==offer.Items.Count && next.All(x=>offer.Items.Contains(x)))) return false;
             busy=true;
             try
             {
+                if (offer.IsShop) offer.sold.Clear();
+                else if (offer.sold.Count>0)
+                {
+                    // 처리한 유물은 같은 번호에 그대로 두고 나머지 자리만 바꾼다.
+                    var fresh=new Queue<SharedItemData>(next);
+                    next=offer.Items.Select((old,i)=>offer.Sold(i) ? old : fresh.Dequeue()).ToList();
+                    next.AddRange(fresh);
+                }
                 offer.Items=next;
-                offer.sold.Clear();
                 offer.Refreshes++;
                 if (offer.Source==ItemSource.Chest && !outstanding.Contains(offer)) outstanding.Add(offer);
                 run.Gold-=offer.Rules.refreshCost;
@@ -293,34 +326,26 @@ namespace DarkFantasy
         public bool CanReceive(RewardOffer offer,int index) => Available(offer,index) &&
             (!offer.IsShop || run.Gold>=Data.Price(offer.Items[index]));
 
-        // 교체가 필요한 경우에도 실제 확정 버튼을 누른 시점에 다시 검사한다.
-        // discard가 참이면 고른 아이템을 먼저 버린 뒤, 장착 칸을 우선하는 빈 슬롯에 배치한다.
-        internal bool Receive(RewardOffer offer,int index,int replace=-1,bool discard=false)
+        // 교체가 필요한 경우에도 실제로 확정한 시점에 다시 검사한다.
+        internal bool Receive(RewardOffer offer,int index,int replace=-1)
         {
-            if (!CanReceive(offer,index) || (offer.Source==ItemSource.Chest && !offer.Claiming)) return false;
+            if (!CanReceive(offer,index)) return false;
             var item=offer.Items[index];
             int cost=offer.IsShop ? Data.Price(item) : 0;
             busy=true;
             try
             {
-                if (discard)
-                {
-                    if (!player.Slots.CanReplace(replace,item,offer.Source) || !player.Unequip(replace) ||
-                        player.Equip(item,offer.Source)<0) return false;
-                }
-                else if (replace<0 ? player.Equip(item,offer.Source)<0 : !player.TryReplace(replace,item,out _,offer.Source)) return false;
-                offer.sold.Add(index);
+                // 고른 칸이 비어 있으면 그 자리에 넣고, 차 있으면 기존 아이템과 바꾼다.
+                if (replace<0 ? player.Equip(item,offer.Source)<0 : player.Slots[replace]==null ?
+                    player.AcquireAt(replace,item,offer.Source)<0 : !player.TryReplace(replace,item,out _,offer.Source)) return false;
                 if (offer.IsLevel)
                 {
+                    offer.sold.Add(index);
                     levels.Dequeue();
                     Choice=null;
                     offer.Complete=true;
                 }
-                else if (!offer.IsShop && offer.Remaining==0)
-                {
-                    offer.Complete=true;
-                    outstanding.Remove(offer);
-                }
+                else Settle(offer,index);
                 if (cost>0) run.Gold-=cost;
                 return true;
             }

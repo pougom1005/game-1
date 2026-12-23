@@ -323,6 +323,63 @@ namespace DarkFantasy
             return (Center(p.x,p.y)-start).normalized*(target-start).magnitude;
         }
 
+        // 한 칸 폭의 길을 지나지 못하는 큰 몬스터는 몸이 통째로 들어가는 칸만 이어서 다닌다.
+        sealed class WideMap
+        {
+            // 방 중앙과 이어진 넓은 칸. 좁은 틈 너머에 따로 떨어진 자리는 넣지 않는다.
+            public bool[,] open;
+            public Vector2Int[,] flow;
+            public Vector2Int goal=new(-1,-1),wanted=new(-1,-1);
+        }
+        readonly Dictionary<int,WideMap> wide=new();
+        // 칸 중심에 섰을 때 주변으로 비어 있어야 하는 칸 수
+        public static int Margin(float radius)=>radius<=.6f?0:Mathf.CeilToInt(radius-.5f);
+
+        WideMap Wide(int margin)
+        {
+            if(wide.TryGetValue(margin,out var map)) return map;
+            map=new WideMap{open=Flood(new(W/2,H/2),null,k=>!Clear(k,margin)),flow=new Vector2Int[W,H]};
+            wide.Add(margin,map);
+            return map;
+        }
+
+        // 큰 몬스터가 끼이지 않고 서 있을 수 있으며 방 중앙까지 걸어갈 수 있는 칸인지 확인한다.
+        public bool Roomy(Vector2Int cell,int margin)=>Walk(cell) && Wide(margin).open[cell.x,cell.y];
+
+        Vector2Int Closest(WideMap map,Vector2Int to)
+        {
+            var best=new Vector2Int(-1,-1);
+            int least=int.MaxValue;
+            for(int y=0;y<H;y++) for(int x=0;x<W;x++)
+            {
+                if(!map.open[x,y]) continue;
+                int d=(new Vector2Int(x,y)-to).sqrMagnitude;
+                if(d<least) { least=d;best=new Vector2Int(x,y); }
+            }
+            return best;
+        }
+
+        public Vector2 Route(Vector2 start,Vector2 target,float radius)
+        {
+            int margin=Margin(radius);
+            if(margin==0) return Route(start,target);
+            var map=Wide(margin);
+            var a=Cell(start);
+            var b=Cell(target);
+            float length=(target-start).magnitude;
+            Vector2 Toward(Vector2Int cell)=>(Center(cell.x,cell.y)-start).normalized*length;
+            // 밀려나서 좁은 곳에 걸쳤다면 가장 가까운 넓은 칸으로 먼저 빠져나온다.
+            if(!Walk(a) || !map.open[a.x,a.y]) return Toward(Closest(map,a));
+            if(map.wanted!=b)
+            {
+                map.wanted=b;
+                map.goal=Closest(map,b);
+                Flood(map.goal,map.flow,k=>!Clear(k,margin));
+            }
+            // 플레이어가 좁은 틈에 있으면 갈 수 있는 가장 가까운 칸까지만 다가간다.
+            return a==map.goal?target-start:Toward(map.flow[a.x,a.y]);
+        }
+
         static PhysicsMaterial2D slippery;
         public void Build(Transform room,int seed,DungeonThemeData theme,CaveSurface rock,Vector2Int center)
         {

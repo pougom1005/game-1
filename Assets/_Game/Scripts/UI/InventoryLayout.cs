@@ -24,6 +24,8 @@ namespace DarkFantasy
         PlayerMovement mover;
         SpriteRenderer figure;
         public bool Confirming=>accepted!=null;
+        // 창 너비와 오른쪽 시너지 영역의 왼쪽 끝. 상세 창도 이 영역 위에 연다.
+        const float WindowWidth=1660, SideX=1206;
         static readonly Color panelInk=new Color32(27,26,34,255);
         static RectTransform Place(Component obj,Transform parent,float x,float y,float w,float h)
         {
@@ -50,6 +52,12 @@ namespace DarkFantasy
             t.alignment=TextAnchor.MiddleLeft;
             return t;
         }
+        static void Stretch(Image image,float inset)
+        {
+            var r=image.rectTransform;
+            r.anchorMin=Vector2.zero;r.anchorMax=Vector2.one;
+            r.offsetMin=Vector2.one*inset;r.offsetMax=-Vector2.one*inset;
+        }
         void LayoutBag()
         {
             dungeon=FindAnyObjectByType<LabyrinthManager>();
@@ -60,11 +68,12 @@ namespace DarkFantasy
             foreach(Transform child in window) child.gameObject.SetActive(false);
             window.anchorMin=window.anchorMax=window.pivot=Vector2.one*.5f;
             window.anchoredPosition=Vector2.zero;
-            window.sizeDelta=new Vector2(1660,1010);
-            Plate(window,"Iron",0,0,1660,1010,new Color32(15,14,20,255));
+            window.sizeDelta=new Vector2(WindowWidth,1010);
+            Plate(window,"Iron",0,0,WindowWidth,1010,new Color32(15,14,20,255));
+            // 왼쪽은 캐릭터 정보, 가운데는 슬롯과 휴지통, 오른쪽은 시너지다.
             Plate(window,"Hero",22,86,402,894,panelInk);
             Plate(window,"Slots",440,86,750,894,panelInk);
-            Plate(window,"Synergies",1206,86,432,894,panelInk);
+            Plate(window,"Synergies",SideX,86,432,894,panelInk);
             Label(window,"소지품",36,14,330,58,33);
             help=Label(window,"",452,16,1100,52,21);
             void Put(Component c,float x,float y,float w,float h)
@@ -85,12 +94,8 @@ namespace DarkFantasy
             Place(weapon.caption,weapon.transform,95,12,245,62);
             weapon.caption.alignment=TextAnchor.MiddleLeft;
             weapon.badge.gameObject.SetActive(false);
-            void Stretch(Image image,float inset)
-            {
-                var r=image.rectTransform;
-                r.anchorMin=Vector2.zero;r.anchorMax=Vector2.one;
-                r.offsetMin=Vector2.one*inset;r.offsetMax=-Vector2.one*inset;
-            }
+            // 예전 배치의 자물쇠 장식은 무기 칸 밖으로 벗어나 보관함 글자를 가리므로 끈다.
+            foreach(var part in weapon.GetComponentsInChildren<Transform>(true)) if(part.name is "Lock" or "Arch") part.gameObject.SetActive(false);
             Stretch(weapon.surface,3);
             Place(weapon.icon,weapon.transform,12,10,72,72);
             weapon.icon.rectTransform.pivot=Vector2.one*.5f;
@@ -100,28 +105,34 @@ namespace DarkFantasy
             values=Label(window,"",200,550,195,408,25);
             values.alignment=TextAnchor.MiddleRight;
             stats.lineSpacing=values.lineSpacing=1.62f;
-            Label(window,"장착",470,93,145,48,26);
-            Put(occupancy,610,93,470,48);
-            Plate(window,"Divider",468,556,690,2,new Color32(134,111,102,255));
-            Label(window,"보관",470,560,120,44,25);
-            Put(storedCount,610,560,380,44);
+            Label(window,"장착",470,93,145,44,26);
+            Put(occupancy,560,93,300,44);
+            // 한 줄에 5칸씩, 장착 세 줄과 보관 두 줄. 아이템 카드를 비율 그대로 조금 줄여 놓는다.
+            const int wide=5;
+            const float pitch=133,size=.86f;
+            float stored=140+pitch*Mathf.Ceil(SharedSlots.EquippedCapacity/(float)wide)+2;
+            Plate(window,"Divider",468,stored,490,2,new Color32(134,111,102,255));
+            Label(window,"보관",470,stored+4,90,44,25);
+            Put(storedCount,560,stored+4,300,44);
             System.Array.Resize(ref slots,EquipmentRules.TotalSlots);
             for(int i=0;i<slots.Length;i++)
             {
                 if(!slots[i]) slots[i]=Instantiate(slots[0],window,false);
-                Put(slots[i],486+136*(i%5),142+136*(i/5)+(i>=15?55:0),111,130);
+                int cell=SharedSlots.IsEquipped(i)?i:i-SharedSlots.EquippedCapacity;
+                Put(slots[i],470+100*(cell%wide),(cell==i?140:stored+50)+pitch*(cell/wide),104,144);
+                slots[i].transform.localScale=Vector3.one*size;
             }
-            Put(message,466,877,590,44);
+            Put(message,466,877,700,44);
             Put(confirm,477,922,332,48);Put(cancel,827,922,230,48);
             BuildTrash();
-            Put(synergyTitle,1232,101,375,54);
+            Put(synergyTitle,SideX+26,101,375,54);
             for(int i=0;i<synergies.Length;i++)
             {
-                Put(synergies[i],1232,166+i*77,371,67);
+                Put(synergies[i],SideX+26,166+i*77,371,67);
                 Stretch(synergies[i].surface,3);
             }
-            Put(previous,1232,590,76,46);Put(next,1520,590,76,46);Put(pageLabel,1370,590,130,46);
-            Put(effect,1236,648,370,305);
+            Put(previous,SideX+26,632,76,46);Put(next,SideX+314,632,76,46);Put(pageLabel,SideX+164,632,130,46);
+            Put(effect,SideX+30,690,370,270);
             effect.alignment=TextAnchor.UpperLeft;
             popup=Plate(window,"Item popup",0,0,448,360,new Color32(48,45,56,255)).rectTransform;
             // 바깥 판은 속성·희귀도 색 테두리, 안쪽 판은 설명 배경이다.
@@ -129,13 +140,27 @@ namespace DarkFantasy
             fill.anchorMin=Vector2.zero;fill.anchorMax=Vector2.one;
             fill.offsetMin=Vector2.one*3;fill.offsetMax=-Vector2.one*3;
             itemImage=Plate(popup,"Item",18,18,77,77,Color.white);itemImage.preserveAspect=true;
-            title=Label(popup,"",110,10,326,95,23);
+            title=Label(popup,"",110,10,284,95,23);
+            // 바깥을 누르거나 Esc를 눌러도 닫히지만 마우스만으로도 바로 찾을 수 있게 버튼을 둔다.
+            var shut=Plate(popup,"상세 닫기",402,10,36,36,new Color32(96,54,63,255));
+            closePopup=shut.gameObject.AddComponent<Button>();
+            closePopup.navigation=new Navigation{mode=Navigation.Mode.None};
+            closePopup.onClick.AddListener(ClosePopup);
+            Label(shut.transform,"×",0,0,36,36,24).alignment=TextAnchor.MiddleCenter;
             body=Label(popup,"",21,106,406,244,21);
             body.alignment=TextAnchor.UpperLeft;
-            modal=Plate(window,"Discard",0,0,1660,1010,new Color(0,0,0,.75f)).rectTransform;
+
+            BuildTrade();
+            BuildRewards();
+            modal=Plate(window,"Discard",0,0,WindowWidth,1010,new Color(0,0,0,.75f)).rectTransform;
             Plate(modal,"Confirmation",480,355,700,300,panelInk);
             question=Label(modal,"",515,379,630,117,28);
             question.alignment=TextAnchor.MiddleCenter;
+            question.resizeTextForBestFit=true;question.resizeTextMinSize=18;question.resizeTextMaxSize=28;
+            effectPanel=Plate(modal,"Change",480,667,700,316,panelInk).gameObject;
+            effectText=Label(effectPanel.transform,"",30,14,640,288,20);
+            effectText.alignment=TextAnchor.UpperLeft;
+            effectText.resizeTextForBestFit=true;effectText.resizeTextMinSize=13;effectText.resizeTextMaxSize=20;
             void Choice(string value,int x,UnityEngine.Events.UnityAction click)
             {
                 var image=Plate(modal,value,x,532,261,74,new Color32(96,54,63,255));
@@ -154,11 +179,13 @@ namespace DarkFantasy
             Dismiss();
         }
 
+        Button closePopup;
         Image trash;
-        // 슬롯 아래 빈자리에 두는 휴지통. 끌어온 아이템을 놓으면 확인 창을 거쳐 삭제한다.
+        // 슬롯 오른쪽에 두는 휴지통. 끌어온 아이템을 놓으면 확인 창을 거쳐 삭제한다.
         void BuildTrash()
         {
-            trash=Plate(window,"Trash",1078,880,90,90,trashIdle);
+            trash=Plate(window,"Trash",1008,642,90,90,trashIdle);
+            trash.rectTransform.localScale=Vector3.one*1.6f;
             Color32 metal=new(139,134,150,255),dark=new(70,66,80,255);
             void Bit(float x,float y,float w,float h,Color32 color)=>Plate(trash.transform,"Bin",x,y,w,h,color).raycastTarget=false;
             Bit(37,9,16,4,metal);Bit(33,12,4,5,metal);Bit(53,12,4,5,metal);
@@ -188,10 +215,14 @@ namespace DarkFantasy
             if(inventory.Slots[entry.Slot]==entry) inventory.Unequip(entry.Slot);
         }
 
-        void Ask(string text,System.Action action)
+        // change를 넘기면 확인 창 아래에 바뀌는 내용(시너지 등)을 함께 보여 준다.
+        void Ask(string text,System.Action action,string change="")
         {
             accepted=action;
             question.text=text;
+            effectText.text=change;
+            effectPanel.SetActive(change.Length>0);
+            Hovering();
             modal.gameObject.SetActive(true);
             modal.SetAsLastSibling();
         }
@@ -200,19 +231,12 @@ namespace DarkFantasy
         {
             accepted=null;
             modal.gameObject.SetActive(false);
+            Hovering();
         }
 
-        // 레벨업의 ‘버리고 획득’은 사라질 아이템을 한 번 더 확인한다.
         internal void RequestConfirm()
         {
-            if(Confirming || !owner.Comparing) return;
-            var entry=owner.Selected;
-            if(owner.Discarding && entry!=null)
-                Ask(entry.Item.displayName+"\n이 아이템을 버리고 획득하시겠습니까?",()=>
-                {
-                    if(owner.Comparing && owner.Selected==entry) owner.ConfirmReplacement();
-                });
-            else owner.ConfirmReplacement();
+            if(!Confirming && owner.Comparing) owner.ConfirmReplacement();
         }
 
         void LateUpdate()
@@ -230,11 +254,13 @@ namespace DarkFantasy
             // 전투 계산이 읽는 값을 그대로 표시한다. 태그 조건이 붙는 시너지 피해 증가는 공격력에 합치지 않는다.
             values.text=$"{v.TotalAttack(gear.Equipped.attackPower):0.##}\n{hero.Health.EffectiveDefense:0.##}\n{hero.CurrentHealth:0.#} / {hero.Health.Maximum:0.#}\n"+
                 $"{v.criticalChance*100:0.#}%\n{v.criticalMultiplier*100:0.#}%\n{v.moveSpeed*(mover?Mathf.Max(0,mover.SpeedMultiplier):1):0.##}";
-            help.text=$"클릭  상세 정보     길게 끌기  이동·교환·휴지통     {KeyName(DiscardKey)}  버리기     V  가방     Esc  닫기";
+            help.text=owner.Rewards!=null?"클릭  상세 정보     끌기  기존 아이템과 교체·빈 칸에 넣기·휴지통에 포기     ·     Esc  돌아가기":owner.Comparing?"교체할 슬롯을 클릭     Enter  확정     Esc  취소 (새 아이템을 획득하지 않습니다)":$"클릭  상세 정보     길게 끌기  이동·교환·휴지통     {KeyName(DiscardKey)}  버리기     V  가방     Esc  닫기";
         }
         public static string KeyName(Key key)=>key==Key.Delete?"Delete":key.ToString();
-        void ShowPopup(Card card,bool visible,BagCell source,bool comparing)
+        void ShowPopup(Card card,bool visible,BagCell source)
         {
+            // 보상 처리 중에는 마우스를 올린 칸이나 누른 보상(source 없음)만 설명한다.
+            if(owner.Rewards!=null && source && source!=hover) return;
             equipped.root.SetActive(false);incoming.root.SetActive(false);
             popup.gameObject.SetActive(visible);
             if(!visible) return;
@@ -242,21 +268,23 @@ namespace DarkFantasy
             title.color=card.category.color;
             popup.GetComponent<Image>().color=card.category.color;
             title.text=card.title.text+"\n"+card.category.text;
-            body.text=card.tags.text+"\n"+card.description.text;
+            closePopup.gameObject.SetActive(owner.Rewards==null || !source);
+            body.text=Body(card);
             float h=Mathf.Clamp(body.preferredHeight+139,239,850);
             body.rectTransform.sizeDelta=new Vector2(406,h-122);
             body.resizeTextForBestFit=true;body.resizeTextMinSize=14;body.resizeTextMaxSize=21;
-            var rect=(RectTransform)source.transform;
-            var p=rect.anchoredPosition;
-            // 다른 슬롯을 바로 누르거나 끌 수 있도록 슬롯 격자 바깥의 가까운 쪽에 연다.
-            float x=p.x<800?26:1186,y=-p.y;
-            if(source==weapon)
+            // 보상 처리 중 마우스를 올린 칸은 그 높이에, 누른 보상은 아래의 고정된 자리에 연다.
+            if(owner.Rewards!=null && source)
             {
-                y+=rect.rect.height+10;
-                if(y+h>998) { x=p.x+rect.rect.width+12;y=-p.y; }
+                var rect=(RectTransform)source.transform;
+                // 보상 목록과 슬롯을 가리지 않도록 언제나 오른쪽 시너지 목록 위에 연다.
+                float top=window.rect.yMax-window.InverseTransformPoint(rect.position).y;
+                Place(popup,window,SideX-8,Mathf.Clamp(top,12,998-h),448,h);
+                popup.SetAsLastSibling();
+                return;
             }
-            Place(popup,window,x,Mathf.Clamp(y,12,998-h),448,h);
-            if(comparing) popup.anchoredPosition=new Vector2(1200,-100);
+            // 슬롯을 가리지 않는 오른쪽 한 자리에 연다. 다른 아이템을 누르면 같은 자리에서 내용만 바뀐다.
+            Place(popup,window,SideX-8,86,448,h);
             popup.SetAsLastSibling();
         }
         void Dismiss()
@@ -271,8 +299,15 @@ namespace DarkFantasy
                 if(k.escapeKey.wasPressedThisFrame) CloseModal();
                 return true;
             }
+            if(owner.Rewards!=null)
+            {
+                if(InspectInput(k)) return true;
+                if(k.escapeKey.wasPressedThisFrame && !Dragging) owner.Rewards.Back();
+                else if(k.bKey.wasPressedThisFrame && count>synergies.Length) ChangePage(page+1<Pages ? 1 : -page);
+                return true;
+            }
             if(owner.Comparing) return false;
-            if(k[DiscardKey].wasPressedThisFrame && owner.Selected!=null && dragged==null)
+            if(k[DiscardKey].wasPressedThisFrame && owner.Selected!=null && !Dragging)
             {
                 var entry=owner.Selected;
                 Ask(entry.Item.displayName+"\n이 아이템을 버리시겠습니까?",()=>Discard(entry));
@@ -307,7 +342,8 @@ namespace DarkFantasy
         static string StatusName(StatusEffectType type)=>type switch {
             StatusEffectType.Burn=>"화상",StatusEffectType.Pressure=>"수압",StatusEffectType.Freeze=>"빙결",
             StatusEffectType.Shock=>"감전",StatusEffectType.Spread=>"확산",StatusEffectType.Collapse=>"붕괴",
-            StatusEffectType.Poison=>"중독",StatusEffectType.Blessing=>"축복",_=>"저주"};
+            StatusEffectType.Poison=>"중독",StatusEffectType.Blessing=>"축복",
+            StatusEffectType.Slow=>"둔화",_=>"저주"};
         static string StateName(PlayerState state)=>state switch {
             PlayerState.Idle=>"정지 중",PlayerState.Moving=>"이동 중",PlayerState.Dodging=>"회피 중",_=>"빙결 중"};
     }

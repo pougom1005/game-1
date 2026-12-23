@@ -86,8 +86,16 @@ namespace DarkFantasy
             }
             Color tint = health.IsDead ? Color.gray :
                 health.Effects.Frozen ? Color.cyan :
-                enemy && enemy.State == EnemyState.Windup ? new Color(1f, .52f, .09f) : BaseTint;
+                health.Effects.SlowRate > 0 ? new Color(.7f, .88f, 1) * BaseTint :
+                enemy && enemy.State == EnemyState.Windup ? new Color(1f, .86f, .83f) * BaseTint : BaseTint;
             visual.color = flash.Resolve(tint);
+            if (owner && owner.Summoning)
+            {
+                // 어두운 그림자에서 본래 색으로 서서히 드러난다.
+                tint = visual.color * Mathf.Lerp(.25f,1,owner.Opacity);
+                tint.a = owner.Opacity;
+                visual.color = tint;
+            }
             if (owner && health.IsDead)
             {
                 tint = visual.color;

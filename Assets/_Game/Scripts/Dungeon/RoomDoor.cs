@@ -12,11 +12,17 @@ namespace DarkFantasy
 
         internal void Set(RoomController owner,bool linked,bool locked)
         {
-            tile.enabled=linked && locked;
-            Open = linked && !locked;
-            barrier.enabled = !Open;
-            tile.color = !linked ? Color.white : locked ? new Color(1,.25f,.18f) : new Color(.24f,1,.85f);
+            // 충돌체와 그림을 같은 값으로 켜고 꺼서 보이지 않는 벽이나 통과되는 벽이 생기지 않게 한다.
+            bool closed=linked && locked;
+            Open=linked && !locked;
+            barrier.enabled=tile.enabled=closed;
         }
 
+        // 통로 폭에 맞춘 크기도 충돌체와 그림이 항상 함께 쓴다.
+        internal void Fit(Vector2 size)
+        {
+            tile.drawMode=SpriteDrawMode.Tiled;
+            barrier.size=tile.size=size;
+        }
     }
 }

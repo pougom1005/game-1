@@ -26,9 +26,9 @@ MonoBehaviour:
   trait: "\uBE60\uB978 \uACF5\uACA9"
   id: Wraith
   displayName: "\uB9DD\uB839"
-  description: "\uC784\uC2DC \uD14C\uC2A4\uD2B8 \uC678\uD615"
-  icon: {fileID: 21300000, guid: 8d9bcf129cbe3724bb5692ea039deaf7, type: 3}
-  sprite: {fileID: 21300000, guid: 8d9bcf129cbe3724bb5692ea039deaf7, type: 3}
+  description: "\uB0AB\uC744 \uB4E0 \uCC44 \uB5A0\uB3C4\uB294 \uB9DD\uC790\uC758 \uC6D0\uD63C."
+  icon: {fileID: 21300000, guid: 8080e549c2165cbcd83001341421d4be, type: 3}
+  sprite: {fileID: 21300000, guid: 8080e549c2165cbcd83001341421d4be, type: 3}
   prefab: {fileID: 8041143813269201064, guid: 97489277980776d4586a106fae76cedb, type: 3}
   rank: 0
   rewards: {fileID: 0}
@@ -51,8 +51,8 @@ MonoBehaviour:
   motion: 6
   weapon: {fileID: 21300000, guid: 14b11fd772b724ceb809e60e3e002bd8, type: 3}
   projectile: {fileID: 0}
-  windupPose: {fileID: 21300000, guid: 1aba2e6098b0e46e1d9b33f3f5f46647, type: 3}
-  strikePose: {fileID: 21300000, guid: a532a78a740eaf95fb9d56e47c990c3c, type: 3}
+  windupPose: {fileID: 21300000, guid: a2a2f49d4805e77bbac63e71ccd02aec, type: 3}
+  strikePose: {fileID: 21300000, guid: e5e4df3f544f14119711b7645955d0a7, type: 3}
   swing: {r: .65, g: .85, b: 1, a: 1}
   attackAngle: 240
   shotWidth: 1
@@ -60,3 +60,4 @@ MonoBehaviour:
   hitPoint: 0.5
   attackCooldown: 1.1
   specials: []
+  bodyRadius: 0.38

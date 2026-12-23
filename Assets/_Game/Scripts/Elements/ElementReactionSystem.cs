@@ -18,6 +18,8 @@ namespace DarkFantasy
             var filter = new ContactFilter2D { useTriggers = true };
             filter.SetLayerMask(1 << origin.gameObject.layer);
             Vector2 point = origin.transform.position;
+            // 큰 몬스터는 중심이 아니라 몸의 가장자리부터 거리를 잰다.
+            radius += origin.Girth;
             Physics2D.OverlapCircle(point, radius, filter, buffer);
             Health nearest = null;
             float best = radius * radius;
@@ -25,7 +27,8 @@ namespace DarkFantasy
             {
                 var target = part.GetComponentInParent<Health>();
                 if (!target || target.IsDead || visited.Contains(target) || target.Team == Faction.Player) continue;
-                float distance = ((Vector2)target.transform.position - point).sqrMagnitude;
+                float distance = target.DistanceTo(point);
+                distance *= distance;
                 if (distance > best) continue;
                 // 등거리일 때 물리 엔진의 반환 순서에 따라 연쇄 경로가 바뀌지 않게 한다.
                 if (nearest && distance == best)

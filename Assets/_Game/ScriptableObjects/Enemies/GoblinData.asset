@@ -49,3 +49,4 @@ MonoBehaviour:
   hitPoint: 0.4
   attackCooldown: 1
   specials: []
+  bodyRadius: 0.36

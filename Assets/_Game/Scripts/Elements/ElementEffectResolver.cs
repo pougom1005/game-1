@@ -34,8 +34,12 @@ namespace DarkFantasy
             foreach (var element in hit.Tags.elementTags)
             {
                 var effect = Find(element);
-                if (hit.Attacker && hit.Attacker.TryGetComponent<EnemyController>(out var enemy) &&
-                    enemy.Data.variant!=null && enemy.Data.variant.status && enemy.Data.variant.element==element) effect=enemy.Data.variant.status;
+                if (hit.Attacker && hit.Attacker.TryGetComponent<EnemyController>(out var enemy))
+                {
+                    // 몬스터가 거는 상태이상은 플레이어의 것과 세기가 다를 수 있다.
+                    var own = enemy.Data.variant != null && enemy.Data.variant.status ? enemy.Data.variant.status : enemy.Data.status;
+                    if (own && own.element == element) effect = own;
+                }
                 if (!effect || effect.trigger == EffectTrigger.Manual || effect.effectType == StatusEffectType.Blessing) continue;
                 target.Effects.Apply(effect, new StatusEffectContext(hit));
             }

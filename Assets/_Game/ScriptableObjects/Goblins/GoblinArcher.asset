@@ -1,0 +1,117 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 661f9cca426118f43995bd6593e5b805, type: 3}
+  m_Name: GoblinArcher
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.EnemyData
+  style: 2
+  id: goblin_archer
+  displayName: "\uACE0\uBE14\uB9B0 \uAD81\uC218"
+  description: "\uD654\uC0B4\uD1B5\uC744 \uBA58 \uC0AC\uB0E5\uAFBC. \uB2E4\uAC00\uAC00\uBA74 \uBB3C\uB7EC\uC11C\uBA70 \uAC70\uB9AC\uB97C \uC720\uC9C0\uD55C \uCC44 \uD65C\uC744 \uC3DC\uB2E4."
+  trait: "\uC6D0\uAC70\uB9AC \u00B7 3\uC5F0\uBC1C, \uBD80\uCC44\uAF34 \uD654\uC0B4"
+  icon: {fileID: 21300000, guid: a7e14e77b73c5b183ff3d9103b0c5ee1, type: 3}
+  sprite: {fileID: 21300000, guid: a7e14e77b73c5b183ff3d9103b0c5ee1, type: 3}
+  bodyRadius: 0.36
+  prefab: {fileID: 8041143813269201064, guid: 97489277980776d4586a106fae76cedb, type: 3}
+  rank: 0
+  grade: 0
+  baseScale: 1
+  rewards: {fileID: 0}
+  baseExperience: 20
+  baseGold: 5
+  maxHealth: 45
+  attackPower: 9
+  defense: 3
+  moveSpeed: 3
+  detectionRange: 18
+  attackRange: 7.5
+  windup: 0.9
+  recovery: 0.5
+  attackSpeed: 1
+  criticalChance: 0
+  criticalMultiplier: 1
+  attackTags:
+    attackTags: 0000000002000000i
+    elementTags: 00000000i
+  motion: 7
+  weapon: {fileID: 21300000, guid: 3f931196c5517dfddce6b0bec2870040, type: 3}
+  projectile: {fileID: 21300000, guid: 27d0cf6be23d1251ca79280ab89afadb, type: 3}
+  windupPose: {fileID: 21300000, guid: 0763e4ae787a7ce6e70332e73fed47f9, type: 3}
+  strikePose: {fileID: 21300000, guid: 2a7f54773cfafd52f0640f6bdab3fc3c, type: 3}
+  swing: {r: 1, g: .95, b: .8, a: 1}
+  attackAngle: 150
+  shotWidth: 0.7
+  strikeSeconds: 0.3
+  hitPoint: 0.6
+  attackCooldown: 1.4
+  specials:
+  - title: "3\uC5F0\uBC1C"
+    shape: 1
+    motion: 7
+    range: 6.5
+    size: 0.6
+    windup: 0.7
+    strike: 0.2
+    hitPoint: 0.6
+    recovery: 0.7
+    cooldown: 6
+    damage: 0.6
+    weight: 2
+    cue: 0
+    near: 0
+    cast: 0
+    count: 3
+    gap: 0.35
+    spread: 1
+    fan: 0
+    step: 0
+    travel: 0
+    back: 0
+    knock: 0
+  - title: "\uBD80\uCC44\uAF34 \uD654\uC0B4"
+    shape: 1
+    motion: 7
+    range: 5.5
+    size: 0.6
+    windup: 0.85
+    strike: 0.28
+    hitPoint: 0.6
+    recovery: 0.7
+    cooldown: 7
+    damage: 0.9
+    weight: 2
+    cue: 0
+    near: 0
+    cast: 0
+    count: 1
+    gap: 0.3
+    spread: 5
+    fan: 16
+    step: 0
+    travel: 0
+    back: 0
+    knock: 0
+  tactic: 1
+  basicWeight: 2
+  basicTitle: "\uC870\uC900 \uC0AC\uACA9"
+  keepRange: 5
+  guardArc: 0
+  guardWalk: 0
+  guardStance: 0
+  guardTurn: 150
+  rageBelow: 0
+  rageAttack: 1
+  rageMove: 1
+  rageHaste: 1
+  armed: 1
+  offhand: {fileID: 0}
+  carryAngle: 20
+  aura: {r: 0, g: 0, b: 0, a: 0}

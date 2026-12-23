@@ -5,11 +5,11 @@
 ## 조작
 
 - WASD로 이동하고 시설 근처에서 E로 연다. ESC로 창을 닫는다.
-- 중앙 광장에서 직업 선택, 성장, 각성을 이용한다. 무기는 북서쪽 대장간에서 선택한다.
+- 중앙 광장에서 직업 선택, 성장, 각성을 이용한다. 무기는 북서쪽 대장간이나 미궁 입구의 ‘무기 변경’에서 철검, 방패검, 대검 중 하나를 고른다. 기본은 철검이다.
 - 북쪽 미궁 입구에서 미궁과 난이도를 선택한다. 탐험 중 R을 누르면 즉시 중도 귀환 결과가 열린다. 보상 선택이나 인벤토리가 열려 있으면 먼저 닫는다.
 - 도서관에서 도감, 업적, 미궁별 기록을 확인한다. 길드 의뢰소에서는 일일·주간·월간 보상을 개별 또는 일괄 수령한다.
 - 상점, 패스, 성장, 과제는 화면 우측 하단에 있다. P로 패스를 연다.
-- V로 가방을 연다. 아이템을 짧게 누르면 정보 창이 열리고, 길게 눌러 끌면 이동하거나 교환한다. 선택한 아이템은 Delete로 버린다. 버리기 키는 마을 설정 창에서 Delete, Backspace, X, G 중에서 바꾼다. 아이템을 가방 아래쪽 휴지통으로 끌어다 놓아도 확인 창을 거쳐 삭제된다.
+- V로 가방을 연다. 아이템을 짧게 누르면 정보 창이 열리고, 길게 눌러 끌면 이동하거나 교환한다. 선택한 아이템은 Delete로 버린다. 버리기 키는 마을 설정 창에서 Delete, Backspace, X, G 중에서 바꾼다. 아이템을 휴지통으로 끌어다 놓아도 확인 창을 거쳐 삭제된다. 정보 창은 × 버튼, 창 바깥 클릭, Esc로 닫는다.
 - 좌클릭은 기본 공격, 우클릭은 장착한 무기의 고유 스킬이다. 마을에서도 쓸 수 있지만 동작과 이펙트만 나오고 피해는 주지 않는다.
 - 미궁에서 전투 중이 아닐 때 M을 누르면 지도가 열린다. 이미 방문한 방(초록색)을 클릭하면 그 방으로 이동한다. L은 미니맵을 접는다.
 
@@ -21,8 +21,15 @@
 | 방 크기와 통로 | LabyrinthTest 씬의 LabyrinthManager | Combat 2, Elite 2.5, Boss 3, Utility 2, Passage Width 4, Entry Depth 3, Portal Fade 0.2 |
 | 방 사이 통로 | LabyrinthManager의 Passage | (4, 4). 방 벽에서 접합면까지의 거리이며 두 방의 값을 더하면 통로 길이다. 열과 행마다 가장 큰 방에 맞춰 간격을 정한다. 최솟값은 (4, 3)이다. |
 | 몬스터 체력 배율 | `Resources/Difficulty.asset`의 Health Multiplier | 일반 3, 엘리트 5, 중간·층·최종 보스 10. 층과 난이도 보정을 적용한 뒤 최대 체력에만 곱한다. |
+| 몬스터 등급별 크기 | `Resources/Difficulty.asset`의 Size Multiplier | 순서대로 일반 1, 엘리트 2, 중간 보스 2.5, 보스 3, 최종 보스 3. 일반 몬스터 그림의 평균 높이를 1로 본다. 그림, 충돌 반지름, 피해 숫자 위치, 공격 거리가 함께 바뀌고 이동·공격 속도는 그대로다. |
+| 몬스터 변이 확률 | `Resources/Difficulty.asset`의 Variant Chance, Favored Share | 기본형 대신 변이가 나올 확률(모든 던전에서 0.3)과, 속성 변이가 정해졌을 때 테마 속성일 확률(0.7)이다. |
+| 종족별 변이 | `ScriptableObjects/Races/*.asset` | Variant Type은 그 종족에 허용된 단 하나의 변이 종류(Race 또는 Element)다. Variants의 Weight는 등장 비중이며 0이면 나오지 않는다. Squad는 방 전체가 그 종족의 무리가 될 확률(고블린 0.4)이다. |
+| 테마 속성 | `Resources/Themes/*.asset`의 Kind, Favored | Elemental이면 Favored 속성이 우대되고, General과 Balanced는 종족이 가진 속성이 고르게 나온다. 특정 종족을 더 자주 나오게 하려면 Monsters 목록에 여러 번 넣는다. |
+| 방 구성과 정예 | `Resources/Difficulty.asset`의 Ranged Limit, Elite Attack/Experience/Gold | 한 방의 원거리 비율(0.34, 최소 1마리)과, 전용 정예 데이터가 없는 몬스터를 정예로 올릴 때의 공격력 배율과 보상이다. |
 | 등급별 상자 외형 | `Resources/RunEconomy.asset`의 Chest Sprite, Elite Chest, Mini Boss Chest, Boss Chest | 나무, 은, 보라색 마법, 금 장식. 비워 두면 기본 상자를 쓴다. |
-| 무기 고유 스킬 | `ScriptableObjects/Weapons/GreatswordRend.asset` | 흑철 파동참. 피해 20 + 공격력 × 2, 반경 3.6, 160도, 재사용 8초. 수치는 임시값이다. |
+| 전사 무기 | `ScriptableObjects/Weapons/{IronSword,ShieldSword,Greatsword}.asset` | Attack Scale, Attack Speed Scale, Defense Scale은 철검 1/1/1, 방패검 0.75/1/1.2, 대검 1.5/0.65/1이다. 성장, 유물, 시너지, 축복을 합산한 값에 마지막으로 곱한다. 기본 공격은 Range와 Angle이 철검 2·120도, 방패검 1.7·100도, 대검 2.6·170도이고 동작 시간은 Windup, Swing, Recovery다. 범위와 동작 수치는 임시값이다. |
+| 신속, 보호막 | `ScriptableObjects/Weapons/{Swiftness,Barrier}.asset` | 신속은 Attack Speed Bonus 0.3, 지속 6초, 재사용 12초. 보호막은 Damage Taken Scale 0.7, 지속 4초, 재사용 10초. |
+| 회전베기 | `ScriptableObjects/Weapons/Whirlwind.asset` | 지속 3초, 재사용 8초, Tick Interval 0.5(같은 적이 다시 맞는 간격), Radius 2.9, Attack Coefficient 0.6(한 번에 공격력의 60%). 간격, 반경, 피해는 임시값이다. 회전 속도는 WeaponController의 Spin Speed다. 수치를 바꾸면 Description의 설명도 함께 고친다. |
 | 테마 지형 | `Resources/Themes/*.asset`의 Terrain | 굴곡 수, 거칠기, 곁굴, 장식 밀도와 종류, 강조색. 장식에는 충돌이 없으며 이동을 막는 바위와 기둥은 생성하지 않는다. Floor Tile, Wall Tile, Decoration에 스프라이트를 넣으면 코드로 그린 그래픽 대신 사용한다. |
 | 몬스터 공격 | `ScriptableObjects/Enemies/*.asset`, `ScriptableObjects/Labyrinths/{Scout,Elite,MiniBoss,Boss}.asset`의 공격 동작 | Motion, Weapon, Projectile, 자세 그림, Attack Angle, Shot Width, Strike Seconds, Hit Point, Attack Cooldown. 사거리, 준비, 후딜은 기존 값을 쓴다. 예고 범위와 판정 범위는 같은 값이다. 방향은 준비 동작의 60%에서 고정된다. |
 | 중간보스 고유 공격 | `MiniBoss.asset`의 Specials | 회전 베기(원형 2.4, 피해 1.2배, 대기 6초), 돌진 찌르기(직선 4.5 × 1.3, 피해 1.3배, 대기 5초). 수치는 임시값이다. |
@@ -39,7 +46,7 @@
 | 2. 저장과 재화 | `JourneyRecords.cs`, `LocalProgressStore.cs`, `Campaign.cs` | 기존 버전과 백업을 유지하고 빈 필드를 보완한다. 캐릭터·무기·스킨·패스 ID와 기존 패시브 ID를 재사용한다. ID 변경 시 별도 저장 이전이 필요하다. |
 | 3. 공통 UI | `TownController.cs`, `TownView.cs`, `ProgressView.cs` | 시설마다 TownFacility의 Radius와 Interaction Offset으로 접근 범위를 설정한다. On Map을 끈 항목은 광장 하위 메뉴로 유지한다. |
 | 4. 미궁 정산 | `DungeonDifficultyData.cs`, `LabyrinthManager.cs`, `RoomController.cs`, `ExpeditionRewards.cs` | `Resources/Difficulty.asset`의 Ranks, Floor Payout, Kill Payout, Payout Growth, Awakening Payout을 사용한다. 처치 순서는 일반, 엘리트, 중간 보스, 층 보스, 최종 보스다. |
-| 5. 장비와 의상 | `WeaponData.cs`, `WeaponController.cs`, `SkillController.cs`, `LabyrinthPanel.cs`, `LabyrinthHudView.cs` | `ScriptableObjects/Weapons/BlackIronGreatsword.asset`의 Unique Ability에 `GreatswordRend.asset`이 연결되어 있다. 새 무기에는 별도의 CommonSkillData를 만들어 연결하고 아이콘, 설명, 효과, Is Cooldown Defined와 양수 Cooldown Seconds를 설정한다. 고유 스킬은 공용 SkillPool에 등록하지 않는다. 재사용 대기시간은 무기마다 따로 흐른다. 의상 목록은 ClassData의 Skins를 사용한다. |
+| 5. 장비와 의상 | `WeaponData.cs`, `WeaponController.cs`, `SkillController.cs`, `LabyrinthPanel.cs`, `LabyrinthHudView.cs` | 무기마다 Unique Ability에 고유 스킬이 하나씩 연결되어 있다. ClassData의 Exclusive Weapons 첫 번째가 기본 무기이며, 저장된 무기 ID가 목록에 없으면 그 무기로 바꾸고 바로 저장한다. 새 무기에는 별도의 CommonSkillData를 만들어 연결하고 아이콘, 설명, 효과, Is Cooldown Defined와 양수 Cooldown Seconds를 설정한다. 고유 스킬은 공용 SkillPool에 등록하지 않는다. 재사용 대기시간은 무기마다 따로 흐른다. 의상 목록은 ClassData의 Skins를 사용한다. |
 | 6. 도서관 | `TownLibrary.cs`, `ObjectiveData.cs`, `RunEconomy.cs` | TownController의 Skills, Relics, Monsters, Synergies가 도감 원본이다. 업적은 TestGrowth의 Objectives에 고유 ID와 Achievement 주기, 목표, 요구량, 다이아를 입력한다. 미확정 업적을 추가하지 않았다. |
 | 7. 길드 | `GuildProgress.cs`, `GrowthData.cs`, `ProgressView.cs` | `ScriptableObjects/TestGrowth.asset`의 Guild는 일일, 주간, 월간 순이다. 각 Targets는 로그인, 일반, 엘리트, 보스, 정복 순이고 Rewards는 20점 간격 5단계다. 보스는 중간·층·최종을 모두 포함한다. |
 | 8. 모의 상점 | `MockPurchaseService.cs`, `ProgressView.cs` | TestGrowth의 Diamond Prices와 Moon Prices는 독립 상품이다. 전사만 등록돼 있다. 새 직업은 실제 ClassData와 유효한 전용 무기, 성장표를 연결하고 Unlock Price를 2,000으로 설정한다. 모의 구매는 에디터와 개발 빌드에서만 가능하다. |
@@ -54,9 +61,35 @@
 - 패스는 50레벨 × 1,000 XP다. 무료 목표는 다이아 500, 마석 10,000, 각성석 100,000과 레어 선택권 1장이다. 프리미엄 추가 목표는 다이아 2,000, 마석 50,000, 각성석 300,000과 전용 스킨 1개다. 기존 50레벨 선택권과 스킨은 유지하며 미배정 재화는 지급하지 않는다. 3개월은 출시 목표 간격이며 만료 기한이 아니다.
 - 기존 전투 설정에서는 기본 공격과 근거리 등 같은 계산 단계의 피해 증가분을 더하고 전체 피해는 별도 배율로 곱한다. 예를 들어 최대 단계의 근거리 기본 공격은 다른 보정이 없으면 `(1 + 0.25 + 0.30) × 1.25 = 1.9375`배다. 시너지의 Multiply Damage Bonuses 설정은 유지했다. 별도의 최종 합연산·곱연산 정책은 미확정이다.
 
+## 전투 표시와 획득 흐름
+
+- **차단벽**: 문의 그림과 충돌체는 `RoomDoor.Set`에서 같은 값으로 켜고 끈다. 그림의 Order in Layer는 2이며 암벽 그림(-3)보다 항상 커야 한다.
+- **몬스터 그림**: `EnemyData`의 Icon, Sprite, Windup Pose, Strike Pose와 Body Radius(충돌 반지름)를 함께 맞춘다. 최종 보스는 `Labyrinths/FinalBoss.asset`이며 수치는 보스와 같다. 현재 그림은 프로젝트용으로 새로 그린 도트이고 걷기 프레임은 없다.
+- **몬스터 등급**: `EnemyData`의 Grade가 By Rank이면 Rank를 따르고, 방 종류가 중간 보스·보스·최종 보스이면 생성할 때 그 등급을 쓴다. 그림이 일반 몬스터보다 크게 그려졌다면 Base Scale에 (일반 평균 높이 1.31 ÷ 그림 높이)를 넣는다. 크기는 매번 원본 값에서 계산하므로 누적되지 않는다. 각성 보스의 바닥 패턴은 지점을 노리는 공격이라 크기의 영향을 받지 않는다.
+- **몬스터 변이**: 등장 순서는 테마 → 종족 → 허용된 변이 종류 → 기본형 또는 변이 → 테마 속성 비중 → 등급이다. 새 변이는 `ScriptableObjects/Monsters`에 EnemyData를 만들고 종족 데이터의 Variants에 넣으면 코드 수정 없이 등장한다. 새 종족은 종족 데이터를 만들어 Difficulty의 Races에 넣고, 기본 몬스터를 테마의 Monsters에 넣는다. 속성은 Attack Tags의 Element Tags 하나로만 정하며, 종족에 허용되지 않은 종류는 등록해도 나오지 않고 콘솔에 경고가 뜬다. 독은 Nature 속성을 쓴다. 몬스터가 거는 상태이상은 Status, 장판은 Specials의 Pool, 빙결 같은 추가 효과는 Inflict에서 정한다. 도감에 보이려면 Town 씬의 Monsters 목록에도 넣는다. 테마의 Variants와 Mutation Chance는 이전 방식의 데이터로, 보존만 하고 쓰지 않는다.
+- **고블린 직업**: 데이터는 `ScriptableObjects/Goblins/*.asset`이다. 직업마다 정예 데이터가 따로 있으므로 능력치나 패턴을 고칠 때 둘 다 고친다. 이동 방식은 Tactic, 기본 공격을 고를 비중은 Basic Weight, 패턴은 Specials에서 정한다. Specials의 Count는 연타 수, Spread와 Fan은 갈래 수와 각도, Step은 돌진·순간이동·방어, Cue는 사용 조건이다. 방패는 Guard Arc, 광폭화는 Rage Below로 조정한다. 정예 체력은 일반과 같은 기본값에 배율 5가 한 번만 곱해진다.
+- **공격 예고**: 모든 등급이 `EnemyAttackView`의 같은 빨간색을 쓴다. 준비 중에는 반투명, 타격 직전에는 선명하며 판정이 끝나면 사라진다.
+- **공격 소유자**: `DamageInfo.Attacker`가 소유자다. `Health.TakeDamage`는 자신이 소유한 공격과 같은 진영의 공격을 거부한다. 상태이상과 연쇄 피해는 처음 공격한 쪽을 물려받는다.
+- **레벨업과 상자 보상**: 빈 장착 칸이 있으면 보상 창에서 고른 즉시 장착하고, 장착 칸이 모두 찼으면 빈 보관 칸에 넣는다. 두 경우 모두 소지품은 열지 않는다. 장착 15칸과 보관 10칸이 모두 찼을 때만 소지품이 열리고 보상이 왼쪽 ‘획득 대기’ 목록에 놓인다. 레벨업은 고른 스킬 하나, 상자는 유물 전체가 한 번에 나온다. 줄을 누르면 상세 창이 열린다. 줄을 기존 아이템 위에 놓으면 확인 후 교체하고, 빈 칸에 놓으면 바로 넣으며, 휴지통에 놓으면 확인 후 그 보상만 포기한다. 다른 곳에 놓으면 그대로 남고, Esc는 보상 창으로 돌아간다. 수령 버튼은 빈 칸이 있으면 바로 넣고, 없으면 바꿀 칸을 누르게 한다. 상자는 유물마다 빈 칸을 새로 확인한다. 처리는 `RewardController`의 Take, GiveUp에서만 하고, 화면은 `InventoryRewards`가 맡는다.
+- **무기 고유 스킬**: 세 스킬은 Execution이 Owner State다. 휘두르기 없이 바로 시작하고, `SkillEffect`가 지속시간 동안 시전자에게 효과를 걸었다가 시간 종료, 무기 교체, 사망 때 되돌린다. 다시 쓰면 겹치지 않고 지속시간만 새로 시작한다. 신속의 30%는 유물과 시너지의 공격 속도 증가와 더해진다. 보호막은 방어력과 다른 피해 감소를 계산한 최종 피해에 한 번 곱하며, 상태이상과 환경 피해에도 적용된다. 회전하는 동안에는 기본 공격 대신 회전 판정만 나간다. 이펙트는 `Prefabs/WeaponSkill.prefab`의 WeaponSkillVisual이 그린다.
+- **상자 개별 수령**: 상자 창에서 유물마다 수령하거나 전부 수령한다. 하나를 받아도 창은 열려 있고, 모두 받거나 포기하면 상자가 끝난다. 상태는 `RewardOffer`의 Sold(처리됨)와 Waived(그중 포기)에 있어 창을 닫아도 남는다. 리롤은 처리하지 않은 자리만 바꾸며, 받거나 버린 유물은 그 상자에 다시 나오지 않는다.
+- **슬롯 수**: `EquipmentRules`에서 장착 15칸, 보관 10칸으로 정한다. 가방은 한 줄에 5칸씩 그린다.
+- **유물 상세 창**: 슬롯을 누르면 오른쪽에 열린다. 수치 줄은 `RelicEffect` 값에서 만든다. `StatKind`를 추가하면 `InventoryList`의 StatName에도 이름을 넣는다.
+- **최대 체력 유물**: 장착하면 늘어난 만큼 현재 체력도 오르고, 해제하면 현재 체력이 최대 체력을 넘지 않게 줄어든다. 같은 유물을 보관함에 넣었다 빼도 추가로 회복되지 않는다.
+- **상점과 이벤트의 획득·교체**: 빈 장착 칸이 있으면 바로 장착하고, 없으면 빈 보관 칸에 넣는다. 25칸이 모두 찼으면 소지품이 자동으로 열리고 기존 아이템과 바꾼다. 취소하면 획득하지 않는다. 이벤트 보상은 `InventoryDebugPanel.Acquire(item, source, done)`으로 연결한다.
+
+## 몬스터 소환 연출
+
+- 생성기(`EnemySpawner`)가 몬스터를 만들면 `EnemyController.Summon`이 소환 상태를 시작한다. 소환 중에는 AI, 물리(이동과 충돌), 피격, 상태이상이 모두 멈추고 끝나는 순간 함께 풀린다.
+- 소환 중인 몬스터도 생존 목록에 바로 들어가므로 남은 몬스터 수에 포함되고, 모두 처치해야 방이 열린다. 게임이 멈추면 소환도 멈춘다.
+- 소환진이 나타나 밝아지고, 연기가 오르고, 몬스터가 서서히 나타나고, 소환진과 연기가 사라진 뒤 행동이 시작된다. 이 과정 전체가 등급별 소환 시간 안에 끝난다.
+- 소환 시간(일반 0.5초, 정예 1초, 중간보스 1.5초, 보스와 최종보스 2초), 소환진 크기와 색, 빛, 연기, 기둥, 충격파는 `Resources/Summon.asset`에서 조정한다.
+- 속성 몬스터는 안쪽 문양이 속성 색을 띤다. 일반 등급은 바깥 원도 속성 색이고, 정예 이상은 바깥 원이 등급 색을 유지한다.
+- `SummonPool`이 연출을 재사용한다. 미궁에서는 `LabyrinthManager`에 하나만 둔다.
+
 ## Unity 검증 결과
 
-Unity 6000.7.1f1에서 프로젝트 복사본과 임시 저장 프로필을 사용해 `DarkFantasy.Tests.TownChecks.Start`와 `DarkFantasy.Tests.WorldChecks.Start`를 배치 모드로 실행했다. 마지막 로그는 각각 `TOWN TEST PASS`, `WORLD TEST PASS`였다. WorldChecks는 `-worldPart 0`부터 `9`까지 나누어 동시에 실행할 수 있다.
+Unity 6000.7.1f1에서 프로젝트 복사본과 임시 저장 프로필을 사용해 `DarkFantasy.Tests.TownChecks.Start`와 `DarkFantasy.Tests.WorldChecks.Start`를 배치 모드로 실행했다. 마지막 로그는 각각 `TOWN TEST PASS`, `WORLD TEST PASS`였다. WorldChecks는 `-worldPart 0`부터 `30`까지 나누어 동시에 실행할 수 있다.
 
 | 영역 | 자동 검증으로 확인한 내용 |
 | --- | --- |
@@ -69,11 +102,22 @@ Unity 6000.7.1f1에서 프로젝트 복사본과 임시 저장 프로필을 사�
 | 기존 회귀 검사 | 능력치 조합 200개, 그래프 1,000개, 동굴 200개, 태그 154개, 저장 복구와 경제 분포 검사 통과 |
 
 | 확대 지형 (WorldChecks) | 동굴 1,980개의 연결·폐쇄·시드 재현, 200개 스테이지의 전체 도달, 키보드만으로 한 스테이지의 모든 방 이동, 문 잠금과 개방, 대시 266회의 벽 통과 여부, 몬스터 28마리의 접근, 상자 위치 135곳 |
-| 가방과 레벨업 (WorldChecks) | 마우스 클릭·끌기, ESC·V·버리기 키, 25칸 배치, 레벨업 선택지 4종 |
+| 가방과 레벨업 (WorldChecks) | 마우스 클릭·끌기, ESC·V·버리기 키, 장착 15칸과 보관 10칸 배치, 레벨업 선택지 |
+| 상자 개별 수령과 대기 목록 (WorldChecks) | 유물별 수령과 연속 클릭, 다시 열기, 남은 자리만 리롤, 전부 수령, 가득 찬 가방에서 1~6개 동시 표시와 스크롤, 상세 창, 교체·취소·포기, 끄는 중 키 입력, 일시정지와 재개 |
+| 유물 상세 창과 이동 (WorldChecks) | 유물 24종의 상세 창 내용과 닫기, 슬롯·휴지통·상세 창이 겹치지 않는 배치, 무작위 이동 25회의 복제·유실 없음 |
+| 보상 끌어 놓기 (WorldChecks) | 레벨업과 상자 4종에서 빈 칸이 있으면 가방 없이 장착 또는 보관, 25칸이 가득 찼을 때만 가방 열기와 획득 대기, 유물마다 빈 칸 재확인, 교체 확인과 취소, 보관, 포기, 잘못된 위치와 끄는 중 키 입력, 버린 보상의 재획득 차단, 중복 유물 거부, 연속 레벨업, 시너지와 최대 체력 즉시 반영, 일시정지 유지와 재개 |
 | 전투와 지도 (WorldChecks) | 등급별 체력 배율과 공격력·방어력·이동 속도 유지, 상자 4종, 고유 스킬 시전과 재사용 대기, 무기 교체, 지도 이동의 허용·거부 조건과 도착 위치, 평균 통로 길이 18.3 → 9.2유닛 |
-| 몬스터 공격 (WorldChecks) | 몬스터 12종의 접촉 피해 없음, 타격 시점 1회 판정, 공격 중 이동 없음, 쿨타임, 범위 밖과 등 뒤 회피, 사망과 빙결 시 취소, 중간보스 공격 3종, 각성 보스 패턴 3종 |
+| 몬스터 공격 (WorldChecks) | 몬스터 13종의 접촉 피해 없음, 타격 시점 1회 판정, 공격 중 이동 없음, 쿨타임, 범위 밖과 등 뒤 회피, 사망과 빙결 시 취소, 중간보스 공격 3종, 각성 보스 패턴 3종 |
 | 장애물 (WorldChecks) | 생성 지형 1,980개와 실제 방 134곳에 암벽과 문 외의 이동 차단 물체 없음 |
 | 신규 유물 (WorldChecks) | 20종의 ID, 등급, 아이콘, 획득 경로, 등급 확률, 장착·보관·해제 효과, 기존 유물과의 중첩, 클릭 정보 |
 | 보스 포털 (WorldChecks) | 중간·층·최종 보스에서 상자 없음, 미수령, 가방 가득 참 상태의 진행 |
+| 차단벽 (WorldChecks) | 테마 8종의 전투방 57곳, 상하좌우 105개를 카메라로 그려 표시 여부와 충돌 범위 일치, 전투 후 개방 |
+| 몬스터 그림과 예고 (WorldChecks) | 13종의 그림·자세·충돌 크기, 예고 색과 제거 시점, 큰 몬스터의 길찾기 24회 |
+| 몬스터 등급별 크기 (WorldChecks) | 13종의 배율(1·2·2.5·3·3), 5회 재적용과 공격 후에도 크기 유지, 원본 데이터와 속도 유지, 생성 53마리의 등급·벽·겹침, 큰 몬스터 추적 20회 |
+| 몬스터 변이 (WorldChecks) | 종족 8종의 허용 변이와 참조, 잘못 등록한 변이의 차단, 테마 11종 × 종족 8종 × 2만 회 확률, 실제 방 88곳의 체력·크기·공격력 1회 적용과 보상, 신규 31종의 전체 패턴과 붉은 예고, 일반·정예 공격 186종의 대시 회피, 상태이상·장판·연쇄 번개, 접촉 피해 없음 |
+| 몬스터 소환 (WorldChecks) | 5등급의 연출 순서와 시간, 소환 중 이동·공격·충돌·피격 없음, 6마리 동시 소환과 연출 재사용, 속성 색, 일시정지와 레벨업 창, 소환 중 방 잠금 유지, 중간보스·보스·최종보스 방과 체력바 |
+| 고블린 직업 (WorldChecks) | 직업 6종과 정예의 그림·패턴·참조, 편성 4,000회의 원거리 제한과 직업 섞임, 생성 개체의 체력 배율 1회 적용, 모든 패턴의 예고·쿨타임·같은 편 피해 없음, 공격 40종의 대시 회피, 거리 유지·측면 이동·정면 방어·광폭화, 동굴 난전 12회 |
+| 자기 피해 (WorldChecks) | 13종을 둘씩 겹쳐 공격시켜 자신과 동료의 체력이 줄지 않음, 최종 보스 실전에서 모든 피해의 출처가 플레이어임 |
+| 자동 교체 (WorldChecks) | 상점·이벤트 경로의 자동 열기, 확정과 취소, 일시정지와 재개, 시너지 미리보기와 결과 일치 29회 |
 
 일부 진행 상태와 이벤트는 테스트 코드에서 주입했다. 25개 스테이지 전 구간 수동 플레이, 실제 R·ESC 키 조작, 모든 장식물의 가림과 이동 중 픽셀 떨림에 대한 육안 검사는 수행하지 않았다. 미확정 업적 보상, 실제 결제도 검증 대상에서 제외했다.

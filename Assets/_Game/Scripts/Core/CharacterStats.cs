@@ -26,7 +26,18 @@ namespace DarkFantasy
 
         internal void SetModifier(StatModifier modifier, bool apply)
         {
-            if (apply ? modifiers.Add(modifier) : modifiers.Remove(modifier)) RefreshStats();
+            float maximum = Health.Maximum, current = Health.Current;
+            if (!(apply ? modifiers.Add(modifier) : modifiers.Remove(modifier))) return;
+            RefreshStats();
+            if (!modifier.RaisesHealth || keepHealthRatio) return;
+            // 최대 체력 유물은 늘어난 만큼 현재 체력도 올린다. 해제하면 SetMaximum이 최대 체력까지만 깎는다.
+            float change = Mathf.Abs(Health.Maximum - maximum);
+            if (!apply) modifier.HealthCredit = Mathf.Max(0, change - (current - Health.Current));
+            else
+            {
+                Health.Heal(change - modifier.HealthCredit);
+                modifier.HealthCredit = 0;
+            }
         }
         [SerializeField] ClassData characterClass;
         public ClassData Class { get; private set; }
@@ -34,8 +45,30 @@ namespace DarkFantasy
         public StatValues Final { get; private set; }
         public Health Health { get; private set; }
         public float CurrentHealth => Health.Current;
-        StatValues equipment;
+        StatValues equipment, unarmed;
         float testCooldownBonus;
+        WeaponData gear;
+
+        // 배율은 장착 중인 무기 하나에서만 온다. 무기를 바꾸면 이전 배율은 남지 않는다.
+        internal void SetWeapon(WeaponData weapon)
+        {
+            gear = weapon;
+            RefreshStats();
+        }
+
+        // 성장, 유물, 시너지, 축복을 모두 합산한 뒤 무기 배율을 마지막에 곱한다.
+        static StatValues Arm(StatValues v, WeaponData weapon)
+        {
+            if (!weapon) return v;
+            v.attackPower *= weapon.attackScale;
+            v.weaponAttackBonus = (1 + v.weaponAttackBonus) * weapon.attackScale - 1;
+            v.attackSpeed *= weapon.attackSpeedScale;
+            v.defense *= weapon.defenseScale;
+            return v;
+        }
+
+        // 무기 선택 화면용. 지금 상태에서 해당 무기를 들었을 때의 능력치.
+        public StatValues With(WeaponData weapon) => Arm(unarmed, weapon);
 
         // 디버그 조절 시 장비나 축복에서 받은 보너스를 덮어쓰지 않는다.
         public void SetTestCooldownBonus(float value)
@@ -195,7 +228,8 @@ namespace DarkFantasy
                     case BuffStat.CooldownReduction: values.cooldownReduction = Mathf.Clamp01(Boost(values.cooldownReduction)); break;
                 }
             }
-            Final = values;
+            unarmed = values;
+            Final = Arm(values, gear);
             if (Health.Maximum != Final.maxHealth) Health.SetMaximum(Final.maxHealth, keepHealthRatio);
             Health.Defense = Final.defense;
         }

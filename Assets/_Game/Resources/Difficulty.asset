@@ -47,6 +47,12 @@ MonoBehaviour:
   - 10
   - 10
   - 10
+  sizeMultiplier:
+  - 1
+  - 2
+  - 2.5
+  - 3
+  - 3
   awakeningDamage: 1.5
   environmentHazards: 0
   payoutGrowth: 1.3
@@ -60,4 +66,22 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d508061cfea77fb438d7d6731fa23bb4, type: 2}
   - {fileID: 11400000, guid: ce25d5d045af0dc43aaae9cffdcdce49, type: 2}
   - {fileID: 11400000, guid: 6885916cc64134c449f0070db7c30d43, type: 2}
-  finalBoss: {fileID: 0}
+  - {fileID: 11400000, guid: 4a053b3aeccee74a1cb40c0b73d5b78c, type: 2}
+  - {fileID: 11400000, guid: 6f9ea1a59d44f1770adaea6ba87b41a2, type: 2}
+  - {fileID: 11400000, guid: 106efbf30509dc82283b37e508d23877, type: 2}
+  finalBoss: {fileID: 11400000, guid: 2078f4d6210804e8eb030659bd64b03c, type: 2}
+  races:
+  - {fileID: 11400000, guid: d3f53df9c7c91626b6c0d0234eb71d27, type: 2}
+  - {fileID: 11400000, guid: df987d2bb5e66a2be730b9c9a95c162c, type: 2}
+  - {fileID: 11400000, guid: f992bed19129863728323ada88539e79, type: 2}
+  - {fileID: 11400000, guid: 12f095b7b6a0d160b3c3bea7ed1efe6d, type: 2}
+  - {fileID: 11400000, guid: a323edf45325084918b21c49b4e5eaea, type: 2}
+  - {fileID: 11400000, guid: a83a5ea1f3cf53cc6f4dd2d95e12cb59, type: 2}
+  - {fileID: 11400000, guid: 0f2d2046912c3f5827e010c1c30f6d0d, type: 2}
+  - {fileID: 11400000, guid: 2812461e2e5333b2b31291408250b71b, type: 2}
+  variantChance: 0.3
+  favoredShare: 0.7
+  eliteAttack: 1.4
+  eliteExperience: 100
+  eliteGold: 100
+  rangedLimit: 0.34

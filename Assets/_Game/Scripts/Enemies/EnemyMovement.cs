@@ -1,3 +1,4 @@
+using DarkFantasy.Data;
 using UnityEngine;
 
 namespace DarkFantasy
@@ -9,6 +10,8 @@ namespace DarkFantasy
         SpriteRenderer visual;
         Vector2 push;
         float remaining;
+        // 벽 사이로 곧장 지나갈 수 있는지 확인할 때 쓰는 몸의 반지름
+        internal float Clearance=.4f;
 
         public void Knockback(Vector2 direction, float distance, float seconds)
         {
@@ -46,11 +49,11 @@ namespace DarkFantasy
         public void Chase(Vector2 offset, float speed, float stopRange)
         {
             if(room && room.Room?.Cave!=null && offset.sqrMagnitude>1 &&
-                Physics2D.CircleCastAll(body.position,.4f,offset.normalized,offset.magnitude)
+                Physics2D.CircleCastAll(body.position,Clearance,offset.normalized,offset.magnitude)
                     is var hits && System.Array.Exists(hits,h=>!h.collider.isTrigger && (!h.rigidbody || h.rigidbody.bodyType==RigidbodyType2D.Static)))
             {
                 Vector2 start=body.position-(Vector2)room.transform.position;
-                offset=room.Room.Cave.Route(start,start+offset);
+                offset=room.Room.Cave.Route(start,start+offset,Clearance);
                 stopRange=0;
             }
             Face(offset);
@@ -60,5 +63,73 @@ namespace DarkFantasy
         }
 
         public void Stop() => body.linearVelocity = Vector2.zero;
+
+        static bool Solid(Collider2D hit) => !hit.isTrigger && (!hit.attachedRigidbody || hit.attachedRigidbody.bodyType==RigidbodyType2D.Static);
+
+        // 벽에 닿기 전까지 몸이 나아갈 수 있는 거리. 돌진은 플레이어의 몸 앞에서도 멈춘다.
+        float Free(Vector2 direction,float distance,Health target=null)
+        {
+            foreach(var hit in Physics2D.CircleCastAll(body.position,Mathf.Max(.1f,Clearance-.08f),direction,distance))
+                if(Solid(hit.collider) && Vector2.Dot(hit.normal,direction)<0 || target && hit.collider.attachedRigidbody && hit.collider.attachedRigidbody.gameObject==target.gameObject)
+                    distance=Mathf.Min(distance,hit.distance);
+            return distance;
+        }
+
+        void Drive(Vector2 velocity,float speed) => body.linearVelocity=health.Terrain(body.linearVelocity,velocity,speed);
+
+        // 대상에게서 멀어진다. 뒤가 막혔으면 옆으로 비켜 가고, 구석이면 멈춰서 싸운다.
+        public void Retreat(Vector2 offset,float speed)
+        {
+            Face(offset);
+            Vector2 away=-offset.normalized,best=Vector2.zero;
+            float most=.35f;
+            foreach(float turn in retreats)
+            {
+                var way=EnemyStrike.Turned(away,turn);
+                float score=Free(way,2.5f)*Mathf.Cos(turn*.6f*Mathf.Deg2Rad);
+                if(score>most) { most=score;best=way; }
+            }
+            Drive(best*speed,speed);
+        }
+        static readonly float[] retreats={0,35,-35,70,-70,100,-100};
+
+        // 대상을 바라본 채 주어진 방향으로 움직인다. 벽에 막혔으면 false를 돌려준다.
+        public bool Sidle(Vector2 offset,Vector2 way,float speed)
+        {
+            Face(offset);
+            bool open=Free(way.normalized,.4f)>.15f;
+            Drive(open?way.normalized*speed:Vector2.zero,speed);
+            return open;
+        }
+
+        // 돌진과 물러서기. 벽과 대상 앞에서 멈추므로 뚫고 지나가거나 밀어내지 않는다.
+        public void Dash(Vector2 direction,float speed,Health target)
+        {
+            float step=speed*Time.fixedDeltaTime;
+            body.linearVelocity=direction*(Mathf.Max(0,Free(direction,step+.04f,target)-.04f)/Time.fixedDeltaTime);
+        }
+
+        // 몸이 들어가고 벽 너머가 아닌 자리로만 순간이동한다.
+        public bool Blink(Vector2 center,Vector2 first,float distance)
+        {
+            for(int i=0;i<12;i++)
+            {
+                // 원하는 방향부터 양옆으로 번갈아 넓혀 가며 찾는다.
+                var way=EnemyStrike.Turned(first,(i+1)/2*(i%2==0?30:-30));
+                if(EnemyAttack.Reach(center,way,distance)<distance-.01f) continue;
+                var spot=center+way*distance;
+                if(room && room.Room?.Cave!=null)
+                {
+                    var cell=room.Room.Cave.Cell(spot-(Vector2)room.transform.position);
+                    if(!room.Room.Cave.Roomy(cell,Mathf.Max(1,CaveLayout.Margin(Clearance-.04f)))) continue;
+                }
+                if(System.Array.Exists(Physics2D.OverlapCircleAll(spot,Clearance-.02f),h=>!h.isTrigger && h.attachedRigidbody!=body)) continue;
+                body.linearVelocity=Vector2.zero;
+                body.position=spot;
+                transform.position=spot;
+                return true;
+            }
+            return false;
+        }
     }
 }

@@ -2,6 +2,9 @@ using UnityEngine;
 using System.Linq;
 namespace DarkFantasy.Data
 {
+    // General은 일반, Elemental은 한 속성에 치우친 던전, Balanced는 모든 속성이 고르게 섞인 던전이다.
+    public enum DungeonKind { General, Elemental, Balanced }
+
     [CreateAssetMenu(menuName="Dark Fantasy/Cave theme")]
     public sealed class DungeonThemeData:ScriptableObject
     {
@@ -11,6 +14,10 @@ namespace DarkFantasy.Data
         public EnvironmentHazardData[] hazards;
         public EnvironmentHazardData[] additionalHazards;
         [Range(0,4)] public int bossHazards;
+        [Header("몬스터 변이")]
+        public DungeonKind kind;
+        [Tooltip("Elemental 던전에서 속성 변이가 주로 갖는 속성")] public ElementTag favored;
+        [Tooltip("이전 방식의 테마별 슬라임. 지금은 난이도 데이터의 종족 목록이 등장을 정하므로 쓰지 않고 보존만 한다.")]
         public EnemyVariantData[] variants;
         public Sprite floorTile,wallTile,decoration;
         public Color lighting=Color.white;
@@ -18,7 +25,7 @@ namespace DarkFantasy.Data
         public CaveShapeData terrain=new();
         public AudioClip music,ambient;
         public EnemyData[] monsters,elites,bosses;
-        [Range(0,1)] public float mutationChance=.7f;
+        [Tooltip("이전 방식의 변이 확률. 지금은 난이도 데이터의 variantChance를 쓴다."),Range(0,1)] public float mutationChance=.7f;
         public float Weight(TagSet tags)
         {
             int mask=TagCounter.Mask(tags);

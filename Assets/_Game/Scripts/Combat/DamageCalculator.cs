@@ -29,6 +29,9 @@ namespace DarkFantasy
             OriginRelic != null ? DamageCause.Relic : Item is CommonSkillData ? DamageCause.Skill :
             Item is WeaponData ? DamageCause.Weapon : DamageCause.Other;
         public bool IsStatusDamage => StatusSource != null;
+        // Attacker가 모든 공격의 소유자다. 상태이상과 연쇄 피해도 처음 공격한 쪽을 그대로 물려받는다.
+        // 무기나 장판처럼 소유자 아래에 붙은 오브젝트가 낸 피해도 같은 소유자로 본다.
+        public bool OwnedBy(Component unit) => Attacker && unit && Attacker.transform.IsChildOf(unit.transform);
         public readonly float BaseDamage, Multiplier, CriticalChance, CriticalMultiplier;
 
         public DamageInfo(GameObject attacker, IDamageable target, WeaponData weapon, StatValues stats)

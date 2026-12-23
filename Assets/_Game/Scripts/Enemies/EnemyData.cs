@@ -3,6 +3,11 @@ using UnityEngine;
 namespace DarkFantasy.Data
 {
     public enum EnemyRank { Normal, Elite, Boss }
+    // 크기를 정하는 세부 등급. ByRank는 Rank를 그대로 따르므로 새 몬스터는 따로 지정하지 않아도 된다.
+    public enum EnemyGrade { ByRank, Normal, Elite, MiniBoss, Boss, FinalBoss }
+
+    // 공격하지 않을 때 움직이는 방식. Approach는 기존 몬스터와 같이 곧장 다가간다.
+    public enum EnemyTactic { Approach, KeepDistance, Flank, Guard }
 
     [CreateAssetMenu(menuName = "Dark Fantasy/Enemy", fileName = "EnemyData")]
     public sealed class EnemyData : ScriptableObject
@@ -22,8 +27,27 @@ namespace DarkFantasy.Data
         public string id, displayName;
         [TextArea] public string description;
         public Sprite icon, sprite;
+        [Tooltip("그림의 몸통 크기에 맞춘 충돌 반지름"),Range(.2f,.7f)] public float bodyRadius=.36f;
         public EnemyController prefab;
         public EnemyRank rank;
+        [Header("크기")]
+        [Tooltip("중간보스와 최종보스만 지정한다. 전투방에서는 방 종류에 맞춰 자동으로 정해진다.")]
+        public EnemyGrade grade;
+        [Tooltip("그림을 일반 몬스터 크기로 맞추는 기본 배율. 일반 몬스터 크기로 그린 그림은 1이다. 등급 배율은 이 값에 곱한다."),Range(.1f,3)]
+        public float baseScale=1;
+        public EnemyGrade Grade => grade!=EnemyGrade.ByRank ? grade : rank switch
+        { EnemyRank.Boss=>EnemyGrade.Boss, EnemyRank.Elite=>EnemyGrade.Elite, _=>EnemyGrade.Normal };
+
+        // 크기는 저장된 원본 값에서 매번 새로 계산한다. 원본을 고치지 않으므로 몇 번 적용해도 배율이 쌓이지 않는다.
+        public float Size => DungeonDifficultyData.Load() is var rules && rules ? rules.SizeOf(this) : 1;
+        public float VisualScale => baseScale*Size;
+        public float Radius => bodyRadius*VisualScale;
+        // 일반 크기였을 때보다 몸이 더 나온 거리
+        public float Girth => bodyRadius*baseScale*(Size-1);
+        // 기본 근접 사거리는 크기와 같은 비율로 늘어나고, 다른 공격도 같은 거리만큼 더 멀리 닿는다.
+        const float NormalReach=1.2f;
+        public float ReachBonus => NormalReach*(Size-1);
+        public EnemyStrike Fit(EnemyStrike strike) => strike.Grown(ReachBonus,Girth*2);
         public ScriptableObject rewards;
         [Header("미궁 기본 보상")]
         [Min(0)] public int baseExperience=20, baseGold=5;
@@ -53,16 +77,43 @@ namespace DarkFantasy.Data
         [Tooltip("기본 공격과 별도의 재사용 대기시간을 가진 고유 공격")]
         public EnemyStrike[] specials=System.Array.Empty<EnemyStrike>();
 
+        [Header("직업별 전투 방식")]
+        public EnemyTactic tactic;
+        [Tooltip("기본 공격을 고를 비중. 0이면 준비된 고유 공격을 항상 먼저 쓴다."),Min(0)] public float basicWeight;
+        [Tooltip("기본 공격의 이름. 비워 두면 몬스터 이름을 쓴다.")] public string basicTitle;
+        [Tooltip("KeepDistance가 유지하려는 거리"),Min(0)] public float keepRange=5;
+        [Tooltip("방패로 막는 정면 각도. 0이면 막지 않는다."),Range(0,360)] public float guardArc;
+        [Tooltip("다가올 때 정면 피해를 줄이는 비율"),Range(0,1)] public float guardWalk;
+        [Tooltip("방어 자세에서 정면 피해를 줄이는 비율"),Range(0,1)] public float guardStance;
+        [Tooltip("방패를 돌리는 속도 · 초당 각도"),Min(0)] public float guardTurn=150;
+        [Tooltip("체력이 이 비율 이하가 되면 한 번 광폭화한다. 0이면 쓰지 않는다."),Range(0,1)] public float rageBelow;
+        [Tooltip("광폭화 뒤의 공격력, 이동 속도, 공격 속도 배율"),Min(.1f)] public float rageAttack=1, rageMove=1, rageHaste=1;
+        [Header("직업별 외형")]
+        [Tooltip("공격하지 않을 때도 무기를 들고 다닌다.")] public bool armed;
+        [Tooltip("다른 손에 든 무기나 방패. 정면 방어 각도가 있으면 방패로 그린다.")] public Sprite offhand;
+        [Tooltip("평소에 무기를 든 각도"),Range(-90,180)] public float carryAngle=60;
+        [Tooltip("공중에 떠서 오르내리는 높이. 0이면 걷는다."),Min(0)] public float hover;
+        [Tooltip("이동할 때 기본 그림과 준비 그림을 번갈아 보여 날갯짓처럼 만든다.")] public bool flap;
+        [Tooltip("정예의 발밑 문양과 불티 색. 알파가 0이면 그리지 않는다.")] public Color aura=Color.clear;
+
+        // 한 방에 몰리지 않도록 수를 제한하는 원거리 몬스터
+        public bool Ranged => tactic==EnemyTactic.KeepDistance || style==Style.Ranged || Shoots;
+        bool Shoots => motion is AttackMotion.Shoot or AttackMotion.Cast;
+
         // 기존 사거리, 준비, 후딜 값을 그대로 쓰는 기본 공격
         public EnemyStrike BasicStrike() => new()
         {
-            title=displayName, motion=motion,
-            shape=motion==AttackMotion.Shoot?StrikeShape.Line:StrikeShape.Arc,
-            range=attackRange, size=motion==AttackMotion.Shoot?shotWidth:attackAngle,
+            title=string.IsNullOrEmpty(basicTitle)?displayName:basicTitle, motion=motion,
+            shape=Shoots?StrikeShape.Line:StrikeShape.Arc,
+            range=attackRange, size=Shoots?shotWidth:attackAngle,
             windup=windup, strike=strikeSeconds, hitPoint=hitPoint, recovery=recovery, cooldown=attackCooldown
         };
 
         // 장비 시너지 집계와 분리된 공격 판정 정보다.
         public TagSet attackTags = new TagSet();
+        [Tooltip("이 몬스터의 속성 공격이 플레이어에게 거는 상태이상. 비워 두면 속성의 기본 상태이상을 쓴다.")]
+        public StatusEffectData status;
+        // 속성 변이 여부는 공격 속성에서 바로 읽으므로 따로 어긋날 수 없다.
+        public ElementTag Element => attackTags?.elementTags!=null && attackTags.elementTags.Length>0 ? attackTags.elementTags[0] : ElementTag.NonElemental;
     }
 }

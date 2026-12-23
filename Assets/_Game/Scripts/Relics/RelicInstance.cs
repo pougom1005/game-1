@@ -25,6 +25,9 @@ namespace DarkFantasy
         public readonly StatKind Stat;
         public readonly ModifierMode Mode;
         public readonly float Amount;
+        // 최대 체력 유물을 벗은 뒤에도 남아 있는, 장착할 때 받은 체력. 같은 유물을 넣고 빼며 회복하는 것을 막는다.
+        internal float HealthCredit;
+        internal bool RaisesHealth => Source != null && Stat == StatKind.MaxHealth;
         public readonly string ProgressionSource;
         internal StatModifier(StatKind stat,float amount)
         {

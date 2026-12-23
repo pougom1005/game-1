@@ -107,12 +107,12 @@ namespace DarkFantasy
         {
             if (!Bag || e.button!=PointerEventData.InputButton.Left) return;
             e.eligibleForClick=false;
-            if(Time.unscaledTime-pressed>=Bag.holdSeconds) Bag.StartDrag(Index,e);
+            if(Time.unscaledTime-pressed>=Bag.Hold) Bag.StartDrag(Index,e);
         }
 
         public void OnDrag(PointerEventData e)
         {
-            if (!Bag || Time.unscaledTime-pressed<Bag.holdSeconds) return;
+            if (!Bag || Time.unscaledTime-pressed<Bag.Hold) return;
             Bag.StartDrag(Index,e);
             Bag.FollowDrag(Index,e);
         }

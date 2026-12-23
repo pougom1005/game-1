@@ -19,29 +19,66 @@ namespace DarkFantasy
             Room.Cell.x*73856093 ^ Room.Cell.y*19349663);
         public static int Count(RoomType type,System.Random rng) =>
             type is RoomType.Combat or RoomType.Elite ? rng.Next(3,7) : 1;
-        EnemyData Pick(EnemyData fallback,System.Random rng)
+        EnemyData[] Residents
         {
-            var list=Owner.Run.Theme.monsters;
-            if (list==null || list.Length==0) list=Owner.Run.Balance.monsters;
-            if (list==null || list.Length==0) return fallback;
-            var pick=list[rng.Next(list.Length)];
+            get
+            {
+                var list=Owner.Run.Theme.monsters;
+                return list==null || list.Length==0?Owner.Run.Balance.monsters:list;
+            }
+        }
+        // 전투방 전체를 한 종족으로 채울지 정한다. 그 종족의 기본 몬스터가 나오는 곳에서만 무리를 짓는다.
+        EnemyRaceData Squad(System.Random rng)
+        {
+            foreach(var race in Owner.Run.Balance.races)
+                if(race && race.squad>0 && Residents!=null && System.Array.IndexOf(Residents,race.basic.enemy)>=0 && rng.NextDouble()<race.squad) return race;
+            return null;
+        }
+        // 테마의 몬스터 목록에서 종족을 고른 뒤, 그 종족에 허용된 변이 안에서만 모습을 정한다.
+        // 등급은 마지막에 따로 적용하므로 어떤 변이도 정예가 될 수 있다.
+        EnemyData Pick(EnemyData fallback,System.Random rng,EnemyData[] roster,EnemyRaceData squad,bool elite=false)
+        {
+            var rules=Owner.Run.Balance;
+            int ranged=0;
+            foreach(var member in roster) if(member && member.Ranged) ranged++;
+            // 이미 뽑은 몬스터를 보고 원거리가 몰리지 않게 한다.
+            bool full=ranged>=rules.RangedLimit(roster.Length);
+            var race=squad;
+            if(!race)
+            {
+                var list=Residents;
+                var options=list==null?null:System.Array.FindAll(list,x=>x && x.prefab && !(full && x.Ranged));
+                if(options==null || options.Length==0) return fallback;
+                var basic=options[rng.Next(options.Length)];
+                race=rules.RaceOf(basic);
+                if(!race) return basic;
+            }
+            var form=race.Draw(Owner.Run.Theme,rules,rng,x=>
+            {
+                if(full && x.Ranged) return 0;
+                float weight=1;
+                // 같은 직업은 되도록 겹치지 않게 한다. 속성 비율은 테마가 정하므로 건드리지 않는다.
+                if(race.variantType==VariantType.Race)
+                    foreach(var member in roster) if(member && member.id==x.id) weight*=.35f;
+                return weight;
+            });
+            var pick=elite && form.elite?form.elite:form.enemy;
             return pick && pick.prefab?pick:fallback;
         }
-        EnemyData Prepare(EnemyData source,RoomType type,System.Random rng)
+        EnemyData Prepare(EnemyData source,RoomType type)
         {
-            var variants=Owner.Run.Theme.variants;
-            EnemyVariantData mutation=null;
-            if (type==RoomType.Combat && variants!=null && variants.Length>0 && rng.NextDouble()<Owner.Run.Theme.mutationChance)
-            {
-                mutation=variants[rng.Next(variants.Length)];
-                if(mutation!=null && mutation.original && mutation.original.prefab) source=mutation.original;
-                else mutation=null;
-            }
             var scaled=Instantiate(source);
-            mutation?.ApplyToCopy(scaled);
             copies.Add(scaled);
+            if(type==RoomType.Elite) Owner.Run.Balance.PromoteCopy(scaled);
             Owner.Run.Balance.ScaleCopy(scaled,Owner.Run.Floor,Owner.Run.Tier);
             Owner.Run.Balance.ToughenCopy(scaled,type,Owner.Run.Final);
+            // 같은 몬스터라도 배치된 역할에 따라 크기가 정해진다. 일반 자리는 데이터의 등급을 따른다.
+            if(type!=RoomType.Combat)
+                scaled.grade=type switch
+                {
+                    RoomType.Elite=>EnemyGrade.Elite, RoomType.MiniBoss=>EnemyGrade.MiniBoss,
+                    _=>Owner.Run.Final?EnemyGrade.FinalBoss:EnemyGrade.Boss
+                };
             scaled.allowedPhases=EnemyAI.PhaseMask(Owner.Run.Data.kind,type);
             // 넓어진 방의 반대편에서도 추적을 시작하도록 감지 거리만 방 크기에 맞춘다.
             scaled.detectionRange=Mathf.Max(Mathf.Max(18,scaled.detectionRange),((Vector2)Room.Cave.half*2).magnitude);
@@ -78,6 +115,37 @@ namespace DarkFantasy
             }
             return points.ToArray();
         }
+        // 고른 자리가 몸집보다 좁거나 다른 몬스터와 겹치면 가장 가까운 넓은 바닥으로 옮긴다.
+        void MakeRoom(Transform[] points,EnemyData[] roster,Vector3 entry)
+        {
+            for(int i=0;i<points.Length;i++)
+            {
+                float radius=roster[i].Radius;
+                int margin=Mathf.Max(1,CaveLayout.Margin(radius));
+                bool Fits(Vector2 local)
+                {
+                    if(!Room.Cave.Roomy(Room.Cave.Cell(local),margin)) return false;
+                    var p=(Vector2)transform.position+local;
+                    if(((Vector2)entry-p).sqrMagnitude<12) return false;
+                    for(int j=0;j<points.Length;j++)
+                        if(j!=i && Vector2.Distance(points[j].position,p)<radius+roster[j].Radius+.1f) return false;
+                    return true;
+                }
+                var here=(Vector2)(points[i].position-transform.position);
+                if(roster[i].Size<=1 || Fits(here)) continue;
+                float best=float.MaxValue;
+                var spot=here;
+                for(int y=0;y<Room.Cave.H;y++) for(int x=0;x<Room.Cave.W;x++)
+                {
+                    var local=Room.Cave.Center(x,y);
+                    float d=(local-here).sqrMagnitude;
+                    if(d>=best || !Fits(local)) continue;
+                    best=d;
+                    spot=local;
+                }
+                points[i].position=transform.position+(Vector3)spot;
+            }
+        }
         public bool MerchantReady=>Room.SkillMerchant && !Room.MerchantUsed && (!Room.Combat || Room.Cleared);
         public Vector2 MerchantPoint=>(Vector2)transform.position+new Vector2(-1.55f,0);
         public bool NearMerchant=>MerchantReady && (Owner.Body.position-MerchantPoint).sqrMagnitude<=.8f;
@@ -112,7 +180,7 @@ namespace DarkFantasy
                 var p=(Vector2)(door.direction*(across?cave.half.x:cave.half.y));
                 if(cave.width%2!=0) p+=across?Vector2.up*.5f:Vector2.right*.5f;
                 door.transform.localPosition=p;
-                door.barrier.size=door.tile.size=across?new Vector2(1,cave.width):new Vector2(cave.width,1);
+                door.Fit(across?new Vector2(1,cave.width):new Vector2(cave.width,1));
             }
             RefreshDoors();
         }
@@ -139,10 +207,11 @@ namespace DarkFantasy
                     return;
                 }
                 var roster=new EnemyData[count];
+                var squad=Squad(rng);
                 for(int i=0;i<count;i++)
                 {
                     var type=i==0?room.Type:RoomType.Combat;
-                    var source=type==RoomType.Combat?Pick(level.normal,rng):level.Enemy(type);
+                    var source=type is RoomType.Combat or RoomType.Elite?Pick(level.Enemy(type),rng,roster,squad,type==RoomType.Elite):level.Enemy(type);
                     var pool=type==RoomType.Elite?owner.Run.Theme.elites:type==RoomType.Boss?owner.Run.Theme.bosses:null;
                     if (pool!=null && pool.Length>0)
                     {
@@ -151,8 +220,9 @@ namespace DarkFantasy
                     }
                     if (owner.Run.Final && type==RoomType.Boss && owner.Run.Balance.finalBoss && owner.Run.Balance.finalBoss.prefab)
                         source=owner.Run.Balance.finalBoss;
-                    roster[i]=Prepare(source,type,rng);
+                    roster[i]=Prepare(source,type);
                 }
+                MakeRoom(points,roster,owner.Body.position);
                 Spawner = gameObject.AddComponent<EnemySpawner>();
                 Spawner.Cleared += Won;
                 Spawner.Defeated += OnDefeated;

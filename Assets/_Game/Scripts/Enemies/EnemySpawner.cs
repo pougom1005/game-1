@@ -73,8 +73,11 @@ namespace DarkFantasy
             var unit = Instantiate(enemy.prefab, point ? point.position : transform.position, Quaternion.identity, roomRoot);
             if (roomRoot && unit.Data != enemy) unit.ApplyData(enemy);
             unit.GetComponent<EnemyAI>().SetTarget(player);
+            unit.GetComponent<EnemyMovement>().Face(player.transform.position-unit.transform.position);
+            // 소환 중인 몬스터도 바로 생존 목록에 넣어 남은 수에 포함하고 방이 먼저 끝나지 않게 한다.
             alive.Add(unit);
             unit.Killed += OnKilled;
+            SummonPool.Summon(unit,this);
             Spawned++;
             nextSpawn = Time.time + interval;
             if (Spawned >= count) IsSpawning = false;

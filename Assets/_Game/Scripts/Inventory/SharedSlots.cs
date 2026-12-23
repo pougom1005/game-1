@@ -48,6 +48,12 @@ namespace DarkFantasy
         public int FirstEmpty(bool storage) => storage
             ? Array.IndexOf(entries,null,EquippedCapacity,StorageCapacity)
             : Array.IndexOf(entries,null,0,EquippedCapacity);
+        // 자동 획득이 들어갈 칸. 장착 칸을 먼저 쓰고, 없으면 보관 칸, 모두 찼으면 -1이다.
+        public int FirstEmpty()
+        {
+            int slot=FirstEmpty(false);
+            return slot>=0 ? slot : FirstEmpty(true);
+        }
         public IEnumerable<Entry> Equipped(SharedItemType? type=null) => Range(0,EquippedCapacity,type);
         public IEnumerable<Entry> Stored(SharedItemType? type=null) => Range(EquippedCapacity,Capacity,type);
         public int SkillCount(string id, bool equippedOnly=false)

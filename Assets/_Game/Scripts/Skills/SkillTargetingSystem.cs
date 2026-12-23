@@ -91,7 +91,8 @@ namespace DarkFantasy
             {
                 if (!Valid(unit)) continue;
                 Vector2 offset = (Vector2)unit.transform.position - origin;
-                float sq = offset.sqrMagnitude;
+                float sq = unit.DistanceTo(origin);
+                sq *= sq;
                 if (sq > range * range) continue;
                 if ((around || aimed) && !InSector(offset, aim, d.angle)) continue;
                 if (d.execution == SkillExecution.Melee && sq > radius * radius) continue;
@@ -127,7 +128,7 @@ namespace DarkFantasy
             for (int i = result.Count - 1; i >= 0; i--)
             {
                 Vector2 offset = (Vector2)result[i].transform.position - center;
-                if (offset.sqrMagnitude > radius * radius || !InSector(offset, direction, data.angle))
+                if (result[i].DistanceTo(center) > radius || !InSector(offset, direction, data.angle))
                     result.RemoveAt(i);
             }
         }

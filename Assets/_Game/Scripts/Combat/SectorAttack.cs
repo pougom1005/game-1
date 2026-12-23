@@ -24,7 +24,9 @@ namespace DarkFantasy
             {
                 // 범위와 각도의 기준점은 각 피격 콜라이더의 중심이다.
                 Vector2 delta = (Vector2)collider.bounds.center - origin;
-                if (delta.sqrMagnitude > weapon.range * weapon.range ||
+                var unit = collider.GetComponentInParent<Health>();
+                float reach = weapon.range + (unit ? unit.Girth : 0);
+                if (delta.sqrMagnitude > reach * reach ||
                     (delta.sqrMagnitude > 0 && Vector2.Dot(direction, delta.normalized) < threshold - 0.00001f)) continue;
                 var target = collider.GetComponentInParent<IDamageable>();
                 if (target == null || target.IsDead || collider.transform.IsChildOf(transform) || !hit.Add(target)) continue;

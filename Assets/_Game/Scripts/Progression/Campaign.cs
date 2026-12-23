@@ -116,7 +116,11 @@ namespace DarkFantasy
             Weapon = Array.Find(Job.exclusiveWeapons,x=>x && x.id==Record.weaponId && Valid(Job,x));
             if (!Weapon) Weapon = Array.Find(Job.exclusiveWeapons,x=>Valid(Job,x));
             Record.jobId = Job.id;
-            Record.weaponId = Weapon ? Weapon.id : "";
+            // 없어진 무기를 저장한 기록은 첫 번째 무기(철검)로 바꾸고 바로 저장한다.
+            string gear = Weapon ? Weapon.id : "";
+            bool replaced = !string.IsNullOrEmpty(Record.weaponId) && Record.weaponId != gear;
+            Record.weaponId = gear;
+            if (replaced) Flush();
             RefreshGuild();
             Time.timeScale = 1;
         }

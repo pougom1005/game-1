@@ -13,12 +13,14 @@ namespace DarkFantasy
         [SerializeField] Transform weaponHolder;
         [SerializeField] InputActionReference attack;
         [SerializeField] AttackShape attackShape;
-        [Header("대검 동작")]
+        [Header("기본 무기 동작")]
         [Min(0)] public float windup = .12f, swing = .10f, recovery = .18f;
         [Range(0,1)] public float contact = .5f;
         [Range(0,120)] public float halfArc = 90;
         public AnimationCurve rotation = AnimationCurve.EaseInOut(0,0,1,1);
         [Min(0)] public float reach = .28f;
+        [Tooltip("회전 스킬 중 초당 회전 각도")]
+        [Min(0)] public float spinSpeed = 1080;
         [Header("기본 공격 적중")]
         public HitStopController hitStop = new();
         [Min(0)] public float knockbackDistance = .25f, knockbackSeconds = .08f;
@@ -29,6 +31,9 @@ namespace DarkFantasy
         public bool Striking => striking;
         // 고유 스킬 동작 중인지 여부. 같은 휘두르기를 쓰되 기본 공격 판정 대신 스킬을 발동한다.
         public bool Casting => striking && casting;
+        // 회전 스킬이 이어지는 동안에는 기본 공격 대신 무기를 계속 돌린다.
+        public bool Spinning => skills && skills.WeaponSkill!=null && skills.WeaponSkill.Data.Spins && skills.WeaponSkill.EffectRemaining>0;
+        public float SpinAngle { get; private set; }
         SkillController skills;
         public float Arc => Equipped.customMotion ? Equipped.halfArc : halfArc;
         public AnimationCurve Curve => Equipped.customMotion ? Equipped.rotation : rotation;
@@ -36,12 +41,13 @@ namespace DarkFantasy
         float Swing => Equipped.customMotion ? Equipped.swing : swing;
         float Recovery => Equipped.customMotion ? Equipped.recovery : recovery;
         Vector2 heading;
-        float began, speed, facing;
+        float began, speed, facing, pace;
         bool striking, resolved, casting;
         public float Sweep { get; private set; } = -1;
         public Vector2 Heading => heading;
         public float Facing => facing;
         public SpriteRenderer Blade { get; private set; }
+        public SpriteRenderer Offhand { get; private set; }
         CharacterStats stats;
         PlayerAim aim;
         PlayerDodge dodge;
@@ -76,13 +82,30 @@ namespace DarkFantasy
         {
             if (Equipped && !InTown) return;
             if (model) { model.SetActive(false); Destroy(model); }
+            if (Offhand) { Offhand.enabled = false; Destroy(Offhand.gameObject); }
+            hitStop.Stop();
             Equipped = data;
-            Blade = null;
+            Blade = Offhand = null;
+            readyAt = 0;
+            stats.SetWeapon(data);
             if (data && data.weaponPrefab)
             {
                 model = Instantiate(data.weaponPrefab, weaponHolder);
                 Blade = model.GetComponent<SpriteRenderer>();
                 if (Blade) Blade.sprite = data.weaponSprite;
+            }
+            if (data && data.offhandSprite)
+            {
+                Offhand = new GameObject("Offhand").AddComponent<SpriteRenderer>();
+                Offhand.transform.SetParent(transform,false);
+                Offhand.gameObject.layer = weaponHolder.gameObject.layer;
+                Offhand.sprite = data.offhandSprite;
+                if (Blade)
+                {
+                    Offhand.sharedMaterial = Blade.sharedMaterial;
+                    Offhand.sortingLayerID = Blade.sortingLayerID;
+                    Offhand.sortingOrder = Blade.sortingOrder+1;
+                }
             }
             ResetPose();
             EquipmentChanged?.Invoke();
@@ -130,6 +153,7 @@ namespace DarkFantasy
         {
             hitStop.Tick();
             if (Campaign.Loading || Time.timeScale <= 0 || hitStop.Active) return;
+            KeepPace();
             if (striking) Advance();
             var mouse=Mouse.current;
             bool special=mouse?.rightButton.wasPressedThisFrame==true;
@@ -140,20 +164,51 @@ namespace DarkFantasy
             if (normal) TryAttack(aim.Direction, Time.time);
         }
 
+        // 공격 속도가 도중에 바뀌면 진행 중인 동작과 남은 공격 간격에도 바로 반영한다.
+        void KeepPace()
+        {
+            float rate = stats.Final.attackSpeed, now = Time.time;
+            if (rate <= 0) return;
+            if (pace > 0 && !Mathf.Approximately(rate,pace))
+            {
+                float ratio = pace/rate;
+                if (readyAt > now) readyAt = now+(readyAt-now)*ratio;
+                if (striking)
+                {
+                    began = now-(now-began)*ratio;
+                    speed /= ratio;
+                }
+            }
+            pace = rate;
+        }
+
         bool CanAct(Vector2 direction) => !Campaign.Loading && isActiveAndEnabled && Equipped && Time.timeScale>0 && !hitStop.Active &&
             !dodge.IsDodging && !stats.Health.IsDead && !stats.Health.Effects.Frozen &&
             stats.Final.attackSpeed > 0 && direction.sqrMagnitude >= 0.000001f;
 
         public bool TryAttack(Vector2 direction, float now)
         {
-            if (!CanAct(direction) || now < readyAt) return false;
+            if (!CanAct(direction) || Spinning || now < readyAt) return false;
             Begin(direction,now);
             return true;
         }
 
-        // 기본 공격의 타격이 끝난 뒤라면 후딜레이를 끊고 바로 쓸 수 있다.
+        // 시전자 지속 효과는 휘두르기 없이 즉시 시작한다. 그 밖의 스킬은 기본 공격의 타격이 끝난 뒤
+        // 후딜레이를 끊고 휘두르며 쓴다.
         public bool TrySkill(Vector2 direction, float now)
         {
+            if (skills && skills.WeaponSkill!=null && skills.WeaponSkill.Data.execution==SkillExecution.OwnerState)
+            {
+                if (!CanAct(direction) || !skills.UseWeaponSkill(direction.normalized)) return false;
+                if (Spinning)
+                {
+                    // 휘두르던 동작은 회전으로 이어지고 남은 판정은 만들지 않는다.
+                    ResetPose();
+                    facing = direction.x < 0 ? -1 : 1;
+                    SpinAngle = Mathf.Atan2(direction.y,direction.x)*Mathf.Rad2Deg;
+                }
+                return true;
+            }
             if (!CanAct(direction) || (striking && (casting || !resolved)) || !skills || !skills.WeaponSkillReady) return false;
             Begin(direction,now);
             casting = true;
@@ -162,7 +217,8 @@ namespace DarkFantasy
 
         void Begin(Vector2 direction, float now)
         {
-            readyAt = now + Equipped.attackInterval / stats.Final.attackSpeed;
+            pace = stats.Final.attackSpeed;
+            readyAt = now + Equipped.attackInterval / pace;
             // 공격 간격은 기존 공식을 유지하고, 긴 모션만 다음 공격 가능 시점 안으로 압축한다.
             speed = Mathf.Max(1,(Windup+Swing+Recovery)/Mathf.Max(.001f,Equipped.attackInterval)) * stats.Final.attackSpeed;
             heading = direction.normalized;
@@ -199,10 +255,19 @@ namespace DarkFantasy
             if (elapsed >= Windup+Swing+Recovery && !hitStop.Active) ResetPose();
         }
 
-        // AimPivot은 계속 마우스를 따라가지만 대검은 클릭 시점 방향으로 회전한다.
+        // AimPivot은 계속 마우스를 따라가지만 무기는 클릭 시점 방향으로 회전한다.
         void LateUpdate()
         {
             if (!Equipped) return;
+            PoseShield();
+            if (Spinning)
+            {
+                if (!stats.Health.Effects.Frozen) SpinAngle = Mathf.Repeat(SpinAngle-facing*spinSpeed*Time.deltaTime,360);
+                Place(SpinAngle,Vector3.zero,rest.magnitude+Equipped.extraReach);
+                aim.Face(Mathf.Cos(SpinAngle*Mathf.Deg2Rad)<0);
+                return;
+            }
+            float reach = this.reach+Equipped.extraReach;
             if (!striking) { IdlePose(); return; }
             float elapsed = (Time.time-began)*speed;
             float center = Mathf.Atan2(heading.y,heading.x)*Mathf.Rad2Deg;
@@ -224,6 +289,19 @@ namespace DarkFantasy
                 float t = Mathf.Clamp01((elapsed-Windup-Swing)/Mathf.Max(.0001f,Recovery));
                 Blend(aim.Left ? -1 : 1,end,rest.magnitude,1-Curve.Evaluate(t));
             }
+        }
+
+        // 방패는 반대 손에 들고, 보호막을 쓰는 동안에는 조준 방향으로 내민다.
+        void PoseShield()
+        {
+            if (!Offhand) return;
+            bool left = striking ? facing<0 : aim.Left;
+            Vector3 hand = Equipped.offhandOffset;
+            if (left) hand.x = -hand.x;
+            if (stats.Health.FinalDamageScale < 1) hand = (Vector3)aim.Direction*.42f+Vector3.down*.08f;
+            Offhand.transform.position = transform.position+hand;
+            Offhand.transform.rotation = Quaternion.identity;
+            Offhand.flipX = left;
         }
 
         // 손잡이에서 칼 중심까지의 길이를 유지하며 손의 위치와 각도를 함께 보간한다.

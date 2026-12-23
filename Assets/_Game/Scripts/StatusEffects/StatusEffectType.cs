@@ -11,6 +11,7 @@ namespace DarkFantasy.Data
         Collapse = 5,
         Poison = 6,
         Blessing = 7,
-        Curse = 8
+        Curse = 8,
+        Slow = 9
     }
 }

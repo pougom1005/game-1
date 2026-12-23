@@ -30,6 +30,8 @@ MonoBehaviour:
     radius: 0.65
     status: 2
   bossHazards: 0
+  kind: 1
+  favored: 2
   variants:
   - original: {fileID: 11400000, guid: c39203c1300bf9d48ab13125729cde5e, type: 2}
     title: "\uBB3C\uACB0 \uC2AC\uB77C\uC784"
@@ -64,6 +66,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d508061cfea77fb438d7d6731fa23bb4, type: 2}
   - {fileID: 11400000, guid: ce25d5d045af0dc43aaae9cffdcdce49, type: 2}
   - {fileID: 11400000, guid: 6885916cc64134c449f0070db7c30d43, type: 2}
+  - {fileID: 11400000, guid: 4a053b3aeccee74a1cb40c0b73d5b78c, type: 2}
+  - {fileID: 11400000, guid: 6f9ea1a59d44f1770adaea6ba87b41a2, type: 2}
+  - {fileID: 11400000, guid: 106efbf30509dc82283b37e508d23877, type: 2}
   elites: []
   bosses: []
   mutationChance: 0.7

@@ -23,11 +23,15 @@ namespace DarkFantasy
         ItemSource source;
         bool placing;
         internal bool RewardOpen { get; set; }
+        // 획득 대기 중인 레벨업이나 상자 보상의 주인. 받거나 버리거나 돌아갈 때까지 가방을 닫지 않는다.
+        internal RewardController Rewards { get; private set; }
         internal System.Func<int,bool> ConfirmTrade;
+        // 획득 때문에 가방이 자동으로 열렸는지와, 결과(획득 여부)를 돌려받을 쪽
+        bool autoOpened;
+        System.Action<bool> finished;
         SharedSlots.Entry moveOrigin;
         public bool Placing => placing && Comparing;
-        // 레벨업에서 고른 아이템을 버린 뒤 획득하는 모드. 확정 전에 확인 창을 거친다.
-        internal bool Discarding { get; private set; }
+
         public event System.Action<SharedItemData,int> Acquired;
         public bool Comparing => candidate != null;
         public bool DebugControls { get; set; }
@@ -37,7 +41,7 @@ namespace DarkFantasy
             get => hidden;
             set
             {
-                if (hidden == value || !bag) return;
+                if (hidden == value || !bag || (value && Rewards!=null)) return;
                 if (!value)
                 {
                     if (inventory.Stats.Health.IsDead || !weapon.isActiveAndEnabled) return;
@@ -53,7 +57,6 @@ namespace DarkFantasy
                     selected=-1;
                     showWeapon=false;
                     candidate = null;
-                    Discarding = false;
                     moveOrigin = null;
                     moving = -1;
                     if (Time.timeScale == 0) Time.timeScale = previousScale;
@@ -62,8 +65,44 @@ namespace DarkFantasy
                 notice = "";
                 bag.SetOpen(!hidden);
                 Refresh();
+                if (hidden) Finish(false);
             }
         }
+
+        // 상자, 상점, 레벨업 밖의 획득이 함께 쓰는 진입점(이벤트 보상 등).
+        // 빈 장착 칸이 있으면 장착하고, 없으면 빈 보관 칸에 넣는다. 모두 찼으면 가방을 열어 교체할 아이템을 고르게 한다.
+        // done에는 실제로 획득했는지를 넘긴다. 취소하면 가방은 그대로 남는다.
+        public bool Acquire(SharedItemData item,ItemSource origin,System.Action<bool> done=null)
+        {
+            if (Comparing || RewardOpen || !inventory.CanAcquire(item,origin)) return false;
+            if (inventory.Slots.FirstEmpty()>=0)
+            {
+                if (inventory.Equip(item,origin)<0) return false;
+                done?.Invoke(true);
+                return true;
+            }
+            bool opened=Hidden;
+            if (!BeginReplacement(item,origin)) return false;
+            autoOpened=opened;
+            finished=done;
+            return true;
+        }
+
+        // 자동으로 연 가방은 교체를 확정하거나 취소하면 닫고 게임을 재개한다.
+        void Finish(bool acquired)
+        {
+            var report=finished;
+            finished=null;
+            if (autoOpened)
+            {
+                autoOpened=false;
+                Hidden=true;
+            }
+            report?.Invoke(acquired);
+        }
+
+        // 배치할 때는 빈 칸이 필요하다. 교체 중에는 빈 칸에 넣을 수도 있다.
+        internal bool CanConfirm => Comparing && selected>=0 && (!Placing || inventory.Slots[selected]==null);
 
         void Start()
         {
@@ -75,18 +114,34 @@ namespace DarkFantasy
             bag.Bind(this,inventory,weapon);
             inventory.SlotsChanged += Refresh;
             if (inventory.Synergies) inventory.Synergies.Changed += Refresh;
-            inventory.Stats.Health.Died += Close;
+            inventory.Stats.Health.Died += Abort;
+        }
+
+        internal void BeginRewards(RewardController desk)
+        {
+            Hidden = false;
+            if (Hidden) return;
+            Rewards = desk;
+            Refresh();
+        }
+        internal void EndRewards()
+        {
+            if (Rewards==null) return;
+            Rewards = null;
+            Hidden = true;
         }
 
         public void Close() => Hidden = true;
-        void OnDisable() => Close();
+        // 사망이나 장면 종료처럼 더 진행할 수 없을 때는 보상 처리 중이어도 닫는다.
+        void Abort() { Rewards = null; Close(); }
+        void OnDisable() => Abort();
         void OnDestroy()
         {
             if (inventory)
             {
                 inventory.SlotsChanged -= Refresh;
                 if (inventory.Synergies) inventory.Synergies.Changed -= Refresh;
-                if (inventory.Stats && inventory.Stats.Health) inventory.Stats.Health.Died -= Close;
+                if (inventory.Stats && inventory.Stats.Health) inventory.Stats.Health.Died -= Abort;
             }
             if (bag) Destroy(bag.gameObject);
         }
@@ -162,18 +217,12 @@ namespace DarkFantasy
         public bool BeginAcquisition(SharedItemData item,ItemSource origin) =>
             BeginOffer(item,origin,inventory.Slots.Free>0);
 
-        public bool BeginReplacement(SharedItemData item,ItemSource origin=ItemSource.General,bool discard=false)
-        {
-            if (!BeginOffer(item,origin,false)) return false;
-            Discarding = discard;
-            Refresh();
-            return true;
-        }
+        public bool BeginReplacement(SharedItemData item,ItemSource origin=ItemSource.General) => BeginOffer(item,origin,false);
 
         bool BeginOffer(SharedItemData item,ItemSource origin,bool place)
         {
             var slots = inventory.Slots;
-            if (!inventory.CanAcquire(item,origin) || Comparing || (!place && slots.Used==0)) return false;
+            if (!inventory.CanAcquire(item,origin) || Comparing || Rewards!=null || (!place && slots.Used==0)) return false;
             Hidden = false;
             if (Hidden) return false;
             moving = -1;
@@ -183,8 +232,7 @@ namespace DarkFantasy
             placing = place;
             if (place)
             {
-                selected = slots.FirstEmpty(false);
-                if (selected<0) selected = slots.FirstEmpty(true);
+                selected = slots.FirstEmpty();
             }
             else if (slots[selected] == null)
                 foreach (var entry in slots.Items()) { selected = entry.Slot; break; }
@@ -198,19 +246,19 @@ namespace DarkFantasy
             moving = -1;
             moveOrigin = null;
             candidate = null;
-            Discarding = false;
             notice = "";
             Refresh();
+            Finish(false);
         }
 
         public bool ConfirmReplacement()
         {
-            if (!Comparing) return false;
+            if (!CanConfirm) return false;
             var next = candidate;
             SharedItemData previous = null;
             var trade=ConfirmTrade;
             if (trade!=null) previous=inventory.Slots[selected]?.Item;
-            bool success = trade!=null ? trade(selected) : Placing ? inventory.AcquireAt(selected,next,source)>=0 :
+            bool success = trade!=null ? trade(selected) : inventory.Slots[selected]==null ? inventory.AcquireAt(selected,next,source)>=0 :
                 inventory.TryReplace(selected,next,out previous,source);
             if (!success)
             {
@@ -220,10 +268,18 @@ namespace DarkFantasy
             }
             ConfirmTrade=null;
             candidate = null;
-            Discarding = false;
-            Select(selected);
+            // 선택을 정리하는 과정에서 취소로 보고되지 않도록 결과 통지를 잠시 떼어 둔다.
+            int slot=selected;
+            var report=finished;
+            bool close=autoOpened;
+            finished=null;
+            autoOpened=false;
+            Select(slot);
             if (previous) Replaced?.Invoke(previous,next);
-            Acquired?.Invoke(next,selected);
+            Acquired?.Invoke(next,slot);
+            finished=report;
+            autoOpened=close;
+            Finish(true);
             return true;
         }
 

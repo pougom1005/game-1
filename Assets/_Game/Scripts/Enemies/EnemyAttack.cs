@@ -6,6 +6,7 @@ namespace DarkFantasy
     public class EnemyAttack : MonoBehaviour
     {
         [SerializeField] Transform attackPivot;
+        const float FreezeRest=3;
         public void Aim(Vector2 offset)
         {
             if (offset.sqrMagnitude > .00001f) attackPivot.right = offset;
@@ -37,10 +38,18 @@ namespace DarkFantasy
             if (!target || !target.isActiveAndEnabled || target.IsDead || target.Team != Faction.Player) return false;
             if (!strike.Hits(origin,aim,target.transform.position)) return false;
             bool ground=strike.shape==StrikeShape.Ground;
-            if (!ground && !Sees(target)) return false;
+            if (!strike.Placed && !Sees(target)) return false;
             // 각성 패턴은 기존과 같이 치명타가 발생하지 않는다.
-            target.TakeDamage(new DamageInfo(gameObject, target, Faction.Enemy, data.attackTags,
+            var result=target.TakeDamage(new DamageInfo(gameObject, target, Faction.Enemy, data.attackTags,
                 data.attackPower, strike.damage, ground?0:data.criticalChance, ground?1:data.criticalMultiplier));
+            // 회피 무적으로 피해를 받지 않았다면 밀려나지도 않는다.
+            if (result.FinalDamage<=0) return true;
+            if (strike.knock!=0 && target.TryGetComponent<PlayerMovement>(out var hit))
+                hit.Push(((Vector2)target.transform.position-(Vector2)transform.position)*Mathf.Sign(strike.knock),Mathf.Abs(strike.knock));
+            // 막 풀려난 플레이어를 곧바로 다시 얼리지 않는다.
+            if (strike.inflict && !target.IsDead &&
+                (strike.inflict.effectType!=StatusEffectType.Freeze || !target.Effects.Frozen && Time.time-target.Effects.ThawedAt>FreezeRest))
+                target.Effects.Apply(strike.inflict,new StatusEffectContext(result.Info));
             return true;
         }
     }

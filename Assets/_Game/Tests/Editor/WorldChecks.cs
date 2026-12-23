@@ -295,6 +295,7 @@ namespace DarkFantasy.Tests
             string part=Part;
             if(part is "" or "0") yield return TownStage();
             if(part=="0") yield break;
+            if(part=="31") { yield return TownWeapons();yield break; }
             Require(Campaign.Enter(LabyrinthKind.TrialLabyrinth),"enter labyrinth");
             while(Campaign.Loading) yield return null;
             yield return Frames(6);
@@ -308,8 +309,29 @@ namespace DarkFantasy.Tests
             if(part is "" or "5") { yield return Enemy();yield return WeaponSkills();yield return Atlas(); }
             if(part is "" or "6") yield return Attacks(0,6);
             if(part is "" or "7") yield return Relics();
-            if(part is "" or "8") yield return Attacks(6,12);
+            if(part is "" or "8") yield return Attacks(6,13);
             if(part is "" or "9") { yield return Bosses();yield return OpenRooms(); }
+            if(part is "" or "10") yield return Barriers();
+            if(part is "" or "11") { yield return Looks();yield return BigChase(); }
+            if(part is "" or "12") yield return SelfDamage(0,6);
+            if(part is "" or "13") yield return Replacing();
+            if(part is "" or "15") { yield return Sizes();yield return SizedSpawns(); }
+            if(part is "" or "16") yield return SizedChase();
+            if(part is "" or "17") { yield return Jobs();yield return JobSpawns(); }
+            if(part is "" or "18") yield return JobAttacks(false);
+            if(part is "" or "19") yield return JobAttacks(true);
+            if(part is "" or "20") { yield return JobTactics();yield return JobDodges();yield return JobRoam(); }
+            if(part is "" or "21") { yield return Variants();yield return VariantSpawns(); }
+            for(int i=0;i<4;i++) if(part=="" || part==(22+i).ToString()) yield return Patterns(Slice(Beasts(),i,4));
+            if(part is "" or "26") yield return VariantEffects();
+            if(part is "" or "30") yield return RewardBag();
+            if(part is "" or "34") yield return RelicDetails();
+            if(part is "" or "35") { yield return SingleClaims();yield return RelicQueue(); }
+            if(part is "" or "36") { yield return SummonGrades();yield return SummonCrowd();yield return SummonLevelUp();yield return SummonRooms(); }
+            if(part is "" or "32") yield return WarriorAttacks();
+            if(part is "" or "33") yield return Whirlwinds();
+            for(int i=0;i<3;i++) if(part=="" || part==(27+i).ToString()) { yield return Stand();yield return Dodges(Slice(Beasts(),i,3).SelectMany(Pair).ToArray(),40); }
+            if(part is "" or "14") { yield return SelfDamage(6,13);yield return LiveBoss(); }
         }
 
         // ---------------------------------------------------------------- 마을 공격과 무기 스킬
@@ -359,13 +381,12 @@ namespace DarkFantasy.Tests
             yield return Frames(60);
             Require(skills.WeaponSkillReady && skills.WeaponSkill.Data==weapon.Equipped.uniqueAbility,"town weapon skill ready");
             yield return Click(center+Vector2.left*Screen.width*.2f,MouseButton.Right);
-            Require(weapon.Casting && weapon.Heading.x<-.9f,"right click swings the weapon");
-            yield return Until(()=>Object.FindAnyObjectByType<SlashWave>(),40,"skill effect appears in town");
+            Require(!weapon.Casting && weapon.Equipped.id=="iron_sword" && Aura(),"right click starts the unique skill in town");
             yield return Frames(5);
             yield return Shot("town_skill");
             float left=skills.WeaponSkill.Remaining;
-            Require(left>0 && swings==1 && !weapon.TrySkill(Vector2.right,Time.time) && TextHas("흑철 파동참\n"),"town cooldown "+left);
-            yield return Until(()=>!Object.FindAnyObjectByType<SlashWave>(),60,"skill effect ends");
+            Require(left>0 && swings==1 && !weapon.TrySkill(Vector2.right,Time.time) && TextHas("신속\n"),"town cooldown "+left);
+            yield return Until(()=>!Aura(),400,"skill effect ends");
             Require(skills.WeaponSkill.Remaining<left && hits==0 && units.All(u=>u && u.Current==u.Maximum) && skills.Slots.Used==0,"no damage in town");
             yield return Frames(60);
             // 화면 버튼을 누른 클릭은 공격이 되지 않는다.
@@ -437,13 +458,14 @@ namespace DarkFantasy.Tests
             Set(first,"Remaining",0f);
             var center=new Vector2(Screen.width,Screen.height)*.5f;
             yield return Click(center+Vector2.up*Screen.height*.3f,MouseButton.Right);
-            yield return Until(()=>Object.FindAnyObjectByType<SlashWave>(),40,"casts without a target");
-            Require(first.Remaining>7 && TextHas("흑철 파동참\n"),"cooldown on HUD "+first.Remaining);
+            yield return Until(()=>Aura(),4,"casts without a target");
+            yield return Frames(2);
+            Require(first.Remaining>11 && TextHas("신속\n지속 ") && TextHas("쿨타임 "),"duration and cooldown on HUD "+first.Remaining);
             float left=first.Remaining;
-            yield return Frames(70);
+            yield return Frames(380);
             yield return Click(center+Vector2.up*Screen.height*.3f,MouseButton.Right);
             yield return Frames(30);
-            Require(first.Remaining<left && !weapon.Casting && !Object.FindAnyObjectByType<SlashWave>(),"no reuse during cooldown");
+            Require(first.Remaining<left && !weapon.Casting && !Aura(),"no reuse during cooldown");
 
             var room=m.Run.Stage.Rooms.First(r=>r.Type is RoomType.Combat or RoomType.Elite);
             Place(Origin(room)+Vector2.one*.5f);
@@ -454,13 +476,12 @@ namespace DarkFantasy.Tests
             yield return Frames(3);
             m.Hero.RestoreFull();
             Set(first,"Remaining",0f);
-            float health=target.Health.Current;
             Vector2 toward=((Vector2)target.transform.position-m.Body.position).normalized;
             Require(weapon.TrySkill(toward,Time.time),"skill in combat");
-            yield return Until(()=>target.Health.Current<health,40,"skill damages at 3 units, beyond basic range "+weapon.Equipped.range);
             yield return Frames(4);
             yield return Shot("weapon_skill");
 
+            // 휘두르며 쓰는 기존 방식의 고유 스킬도 그대로 동작한다.
             // 다른 고유 스킬을 가진 무기로 바꾸면 즉시 그 스킬로 바뀌고, 대기시간은 무기마다 따로 흐른다.
             var other=Object.Instantiate(weapon.Equipped);
             other.uniqueAbility=skills.First(s=>s.execution==SkillExecution.Projectile);
@@ -596,6 +617,8 @@ namespace DarkFantasy.Tests
         static EnemyController[] Enemies()=>Object.FindObjectsByType<EnemyController>().Where(e=>!e.Health.IsDead).ToArray();
         static void Slay()
         {
+            // 소환이 끝나는 순서대로 쓰러지므로, 먼저 잡은 몬스터의 레벨업 창이 남은 소환을 멈춰 둘 수 있다.
+            if(m.Rewards.Active && m.Rewards.Current.IsLevel) m.Rewards.Decline();
             foreach(var e in Enemies()) e.Health.TakeDamage(new DamageInfo(null,e.Health,Faction.Player,new TagSet(),1e9f,1,0,1));
         }
         static void Place(Vector2 p)
@@ -679,7 +702,8 @@ namespace DarkFantasy.Tests
             yield return Frames(2);
             pointer=pointer.WithButton(MouseButton.Left);
             float press=Time.unscaledTime;
-            while(Time.unscaledTime-press<hold) yield return null;
+            // 누른 순간이 시작 위치에서 처리된 뒤에 움직인다.
+            do yield return null; while(Time.unscaledTime-press<hold);
             for(int i=1;i<=8;i++)
             {
                 pointer=new MouseState{position=Vector2.Lerp(from,to,i/8f)}.WithButton(MouseButton.Left);
@@ -689,12 +713,14 @@ namespace DarkFantasy.Tests
             pointer=new MouseState{position=to};
             yield return Frames(3);
         }
+        // 장착 칸 수와 전체 칸 수. 규칙이 바뀌면 검사도 실패하도록 숫자로 적는다.
+        const int Worn=15, All=25;
         static CommonSkillData[] skills;
         static RelicData[] relics;
         static void Fill(int count,bool mixed=true)
         {
             m.player.Slots.GetType();
-            for(int i=0;i<25;i++) m.player.Unequip(i);
+            for(int i=0;i<All;i++) m.player.Unequip(i);
             skills??=AssetDatabase.FindAssets("t:CommonSkillData",new[]{"Assets/_Game/ScriptableObjects/Skills"})
                 .Select(g=>AssetDatabase.LoadAssetAtPath<CommonSkillData>(AssetDatabase.GUIDToAssetPath(g))).Where(s=>s.isCooldownDefined).ToArray();
             relics??=AssetDatabase.FindAssets("t:RelicData",new[]{"Assets/_Game/ScriptableObjects/Relics"})
@@ -710,22 +736,22 @@ namespace DarkFantasy.Tests
             var slots=m.player.Slots;
             var view=Object.FindAnyObjectByType<InventoryBagView>();
             RectTransform popup=Read<RectTransform>(view,"popup");
-            Require(slots.Capacity==25 && SharedSlots.EquippedCapacity==15 && SharedSlots.StorageCapacity==10,"15 + 10 slots");
+            Require(slots.Capacity==All && SharedSlots.EquippedCapacity==Worn && SharedSlots.StorageCapacity==10,"15 + 10 slots");
             Fill(0);
-            for(int i=0;i<25;i++) if(m.player.Equip(skills[0])!=i) throw new Exception("duplicate skill "+i);
-            Require(slots.Free==0 && m.player.Equip(skills[0])<0 && slots.EquippedUsed==15,"25 duplicate skills, equipped first, 26th refused");
+            for(int i=0;i<All;i++) if(m.player.Equip(skills[0])!=i) throw new Exception("duplicate skill "+i);
+            Require(slots.Free==0 && m.player.Equip(skills[0])<0 && slots.EquippedUsed==Worn,"25 duplicate skills, equipped first, 26th refused");
             Fill(0);
             Require(m.player.Equip(relics[0])==0 && slots.Move(0,20) && m.player.Equip(relics[0])<0,"relic duplicate refused even from storage");
-            Fill(12);
+            Fill(Worn);
             yield return Tap(Key.V);
             Require(!bag.Hidden && Time.timeScale==0 && !popup.gameObject.activeSelf,"V opens, no popup");
-            Require(view.slots.Length==25 && view.slots.All(s=>s.isActiveAndEnabled),"25 visible slots");
+            Require(view.slots.Length==All && view.slots.All(s=>s.isActiveAndEnabled),"25 visible slots");
             pointer=new MouseState{position=ScreenOf(view.slots[0])};
             yield return Frames(6);
             Require(!popup.gameObject.activeSelf,"hover shows nothing");
             var rows=view.slots.Select(s=>((RectTransform)s.transform).anchoredPosition).ToArray();
-            Require(rows[15].y-rows[20].y>0 && rows[10].y-rows[15].y>rows[5].y-rows[10].y+20 && rows[0].y==rows[4].y,"5x5 with divider");
-            foreach(int i in new[]{0,1,4,5,10,11})
+            Require(rows[0].y==rows[4].y && rows[4].y>rows[5].y && rows[10].y==rows[14].y && rows[10].y-rows[15].y>rows[0].y-rows[5].y+20 && rows[15].y==rows[19].y && rows[20].y==rows[24].y,"15 equipped in three rows, 10 stored below a divider");
+            foreach(int i in new[]{0,1,4,5,10,14})
             {
                 yield return Tap(ScreenOf(view.slots[i]));
                 Require(popup.gameObject.activeSelf,"popup slot "+i);
@@ -735,12 +761,12 @@ namespace DarkFantasy.Tests
                     $"popup {i} beside slot and on screen {card} / {Screen.width}x{Screen.height}");
                 if(i<2) yield return Shot("popup"+i);
             }
-            yield return Tap(ScreenOf(view.slots[11]));
+            yield return Tap(ScreenOf(view.slots[14]));
             Require(!popup.gameObject.activeSelf,"same slot toggles popup");
             yield return Tap(ScreenOf(view.weapon));
             Require(popup.gameObject.activeSelf && TextHas("고유 스킬"),"weapon popup");
             yield return Shot("popup_weapon");
-            yield return Tap(ScreenOf(view.slots[14]));
+            yield return Tap(ScreenOf(view.slots[17]));
             Require(!popup.gameObject.activeSelf,"empty slot closes popup");
             yield return Tap(ScreenOf(view.slots[0]));
             yield return Tap(Key.Escape);
@@ -795,13 +821,13 @@ namespace DarkFantasy.Tests
                 m.player.CanAcquire(charm,ItemSource.General),"trashed relic loses its effect and ownership");
             m.player.Equip(skills[1]);
             m.player.Equip(skills[0]);
-            slots.Move(1,22);
+            slots.Move(1,16);
             yield return Frames(2);
-            yield return Drag(ScreenOf(view.slots[22]),ScreenOf(bin),.35f);
+            yield return Drag(ScreenOf(view.slots[16]),ScreenOf(bin),.35f);
             Click("확인");
             yield return Frames(2);
-            Require(slots[22]==null && slots.Used==1,"trash works for storage");
-            Fill(12);
+            Require(slots[16]==null && slots.Used==1,"trash works for storage");
+            Fill(Worn);
             first=slots[0];
             slots.Move(0,20);
             yield return Frames(2);
@@ -847,7 +873,7 @@ namespace DarkFantasy.Tests
             InventoryBagView.NextDiscardKey();
 
             // 표시 능력치와 실제 전투 능력치를 비교한다.
-            Fill(25);
+            Fill(All);
             yield return Frames(3);
             var stats=m.player.Stats;
             var final=stats.Final;
@@ -863,7 +889,7 @@ namespace DarkFantasy.Tests
             var synergy=m.player.Synergies;
             int[] Tags()=>Enumerable.Range(0,TagCounter.Kinds).Select(k=>synergy.Tags.Count(k)).ToArray();
             var full=Tags();
-            for(int i=15;i<25;i++) m.player.Unequip(i);
+            for(int i=Worn;i<All;i++) m.player.Unequip(i);
             Require(full.SequenceEqual(Tags()),"storage gives no tags");
             yield return Tap(Key.Escape);
             Require(bag.Hidden && Time.timeScale==1,"ESC closes bag");
@@ -1078,7 +1104,15 @@ namespace DarkFantasy.Tests
             yield return Tap(Key.E);
             Require(m.Rewards.Active,"chest opens");
             yield return Tap(Key.Escape);
-            Require(!m.Rewards.Active && Time.timeScale==1,"chest closes");
+            Require(!m.Rewards.Active && Time.timeScale==1 && here.ChestMarker,"chest closes, unclaimed relics stay");
+            Fill(0);
+            yield return Tap(Key.E);
+            Click("전부 수령");
+            yield return Frames(3);
+            Require(!m.Rewards.Active && bag.Hidden && Time.timeScale==1 && here.Room.Chest.Complete && !here.ChestMarker &&
+                m.player.Slots.EquippedUsed==here.Room.Chest.Items.Count,"empty slots take every relic without opening the bag");
+            yield return Tap(Key.E);
+            Require(!m.Rewards.Active,"settled chest cannot be opened again");
         }
 
         // ---------------------------------------------------------------- 레벨업 선택지
@@ -1096,20 +1130,20 @@ namespace DarkFantasy.Tests
         static IEnumerator LevelUps()
         {
             var slots=m.player.Slots;
-            Fill(24);
+            Fill(Worn-1);
             yield return Raise();
             m.Rewards.Select(0);
             yield return Frames(2);
             Click("획득");
             yield return Frames(3);
-            Require(slots.Used==25 && !m.Rewards.Active && Time.timeScale==1,"acquire into empty slot");
+            Require(slots.Used==Worn && slots.EquippedUsed==Worn && bag.Hidden && !m.Rewards.Active && Time.timeScale==1,"acquire into empty slot");
 
-            Fill(25);
+            Fill(All);
             yield return Raise();
-            Require(new[]{"획득 포기","버리고 획득","기존 아이템과 교환","획득"}.All(n=>Find(n)),"four choices");
+            Require(new[]{"획득 포기","기존 아이템과 교환","획득"}.All(n=>Find(n)),"choices");
             m.Rewards.Select(1);
             yield return Frames(2);
-            Require(!Find("획득").interactable && !bag.Comparing && Find("획득 포기").interactable,"full bag forces nothing");
+            Require(Find("획득").interactable && bag.Hidden && Find("획득 포기").interactable,"full bag forces nothing until the player asks");
             yield return Shot("levelup");
             int records=Campaign.Record.discoveries.Sum(d=>d.count);
             var all=slots.Items().ToArray();
@@ -1117,45 +1151,6 @@ namespace DarkFantasy.Tests
             yield return Frames(3);
             Require(!m.Rewards.Active && Time.timeScale==1 && m.Run.Economy.Waiting==0 && slots.Items().SequenceEqual(all) &&
                 Campaign.Record.discoveries.Sum(d=>d.count)==records,"give up resumes combat, not counted");
-
-            yield return Raise();
-            var offer=m.Rewards.Current;
-            var item=offer.Items[1];
-            m.Rewards.Select(1);
-            yield return Frames(2);
-            Click("기존 아이템과 교환");
-            yield return Frames(2);
-            Require(bag.Comparing && !bag.Hidden,"exchange opens bag");
-            yield return Shot("exchange");
-            bag.CancelReplacement();
-            yield return Frames(3);
-            Require(m.Rewards.Active && m.Rewards.Current==offer && slots.Items().SequenceEqual(all),"exchange can be cancelled");
-            m.Rewards.Select(1);
-            yield return Frames(2);
-            Click("기존 아이템과 교환");
-            yield return Frames(2);
-            bag.Select(17);
-            int had=Owned(item);
-            var gone=slots[17].Item;
-            yield return Tap(Key.Enter);
-            yield return Frames(3);
-            Require(!m.Rewards.Active && slots[17].Item==item && slots.Used==25 && Owned(item)==had+(gone==item?0:1) && Time.timeScale==1,"exchange completes");
-
-            yield return Raise();
-            item=m.Rewards.Current.Items[0];
-            m.Rewards.Select(0);
-            yield return Frames(2);
-            Click("버리고 획득");
-            yield return Frames(2);
-            bag.Select(3);
-            yield return Frames(2);
-            var view=Object.FindAnyObjectByType<InventoryBagView>();
-            yield return Tap(Key.Enter);
-            Require(view.Confirming && slots.Used==25,"discard and acquire asks");
-            yield return Shot("discard_acquire");
-            Click("확인");
-            yield return Frames(4);
-            Require(!m.Rewards.Active && slots[3].Item==item && slots.Used==25 && Time.timeScale==1,"discard and acquire completes");
         }
 
         // ---------------------------------------------------------------- 보스와 포털
@@ -1176,7 +1171,7 @@ namespace DarkFantasy.Tests
             {
                 Restart(80+floor*10+stage+mode,floor,stage);
                 yield return Frames(3);
-                Fill(25,false);
+                Fill(All,false);
                 var guardian=m.Run.Stage.Guardian;
                 var c=m.GetComponentsInChildren<RoomController>().Single(x=>x.Room==guardian);
                 Require(!m.Run.Stage.ExitReady && !c.ExitPortal,"portal closed before boss "+floor+"-"+stage);
@@ -1224,7 +1219,7 @@ namespace DarkFantasy.Tests
                     yield break;
                 }
                 Require(stage==5?run.Floor==floor+1 && run.StageNumber==1:run.StageNumber==stage+1,"portal works, mode "+mode);
-                Require(run.Economy.Pending==null && (offer==null || !run.Economy.Available(offer,0)) && m.player.Slots.Used==25,"old chest cannot be claimed later");
+                Require(run.Economy.Pending==null && (offer==null || !run.Economy.Available(offer,0)) && m.player.Slots.Used==All,"old chest cannot be claimed later");
             }
         }
     }

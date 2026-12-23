@@ -1,0 +1,158 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 661f9cca426118f43995bd6593e5b805, type: 3}
+  m_Name: WolfShadow
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.EnemyData
+  style: 1
+  id: wolf_shadow
+  displayName: "\uADF8\uB9BC\uC790 \uB291\uB300"
+  description: "\uADF8\uB9BC\uC790 \uC18D\uC73C\uB85C \uC2A4\uBA70\uB4E4\uC5B4 \uB4F1 \uB4A4\uC5D0\uC11C \uB098\uD0C0\uB098\uB294 \uB291\uB300."
+  trait: "\uC5B4\uB460 \u00B7 \uAE30\uC2B5, \uC800\uC8FC \uACF5\uACA9"
+  icon: {fileID: 21300000, guid: 39dad41cee12e404d19935ee7d8dab43, type: 3}
+  sprite: {fileID: 21300000, guid: 39dad41cee12e404d19935ee7d8dab43, type: 3}
+  bodyRadius: 0.42
+  prefab: {fileID: 8041143813269201064, guid: 97489277980776d4586a106fae76cedb, type: 3}
+  rank: 0
+  grade: 0
+  baseScale: 1
+  rewards: {fileID: 0}
+  baseExperience: 20
+  baseGold: 5
+  maxHealth: 50
+  attackPower: 10
+  defense: 3
+  moveSpeed: 4
+  detectionRange: 18
+  attackRange: 1.15
+  windup: 0.45
+  recovery: 0.6
+  attackSpeed: 1
+  criticalChance: 0
+  criticalMultiplier: 1
+  attackTags:
+    attackTags: 0000000003000000i
+    elementTags: 09000000i
+  status: {fileID: 0}
+  motion: 4
+  weapon: {fileID: 0}
+  projectile: {fileID: 0}
+  windupPose: {fileID: 21300000, guid: de5b4ad7cfb04339a3f8dccb5859bdf9, type: 3}
+  strikePose: {fileID: 21300000, guid: ff8babb695a746671eba2b2cb4d6e7c8, type: 3}
+  swing: {r: .75, g: .4, b: 1, a: 1}
+  attackAngle: 110
+  shotWidth: 1
+  strikeSeconds: 0.18
+  hitPoint: 0.5
+  attackCooldown: 1.1
+  specials:
+  - title: "\uADF8\uB9BC\uC790 \uAE30\uC2B5"
+    shape: 0
+    motion: 4
+    range: 1.3
+    size: 180
+    windup: 0.7
+    strike: 0.2
+    hitPoint: 0.5
+    recovery: 0.7
+    cooldown: 7
+    damage: 1.4
+    weight: 3
+    cue: 0
+    near: 0
+    cast: 6
+    count: 1
+    gap: 0.3
+    spread: 1
+    fan: 0
+    step: 4
+    travel: 0
+    back: 0
+    knock: 0
+    inflict: {fileID: 0}
+    pool: 0
+    poolRadius: 1
+    poolDamage: 0.2
+    bolt: 0
+  - title: "\uC5B4\uB460 \uB3C4\uC57D"
+    shape: 1
+    motion: 5
+    range: 3.6
+    size: 1
+    windup: 0.7
+    strike: 0.28
+    hitPoint: 0.8
+    recovery: 0.7
+    cooldown: 5
+    damage: 1.2
+    weight: 2
+    cue: 0
+    near: 1.6
+    cast: 0
+    count: 1
+    gap: 0.3
+    spread: 1
+    fan: 0
+    step: 1
+    travel: 2.7
+    back: 0
+    knock: 0
+    inflict: {fileID: 0}
+    pool: 0
+    poolRadius: 1
+    poolDamage: 0.2
+    bolt: 0
+  - title: "\uC800\uC8FC\uC758 \uBC1C\uD1B1"
+    shape: 0
+    motion: 4
+    range: 1.32
+    size: 140
+    windup: 0.5
+    strike: 0.16
+    hitPoint: 0.5
+    recovery: 0.7
+    cooldown: 3.5
+    damage: 0.65
+    weight: 2
+    cue: 0
+    near: 0
+    cast: 0
+    count: 2
+    gap: 0.28
+    spread: 1
+    fan: 0
+    step: 0
+    travel: 0
+    back: 0
+    knock: 0
+    inflict: {fileID: 0}
+    pool: 0
+    poolRadius: 1
+    poolDamage: 0.2
+    bolt: 0
+  tactic: 2
+  basicWeight: 2
+  basicTitle: "\uC800\uC8FC\uC758 \uC774\uBE68"
+  keepRange: 5
+  guardArc: 0
+  guardWalk: 0
+  guardStance: 0
+  guardTurn: 150
+  rageBelow: 0
+  rageAttack: 1
+  rageMove: 1
+  rageHaste: 1
+  armed: 1
+  offhand: {fileID: 0}
+  carryAngle: 60
+  hover: 0
+  flap: 0
+  aura: {r: 0, g: 0, b: 0, a: 0}

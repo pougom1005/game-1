@@ -135,9 +135,9 @@ namespace DarkFantasy
             image.sprite=sprite;
             image.preserveAspect=true;
         }
-        void Button(string title,int x,int y,int width,Action action,bool enabled=true,bool marked=false)
+        void Button(string title,int x,int y,int width,Action action,bool enabled=true,bool marked=false,int height=60)
         {
-            var bg=Box(panel,x,y,width,60,Color.white);
+            var bg=Box(panel,x,y,width,height,Color.white);
             bg.raycastTarget=true;
             bg.name=title;
             var b=bg.gameObject.AddComponent<Button>();
@@ -153,7 +153,7 @@ namespace DarkFantasy
             b.colors=colors;
             b.interactable=enabled;
             b.onClick.AddListener(()=>{if (!Campaign.Loading && bg && bg.gameObject.activeInHierarchy) action();});
-            Label(bg.transform,title,6,0,width-12,60,23,enabled?paper:dim,TextAnchor.MiddleCenter);
+            Label(bg.transform,title,6,0,width-12,height,23,enabled?paper:dim,TextAnchor.MiddleCenter);
         }
         public void Wallet()
         {
@@ -189,9 +189,62 @@ namespace DarkFantasy
             $"생명력  {v.maxHealth:g}      공격력  {v.attackPower:g}      방어력  {v.defense:g}      이동 속도  {v.moveSpeed:g}\n"+
             $"공격 속도  ×{v.attackSpeed:g}      치명타  {v.criticalChance:P0}      치명타 배율  ×{v.criticalMultiplier:g}      쿨타임 감소  {v.cooldownReduction:P0}";
 
+        // 미궁 입구에서 무기를 바꾸러 왔을 때 돌아갈 시설
+        TownFacility weaponReturn;
+
+        // 세 무기를 한 화면에서 비교하고 고른다. 숫자는 현재 성장 상태에서 그 무기를 들었을 때의 값이다.
+        void Weapons(TownController town,ClassData job,WeaponData gear)
+        {
+            var list=job.exclusiveWeapons.Where(x=>Campaign.Valid(job,x)).ToArray();
+            if (list.Length==0) { Label(panel,"사용 가능한 장비가 없습니다.",50,245,920,80,28,paper); return; }
+            page=Mathf.Clamp(page,0,(list.Length-1)/3);
+            for (int i=0;i<3 && page*3+i<list.Length;i++)
+            {
+                var blade=list[page*3+i];
+                bool active=blade==gear;
+                int x=50+i*346;
+                var v=town.player.With(blade);
+                Box(panel,x,182,328,500,active?gold:edge);
+                Box(panel,x+3,185,322,494,tile);
+                Icon(blade.icon,x+116,194,96);
+                Label(panel,blade.displayName,x+10,292,308,42,30,gold,TextAnchor.MiddleCenter);
+                void Row(string name,string value,int y)
+                {
+                    Label(panel,name,x+20,y,110,32,21,dim);
+                    Label(panel,value,x+130,y,180,32,21,paper,TextAnchor.MiddleRight);
+                }
+                Row("공격력",$"×{blade.attackScale:0.##}   ({v.TotalAttack(blade.attackPower):0.#})",338);
+                Row("공격 속도",$"×{blade.attackSpeedScale:0.##}   (초당 {v.attackSpeed*blade.AttacksPerSecond:0.##}회)",370);
+                Row("방어력",$"×{blade.defenseScale:0.##}   ({v.defense:0.#})",402);
+                Label(panel,blade.description,x+16,438,296,56,19,dim,TextAnchor.MiddleCenter);
+                Box(panel,x+16,499,296,2,edge);
+                var ability=blade.uniqueAbility;
+                if (!ability) { Label(panel,"고유 스킬 미지정",x+16,510,296,60,22,dim,TextAnchor.MiddleCenter); }
+                else
+                {
+                    Icon(ability.icon,x+18,508,40);
+                    Label(panel,"우클릭  "+ability.displayName,x+68,508,244,40,24,gold);
+                    Label(panel,ability.description,x+16,550,296,88,20,paper,TextAnchor.UpperLeft);
+                    Label(panel,$"쿨타임 {ability.cooldownSeconds:0.#}초   ·   지속 {ability.duration:0.#}초",x+16,640,296,32,20,gold,TextAnchor.MiddleCenter);
+                }
+                Button(active?"장착 중":blade.displayName+" 장착",x,692,328,()=>Campaign.Choose(job,blade),!active,!active);
+            }
+            if (weaponReturn)
+            {
+                var gate=weaponReturn;
+                Button("미궁 입구로",790,116,276,()=>town.ShowFacility(gate));
+            }
+            else if (list.Length>3)
+            {
+                Button("이전",790,116,134,()=>{page--;Show(town,current);},page>0);
+                Button("다음",932,116,134,()=>{page++;Show(town,current);},page*3+3<list.Length);
+            }
+        }
+
         public void Show(TownController town,TownFacility facility)
         {
             if (current!=facility) { current=facility; page=0; }
+            if (facility.kind!=FacilityKind.Forge) weaponReturn=null;
             if(facility.kind==FacilityKind.Library) { Library(town); return; }
             Frame(facility.title,facility.icon,town.Close);
             var r=Campaign.Record;
@@ -202,7 +255,7 @@ namespace DarkFantasy
             var stats=town.player.Final;
             int level=r.level;
             Label(panel,$"{job.displayName}     Lv. {level}",50,125,400,50,26,paper);
-            Label(panel,wallet,436,125,630,50,23,gold,TextAnchor.MiddleRight);
+            if (facility.kind!=FacilityKind.Forge) Label(panel,wallet,436,125,630,50,23,gold,TextAnchor.MiddleRight);
             switch(facility.kind)
             {
                 case FacilityKind.Plaza:
@@ -216,41 +269,35 @@ namespace DarkFantasy
                     }
                     Button("여정의 기록",55,515,1007,town.OpenAccount);
                     break;
-                case FacilityKind.ClassHall:
                 case FacilityKind.Forge:
-                    bool jobs=facility.kind==FacilityKind.ClassHall;
-                    var weapons=job.exclusiveWeapons.Where(x=>Campaign.Valid(job,x)).ToArray();
-                    int length=jobs?rules.classes.Length:weapons.Length;
+                    Weapons(town,job,gear);
+                    break;
+                case FacilityKind.ClassHall:
+                    int length=rules.classes.Length;
                     page=Mathf.Clamp(page,0,Mathf.Max(0,length-1));
-                    if (length==0) { Label(panel,"사용 가능한 장비가 없습니다.",50,245,920,80,28,paper); break; }
-                    var selected=jobs ? rules.classes[page].job : job;
-                    var blade=jobs ? selected.exclusiveWeapons.FirstOrDefault(x=>Campaign.Valid(selected,x)) : weapons[page];
-                    Icon(jobs?selected.icon:blade.icon,75,235,155);
-                    Label(panel,jobs?selected.displayName:blade.displayName,280,214,750,65,34,gold);
-                    Label(panel,jobs?selected.description:blade.description,280,284,750,110,25,paper);
-                    string info=jobs ? Stats(selected.baseStats)+"\n\n전용 무기    "+string.Join(" · ",selected.exclusiveWeapons.Where(x=>Campaign.Valid(selected,x)).Select(x=>x.displayName))+
-                        "\n패시브    "+string.Join(" · ",rules.For(selected).passives.Select(x=>x.title)) :
-                        $"공격력  {blade.attackPower:g}      공격 속도  {blade.AttacksPerSecond:0.##}회/초      범위  {blade.range:g}      각도  {blade.angle:g}°\n\n"+InventoryBagView.Tags(blade);
-                    if(!jobs)
-                    {
-                        var ability=blade.uniqueAbility;
-                        info+=$"\n사용 직업  {blade.allowedClass.displayName}     ·     우클릭  "+
-                            (ability?$"{ability.displayName}   {(ability.isCooldownDefined?ability.cooldownSeconds+"초":"쿨타임 미정")}\n{ability.description}":"고유 스킬 미지정");
-                    }
+                    if (length==0) { Label(panel,"사용 가능한 직업이 없습니다.",50,245,920,80,28,paper); break; }
+                    var selected=rules.classes[page].job;
+                    // 직업을 바꾸면 그 직업의 첫 번째 무기로 시작한다.
+                    var blade=selected.exclusiveWeapons.FirstOrDefault(x=>Campaign.Valid(selected,x));
+                    Icon(selected.icon,75,235,155);
+                    Label(panel,selected.displayName,280,214,750,65,34,gold);
+                    Label(panel,selected.description,280,284,750,110,25,paper);
+                    string info=Stats(selected.baseStats)+"\n\n전용 무기    "+string.Join(" · ",selected.exclusiveWeapons.Where(x=>Campaign.Valid(selected,x)).Select(x=>x.displayName))+
+                        "\n패시브    "+string.Join(" · ",rules.For(selected).passives.Select(x=>x.title));
                     Label(panel,info,64,420,988,200,25,paper);
                     if (length>1)
                     {
                         Button("이전",50,660,140,()=>{page--; Show(town,facility);},page>0);
                         Button("다음",204,660,140,()=>{page++; Show(town,facility);},page+1<length);
                     }
-                    if(jobs) Button("여정 · 스킨",369,660,276,town.OpenAccount);
-                    bool active=jobs ? selected==job : blade==gear;
-                    if(jobs && !r.Hero(selected.id).owned)
+                    Button("여정 · 스킨",369,660,276,town.OpenAccount);
+                    bool active=selected==job;
+                    if(!r.Hero(selected.id).owned)
                     {
                         Button($"해금  {selected.unlockPrice} 다이아",723,660,335,()=>Campaign.UnlockClass(selected),r.diamonds>=selected.unlockPrice);
                         break;
                     }
-                    Button(active ? (jobs?"선택한 직업":"장착 중") : jobs?"직업 선택":"장착",750,660,310,
+                    Button(active ? "선택한 직업" : "직업 선택",750,660,310,
                         ()=>Campaign.Choose(selected,blade),blade && !active,!active);
                     if (active) Box(panel,750,720,310,3,gold);
                     break;
@@ -301,7 +348,9 @@ namespace DarkFantasy
                     var scaling=ranks[tier];
                     Label(panel,$"공격 ×{scaling.attack:g}     방어 ×{scaling.defense:g}     체력 ×{scaling.health:g}     영구 보상 ×{scaling.reward:g}",60,346,995,44,22,gold);
                     Icon(gear?gear.icon:null,60,390,50);
-                    Label(panel,gear?gear.displayName:"무기 미선택",130,390,820,50,26,paper);
+                    Label(panel,gear?gear.displayName+(gear.uniqueAbility?"     ·     우클릭  "+gear.uniqueAbility.displayName:""):"무기 미선택",130,390,650,50,26,paper);
+                    var forge=Array.Find(town.facilities,f=>f && f.kind==FacilityKind.Forge);
+                    if(forge) Button("무기 변경",805,384,260,()=>{weaponReturn=facility;town.ShowFacility(forge);});
                     Label(panel,Stats(stats),60,438,1000,95,24,paper);
                     var bought=passives.Where(x=>r.Rank(job.id,x.id)>0).Select(x=>x.title+" "+r.Rank(job.id,x.id)+"단계").ToArray();
                     Label(panel,"패시브    "+(bought.Length==0?"없음":string.Join(" · ",bought)),60,535,1000,90,22,dim);

@@ -26,9 +26,9 @@ MonoBehaviour:
   trait: "\uC9D1\uB2E8 \uACF5\uACA9"
   id: Kobold
   displayName: "\uCF54\uBCFC\uD2B8"
-  description: "\uC784\uC2DC \uD14C\uC2A4\uD2B8 \uC678\uD615"
-  icon: {fileID: 21300000, guid: 8d9bcf129cbe3724bb5692ea039deaf7, type: 3}
-  sprite: {fileID: 21300000, guid: 8d9bcf129cbe3724bb5692ea039deaf7, type: 3}
+  description: "\uB3D9\uAD74\uC5D0 \uBB34\uB9AC \uC9C0\uC5B4 \uC0AC\uB294 \uBFD4 \uB2EC\uB9B0 \uC791\uC740 \uB3C4\uB9C8\uBC40 \uC885\uC871."
+  icon: {fileID: 21300000, guid: 3554a12657fb6966d346c8fd1aeeb25c, type: 3}
+  sprite: {fileID: 21300000, guid: 3554a12657fb6966d346c8fd1aeeb25c, type: 3}
   prefab: {fileID: 8041143813269201064, guid: 97489277980776d4586a106fae76cedb, type: 3}
   rank: 0
   rewards: {fileID: 0}
@@ -51,8 +51,8 @@ MonoBehaviour:
   motion: 3
   weapon: {fileID: 21300000, guid: 10b372dfdb7374815056f0141d6a63a4, type: 3}
   projectile: {fileID: 0}
-  windupPose: {fileID: 21300000, guid: 1aba2e6098b0e46e1d9b33f3f5f46647, type: 3}
-  strikePose: {fileID: 21300000, guid: a532a78a740eaf95fb9d56e47c990c3c, type: 3}
+  windupPose: {fileID: 21300000, guid: 84a614c7b780a6fe34c774e4d827e1f1, type: 3}
+  strikePose: {fileID: 21300000, guid: db2bb47c8460898bbf6dd5353fb1af6a, type: 3}
   swing: {r: 1, g: .8, b: .5, a: 1}
   attackAngle: 70
   shotWidth: 1
@@ -60,3 +60,4 @@ MonoBehaviour:
   hitPoint: 0.5
   attackCooldown: 0.9
   specials: []
+  bodyRadius: 0.34

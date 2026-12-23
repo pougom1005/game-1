@@ -21,6 +21,9 @@ namespace DarkFantasy
             view = Camera.main;
         }
 
+        // 회전 동작처럼 조준과 별개로 몸의 방향을 잠시 바꾼다. 다음 프레임의 조준이 다시 덮어쓴다.
+        internal void Face(bool left) => visual.flipX = left;
+
         void LateUpdate() { if (Time.timeScale > 0f) RefreshDirection(); }
 
         public void RefreshDirection()

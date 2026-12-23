@@ -16,6 +16,10 @@ namespace DarkFantasy
         public event Action Changed;
         public IEnumerable<StatusEffectInstance> Active => active.Values;
         public bool Frozen => active.ContainsKey(StatusEffectType.Freeze);
+        // 이동 속도를 줄이는 비율
+        public float SlowRate => Get(StatusEffectType.Slow) is StatusEffectInstance slow ? Mathf.Clamp(slow.Data.amount * slow.Stacks, 0, .8f) : 0;
+        // 마지막으로 빙결이 풀린 시각. 여러 몬스터가 쉬지 않고 얼리는 것을 막는 데 쓴다.
+        internal float ThawedAt { get; private set; } = -10;
         public float FlatReduction => Reduction(false);
         public float DefenseRate => Reduction(true);
         public float TakenIncrease => Get(StatusEffectType.Curse) is StatusEffectInstance curse ?
@@ -53,7 +57,7 @@ namespace DarkFantasy
 
         public bool Apply(StatusEffectData data, StatusEffectContext context, int count = 1)
         {
-            if (!data || data.element == ElementTag.NonElemental || health.IsDead || count <= 0) return false;
+            if (!data || data.element == ElementTag.NonElemental || health.IsDead || health.Untouchable || count <= 0) return false;
             var type = data.effectType;
             if (type == StatusEffectType.Blessing && !stats) return false;
             float chance = data.chance;
@@ -97,7 +101,9 @@ namespace DarkFantasy
                     Deal(effect, health, data.amount);
                     break;
                 case StatusEffectType.Shock:
-                    ElementReactionSystem.Chain(effect, stacks);
+                    // 최대 중첩에서 터지는 감전은 대상에게 직접 방전하고, 그 외에는 주변으로 이어진다.
+                    if (data.trigger == EffectTrigger.AtMaximum) Deal(effect, health, data.amount);
+                    else ElementReactionSystem.Chain(effect, stacks);
                     break;
                 case StatusEffectType.Spread:
                     ElementReactionSystem.Spread(effect);
@@ -120,7 +126,11 @@ namespace DarkFantasy
             var effect = Get(type);
             if (effect == null || count <= 0) return;
             effect.Remove(count);
-            if (effect.Stacks == 0) active.Remove(type);
+            if (effect.Stacks == 0)
+            {
+                active.Remove(type);
+                if (type == StatusEffectType.Freeze) ThawedAt = Time.time;
+            }
             Notify(type);
         }
 

@@ -15,8 +15,8 @@ MonoBehaviour:
   id: test_Boss
   displayName: "\uACE0\uBE14\uB9B0 \uAD70\uC8FC"
   description: "\uBBF8\uAD81 \uD14C\uC2A4\uD2B8 \uC804\uC6A9 \uACE0\uBE14\uB9B0"
-  icon: {fileID: 21300000, guid: 8d9bcf129cbe3724bb5692ea039deaf7, type: 3}
-  sprite: {fileID: 21300000, guid: 8d9bcf129cbe3724bb5692ea039deaf7, type: 3}
+  icon: {fileID: 21300000, guid: 6bd52c127f93894fb368fb76ff88ce27, type: 3}
+  sprite: {fileID: 21300000, guid: 6bd52c127f93894fb368fb76ff88ce27, type: 3}
   prefab: {fileID: 8041143813269201064, guid: 97489277980776d4586a106fae76cedb, type: 3}
   rank: 2
   rewards: {fileID: 0}
@@ -39,8 +39,8 @@ MonoBehaviour:
   motion: 2
   weapon: {fileID: 21300000, guid: eff9bc992a2091f1c1a12484da188534, type: 3}
   projectile: {fileID: 0}
-  windupPose: {fileID: 21300000, guid: 1aba2e6098b0e46e1d9b33f3f5f46647, type: 3}
-  strikePose: {fileID: 21300000, guid: a532a78a740eaf95fb9d56e47c990c3c, type: 3}
+  windupPose: {fileID: 21300000, guid: 2f983d8a796c6562af254a412137e37a, type: 3}
+  strikePose: {fileID: 21300000, guid: a06234b1f2d230ba2abdf126d67b53af, type: 3}
   swing: {r: 1, g: .35, b: .2, a: 1}
   attackAngle: 220
   shotWidth: 1
@@ -48,3 +48,6 @@ MonoBehaviour:
   hitPoint: 0.5
   attackCooldown: 1.1
   specials: []
+  bodyRadius: 0.64
+  grade: 0
+  baseScale: 0.6176

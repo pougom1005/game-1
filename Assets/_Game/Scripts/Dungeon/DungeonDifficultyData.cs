@@ -20,6 +20,13 @@ namespace DarkFantasy.Data
         };
         [Tooltip("층과 난이도 보정 뒤에 곱하는 최대 체력 배율 · 일반, 엘리트, 중간, 층, 최종 보스")]
         public float[] healthMultiplier={3,5,10,10,10};
+        [Tooltip("일반 몬스터를 1로 본 크기 배율 · 일반, 엘리트, 중간, 층, 최종 보스")]
+        public float[] sizeMultiplier={1,2,2.5f,3,3};
+        public float SizeOf(EnemyData enemy)
+        {
+            int i=(int)enemy.Grade-1;
+            return sizeMultiplier!=null && i<sizeMultiplier.Length ? Mathf.Max(.1f,sizeMultiplier[i]) : 1;
+        }
         public float awakeningDamage=1.5f;
         [Tooltip("용암, 낙석, 빙판 등 지형 효과. 끄면 데이터만 보존하고 생성하지 않습니다.")]
         public bool environmentHazards;
@@ -31,7 +38,33 @@ namespace DarkFantasy.Data
         [Tooltip("전체 공용 후보 · 테마 목록이 있으면 해당 목록 우선")]
         public EnemyData[] monsters;
         public EnemyData finalBoss;
+        [Header("몬스터 종족과 변이")]
+        [Tooltip("종족마다 허용된 변이와 등장 비중. 여기 없는 몬스터는 변이하지 않는다.")]
+        public EnemyRaceData[] races=System.Array.Empty<EnemyRaceData>();
+        [Tooltip("기본형 대신 변이가 나올 확률. 던전 종류와 관계없이 같다."),Range(0,1)] public float variantChance=.3f;
+        [Tooltip("속성 특화 던전에서 속성 변이가 정해졌을 때 테마의 대표 속성일 확률"),Range(0,1)] public float favoredShare=.7f;
+        public EnemyRaceData RaceOf(EnemyData basic)=>basic?System.Array.Find(races,r=>r && r.basic!=null && r.basic.enemy==basic):null;
+        [Header("정예로 올릴 때 · 전용 정예 데이터가 없는 몬스터")]
+        [Min(1)] public float eliteAttack=1.4f;
+        [Min(0)] public int eliteExperience=100, eliteGold=100;
+        [Header("방 구성")]
+        [Tooltip("한 방에서 원거리 몬스터가 차지할 수 있는 비율. 최소 한 마리는 허용한다."),Range(0,1)] public float rangedLimit=.34f;
+
+        public int RangedLimit(int count)=>Mathf.Max(1,Mathf.FloorToInt(count*rangedLimit+.001f));
+
         public static DungeonDifficultyData Load()=>Resources.Load<DungeonDifficultyData>("Difficulty");
+        // 일반 몬스터의 복사본을 정예 등급으로 올린다. 이미 정예인 데이터는 바꾸지 않아 두 번 적용되지 않는다.
+        // 체력과 크기 배율은 등급을 보고 따로 한 번만 정해진다.
+        public void PromoteCopy(EnemyData copy)
+        {
+            if(copy.rank!=EnemyRank.Normal) return;
+            copy.rank=EnemyRank.Elite;
+            copy.displayName="정예 "+copy.displayName;
+            copy.attackPower=Mathf.Round(copy.attackPower*eliteAttack);
+            copy.baseExperience=eliteExperience;
+            copy.baseGold=eliteGold;
+            if(copy.aura.a<=0) { copy.aura=copy.Element==ElementTag.NonElemental?copy.swing:ElementColors.Of(copy.Element);copy.aura.a=1; }
+        }
         // 등급별 체력만 늘린다. 공격력, 속도, 패턴, 경험치와 골드는 그대로 둔다.
         public void ToughenCopy(EnemyData copy,RoomType type,bool final)
         {

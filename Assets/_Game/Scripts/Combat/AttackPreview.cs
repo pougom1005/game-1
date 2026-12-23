@@ -61,7 +61,8 @@ namespace DarkFantasy
             Vector3 Ray(float u) => Quaternion.Euler(0,0,arc*(1-2*u))*(Vector3)controller.Heading;
             float progress = Mathf.Clamp01(controller.Curve.Evaluate(t));
             float radius = controller.Equipped.range;
-            line.widthMultiplier = trailWidth*alpha;
+            // 무기를 바꾸면 궤적 두께와 잔상도 그 무기를 따른다.
+            line.widthMultiplier = trailWidth*alpha*radius*.5f;
             line.startColor = new Color(.98f,.36f,.07f,.15f*alpha);
             line.endColor = new Color(1,.96f,.73f,alpha);
             for (int i=0;i<=Segments;i++)
@@ -69,7 +70,8 @@ namespace DarkFantasy
             for (int i=0;i<ghosts.Length;i++)
             {
                 var ghost = ghosts[i];
-                if (!ghost) continue;
+                if (!ghost || !controller.Blade) continue;
+                ghost.sprite = controller.Blade.sprite;
                 Vector3 ray = Ray(Mathf.Max(0,progress-.11f*(i+1)));
                 ghost.transform.right = ray;
                 ghost.transform.localPosition = ray*Vector3.Distance(controller.Blade.transform.position,transform.position);

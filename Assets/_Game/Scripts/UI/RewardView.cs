@@ -4,6 +4,7 @@ using DarkFantasy.Data;
 namespace DarkFantasy
 {
     // 마을과 같은 팝업 프레임 및 가방의 공용 카드 프리팹을 사용한다.
+    // 장착과 보관 칸이 모두 찼을 때의 교체와 포기는 가방의 획득 대기 화면(InventoryRewards)에서 처리한다.
     internal sealed partial class TownView
     {
         internal void ReleaseRewards()
@@ -51,17 +52,27 @@ namespace DarkFantasy
                 int center=560+(2*i-count+1)*spacing/2;
                 var cell=UnityEngine.Object.Instantiate(rules.slotPrefab,panel,false);
                 var rect=(RectTransform)cell.transform;
-                Pin(rect,Vector2.up,center-72,-186);
-                rect.sizeDelta=new Vector2(100,138);
-                rect.localScale=Vector3.one*1.44f;
+                // 상자는 카드 아래에 이름, 등급, 수령 버튼을 놓으므로 아이콘 중심의 정사각 카드로 줄인다.
+                Pin(rect,Vector2.up,center-(chest?68:72),chest?-174:-186);
+                rect.sizeDelta=new Vector2(100,chest?100:138);
+                rect.localScale=Vector3.one*(chest?1.36f:1.44f);
                 cell.caption.font=font;
-                cell.ShowItem(item,controller.Selected==index);
+                // 흐리게 그리는 처리된 유물에는 선택 테두리 색이 비치지 않게 한다.
+                cell.ShowItem(item,controller.Selected==index && !(chest && offer.Sold(i)));
                 cell.Click=()=>controller.Select(index);
-                string status=offer.Sold(i) ? (chest?"수령 완료":"품절") :
+                string status=offer.Waived(i) ? "포기 완료" : offer.Sold(i) ? (chest?"수령 완료":"품절") :
                     !economy.Available(offer,i) ? "획득 불가" :
                     offer.IsShop ? $"{rules.Price(item):N0} 골드" : "";
                 if (offer.Sold(i)) cell.gameObject.AddComponent<CanvasGroup>().alpha=.4f;
-                Label(panel,status,center-79,388,158,42,21,gold,TextAnchor.MiddleCenter);
+                if (chest && item is RelicData reward)
+                {
+                    bool settled=offer.Sold(i);
+                    Label(panel,item.displayName,center-80,314,160,34,21,settled?dim:paper,TextAnchor.MiddleCenter);
+                    Label(panel,ItemStyleData.NameOf(reward.rarity),center-80,346,160,28,19,rules.slotPrefab.style.Tint(reward.rarity),TextAnchor.MiddleCenter);
+                    if (settled) Label(panel,status,center-79,382,158,42,21,gold,TextAnchor.MiddleCenter);
+                    else Button(status.Length>0?status:"수령",center-64,382,128,()=>controller.Claim(index),status.Length==0,true,42);
+                }
+                else Label(panel,status,center-79,388,158,42,21,gold,TextAnchor.MiddleCenter);
             }
             if (count==0) Label(panel,"획득 가능한 아이템이 없습니다.",55,250,1010,60,26,dim,TextAnchor.MiddleCenter);
             Box(panel,46,434,1028,2,edge);
@@ -79,27 +90,28 @@ namespace DarkFantasy
                     float damage=DamageCalculator.Preview(manager.player.Damage(skill,null));
                     text=$"피해  {skill.baseDamage:g} → {damage:0.##}      쿨타임  {skill.cooldownSeconds:g} → {manager.player.Cooldown(skill):0.##}초\n"+text;
                 }
+                else if (relic && InventoryBagView.Numbers(relic) is { Length: >0 } numbers) text+="\n"+numbers;
                 Label(panel,text,55,504,1000,88,23,paper);
             }
             if (notice.Length==0 && offer.Missing>0) notice=$"후보 부족   ·   {offer.Missing}개 제외";
-            if (notice.Length==0 && offer.Claiming && !offer.Complete) notice="가방이 가득 찼습니다. 수령을 계속하려면 교체할 아이템을 선택하세요.";
+            if (notice.Length==0 && chest && !offer.Complete && manager.player.Slots.Free==0) notice="장착과 보관 칸이 모두 찼습니다. 수령하면 소지품을 열어 교체하거나 포기합니다.";
             Label(panel,notice,55,597,1005,42,20,dim);
 
             if (offer.IsLevel)
             {
-                // 네 가지 선택을 항상 함께 보여 준다. 포기는 스킬을 고르지 않아도 가능하다.
+                // 포기는 스킬을 고르지 않아도 가능하다. 교환을 직접 고를 때만 빈 칸이 있어도 가방을 연다.
                 var bag=manager.player.Slots;
                 bool chosen=economy.CanReceive(offer,selection);
                 if (notice.Length==0)
-                    Label(panel,bag.Free>0 ? $"빈 슬롯 {bag.Free}칸   ·   장착 칸부터 배치됩니다." :
-                        "소지품이 가득 찼습니다. 교환하거나 버리고 획득하거나, 이번 획득을 포기할 수 있습니다.",55,597,1005,42,20,dim);
-                Button("획득 포기",53,663,240,controller.Decline);
-                Button("버리고 획득",309,663,240,()=>controller.Trade(true),chosen && bag.Used>0);
-                Button("기존 아이템과 교환",565,663,254,()=>controller.Trade(false),chosen && bag.Used>0);
-                Button("획득",835,663,230,controller.Confirm,chosen && bag.Free>0,true);
+                    Label(panel,bag.FirstEmpty(false)>=0 ? $"빈 장착 칸 {SharedSlots.EquippedCapacity-bag.EquippedUsed}칸   ·   획득하면 바로 장착됩니다." :
+                        bag.Free>0 ? $"장착 칸이 가득 차 보관함에 넣습니다.   ·   빈 보관 칸 {bag.Free}칸" :
+                        "장착과 보관 칸이 모두 찼습니다. 획득을 누르면 소지품이 열립니다.",55,597,1005,42,20,dim);
+                Button("획득 포기",53,663,300,controller.Decline);
+                Button("기존 아이템과 교환",409,663,300,controller.Exchange,chosen && bag.Used>0);
+                Button("획득",765,663,300,controller.Confirm,chosen,true);
                 return;
             }
-            string action=chest ? (offer.Claiming?"수령 계속":"전부 수령") : "구매";
+            string action=chest ? "전부 수령" : "구매";
             Button($"리롤   {offer.Rules.refreshCost} 골드    ·    남은 횟수 {rules.maxRefreshes-offer.Refreshes}",53,663,454,controller.Refresh,economy.CanRefresh(offer));
             Button(action,749,663,316,controller.Confirm,chest ? count>0 : economy.CanReceive(offer,selection),true);
         }

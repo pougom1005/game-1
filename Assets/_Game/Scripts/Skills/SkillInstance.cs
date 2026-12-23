@@ -23,6 +23,8 @@ namespace DarkFantasy
             (1 + (Has(AttackTag.Ranged) ? Owner.Stats.Bonus(StatKind.ProjectileSpeed) : 0));
         internal readonly List<SkillEffect> running = new();
         public IReadOnlyList<SkillEffect> Running => running;
+        // 시전자에게 걸린 지속 효과의 남은 시간. 재사용 대기시간과는 따로 흐른다.
+        public float EffectRemaining => Data.execution == SkillExecution.OwnerState && running.Count > 0 ? running[0].Left : 0;
 
         internal SkillInstance(CommonSkillData data, SkillController owner, int slot)
         {

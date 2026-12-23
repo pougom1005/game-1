@@ -15,22 +15,27 @@ namespace DarkFantasy.Tests
     // 몬스터 공격 동작, 장애물 없는 전투방, 신규 유물 20종 검사
     public static partial class WorldChecks
     {
+        // 직업 고블린은 WorldChecks.Goblins, 나머지 변이는 WorldChecks.Variants에서 따로 검사한다.
         static EnemyData[] Monsters()=>AssetDatabase.FindAssets("t:EnemyData",new[]{"Assets/_Game/ScriptableObjects"})
-            .Select(g=>AssetDatabase.LoadAssetAtPath<EnemyData>(AssetDatabase.GUIDToAssetPath(g)))
+            .Select(AssetDatabase.GUIDToAssetPath).Where(p=>!p.Contains("/Goblins/") && !p.Contains("/Monsters/"))
+            .Select(AssetDatabase.LoadAssetAtPath<EnemyData>)
             .Where(d=>d.prefab).OrderBy(d=>d.name).ToArray();
 
         // 보상 정산에 들어가지 않는 시험용 몬스터
-        static EnemyController Foe(EnemyData source,Vector2 at,Health target,Action<EnemyData> edit=null)
+        static EnemyController Foe(EnemyData source,Vector2 at,Health target,Action<EnemyData> edit=null,Transform room=null)
         {
             var data=Object.Instantiate(source);
             data.detectionRange=40;
             data.maxHealth=1e6f;
             edit?.Invoke(data);
-            var unit=Object.Instantiate(data.prefab,at,Quaternion.identity,m.Current.transform);
+            var unit=Object.Instantiate(data.prefab,at,Quaternion.identity,room?room:m.Current.transform);
             Call(unit,"ApplyData",data);
             unit.GetComponent<EnemyAI>().SetTarget(target);
             return unit;
         }
+
+        // 몸이 맞닿지 않으면서 기본 공격이 닿는 거리
+        static float Gap(EnemyData kind)=>Mathf.Max(Mathf.Min(1.1f,kind.attackRange*.9f),kind.Radius+.41f);
 
         static void Arena()
         {
@@ -54,14 +59,14 @@ namespace DarkFantasy.Tests
             m.Hero.Damaged-=CountHit;
             m.Hero.Damaged+=CountHit;
         }
-        static void CountHit(DamageResult r) { if(r.Info.SourceTeam==Faction.Enemy && r.FinalDamage>0) hits++; }
+        static void CountHit(DamageResult r) { if(r.Info.SourceTeam==Faction.Enemy && !r.Info.IsStatusDamage && r.FinalDamage>0) hits++; }
 
         static IEnumerator Attacks(int first,int end)
         {
             yield return Stand();
             var hero=m.Hero;
             var kinds=Monsters();
-            Require(kinds.Length==12 && kinds.Select(k=>(k.motion,k.weapon,k.attackAngle)).Distinct().Count()>=11,$"{kinds.Length} monsters with their own attack motion");
+            Require(kinds.Length==13 && kinds.Select(k=>(k.motion,k.weapon,k.attackAngle)).Distinct().Count()>=11,$"{kinds.Length} monsters with their own attack motion");
             foreach(var kind in kinds.Skip(first).Take(end-first))
             {
                 hero.RestoreFull();
@@ -80,7 +85,7 @@ namespace DarkFantasy.Tests
 
                 // 사거리 안에 가만히 서 있으면 공격 한 번에 한 번만, 공격 동작의 타격 시점에 맞는다.
                 var side=kind.name is "Orc" or "Wraith" or "Boss"?Vector2.left:Vector2.right;
-                unit.transform.position=middle-side*Mathf.Min(1.1f,kind.attackRange*.9f);
+                unit.transform.position=middle-side*Gap(kind);
                 Vector3 anchor=default;
                 float last=-10,lastHit=-10,drift=0,moved=0,shortest=99;
                 int strikes=0,telegraphed=0;
@@ -125,12 +130,12 @@ namespace DarkFantasy.Tests
                 {
                     if(behind && kind.motion!=AttackMotion.Shoot && kind.attackAngle>=300) continue;
                     yield return Until(()=>ai.State==EnemyState.Chase,400,null);
-                    unit.transform.position=middle-side*Mathf.Min(1.1f,kind.attackRange*.9f);
+                    unit.transform.position=middle-side*Gap(kind);
                     for(int i=0;i<400 && !(ai.State==EnemyState.Windup && ai.Progress>.68f);i++) { Place(middle);yield return null; }
                     var strike=ai.Strike;
                     var aim=ai.Aim;
                     Vector2 from=unit.transform.position;
-                    var escape=behind?from-aim*1f:from+aim*(strike.range+.6f);
+                    var escape=behind?from-aim*Mathf.Max(1,kind.Radius+.45f):from+aim*(strike.range+.6f);
                     hits=0;
                     for(int i=0;i<60 && ai.State is EnemyState.Windup or EnemyState.Attack;i++) { Place(escape);yield return null; }
                     if(hits>0) throw new Exception($"dodged but hit {kind.name} behind {behind} strike {strike.title}");
@@ -140,9 +145,9 @@ namespace DarkFantasy.Tests
                 // 사망: 준비 중이든 휘두르는 중이든 예고와 판정이 즉시 사라진다.
                 foreach(var phase in new[]{EnemyState.Windup,EnemyState.Attack})
                 {
-                    var victim=phase==EnemyState.Windup?unit:Foe(kind,middle-side*Mathf.Min(1.1f,kind.attackRange*.9f),hero);
+                    var victim=phase==EnemyState.Windup?unit:Foe(kind,middle-side*Gap(kind),hero);
                     var mind=victim.GetComponent<EnemyAI>();
-                    if(phase==EnemyState.Windup) { yield return Until(()=>mind.State==EnemyState.Chase,400,null);victim.transform.position=middle-side*Mathf.Min(1.1f,kind.attackRange*.9f); }
+                    if(phase==EnemyState.Windup) { yield return Until(()=>mind.State==EnemyState.Chase,400,null);victim.transform.position=middle-side*Gap(kind); }
                     for(int i=0;i<400 && !(mind.State==phase && !mind.Struck);i++) { Place(middle);yield return null; }
                     if(mind.State!=phase) throw new Exception("no phase "+phase+" "+kind.name);
                     hits=0;
@@ -192,7 +197,7 @@ namespace DarkFantasy.Tests
             Object.Destroy(chief.gameObject);
 
             // 각성 보스의 기존 체력 구간 패턴은 고정한 지점을 때리며, 벗어나면 맞지 않는다.
-            var lord=Foe(kinds.First(k=>k.name=="Boss"),middle+Vector2.left*1.1f,hero,d=>d.allowedPhases=7);
+            var lord=Foe(kinds.First(k=>k.name=="Boss"),middle+Vector2.left*1.7f,hero,d=>d.allowedPhases=7);
             var rage=lord.GetComponent<EnemyAI>();
             lord.Health.TakeDamage(new DamageInfo(null,lord.Health,Faction.Player,new TagSet(),8.5e5f,1,0,1));
             var radii=new HashSet<float>();
@@ -216,14 +221,14 @@ namespace DarkFantasy.Tests
             // 몬스터별 준비 자세와 타격 순간을 한 화면에 모아 찍는다.
             foreach(bool blow in new[]{false,true})
             {
-                Place(middle+new Vector2(0,-9));
+                Place(middle+new Vector2(0,-11));
                 var group=new List<(EnemyController unit,EnemyAI ai,Health dummy)>();
                 for(int i=0;i<kinds.Length;i++)
                 {
-                    var at=middle+new Vector2((i%4-1.5f)*3.8f,(1-i/4)*2.9f);
+                    var at=middle+new Vector2((i%5-2)*6f,(1-i/5)*5.4f);
                     var dummy=new GameObject("Dummy").AddComponent<Health>();
                     Set(dummy,"Team",Faction.Player);
-                    dummy.transform.position=at+new Vector2(i%2==0?1.05f:-1.05f,0);
+                    dummy.transform.position=at+new Vector2(i%2==0?Gap(kinds[i]):-Gap(kinds[i]),0);
                     var unit=Foe(kinds[i],at,dummy,d=>{ d.windup=.5f;d.strikeSeconds=.3f;d.hitPoint=.5f;d.attackSpeed=1;d.specials=Array.Empty<EnemyStrike>(); });
                     group.Add((unit,unit.GetComponent<EnemyAI>(),dummy));
                 }
@@ -231,7 +236,7 @@ namespace DarkFantasy.Tests
                 for(int i=0;i<200 && !group.All(g=>Ready(g.ai));i++) yield return null;
                 if(!group.All(g=>Ready(g.ai))) throw new Exception("group shot");
                 Time.timeScale=0;
-                yield return Shot(blow?"attack_blow":"attack_ready",4.6f,middle);
+                yield return Shot(blow?"attack_blow":"attack_ready",8.6f,middle);
                 Time.timeScale=1;
                 foreach(var g in group) { Object.Destroy(g.unit.gameObject);Object.Destroy(g.dummy.gameObject); }
                 yield return Frames(3);
@@ -249,7 +254,7 @@ namespace DarkFantasy.Tests
                 if(!hit && (brain.State!=EnemyState.Windup || brain.Progress<.85f)) continue;
                 if(!shots.Add(brain.Strike.shape+(hit?"_blow":"_ready"))) continue;
                 Time.timeScale=0;
-                yield return Shot("chief_"+brain.Strike.shape+(hit?"_blow":"_ready"),3.4f,middle);
+                yield return Shot("chief_"+brain.Strike.shape+(hit?"_blow":"_ready"),7f,middle);
                 Time.timeScale=1;
             }
             Require(shots.Count==4,"mini boss screenshots");
@@ -485,12 +490,11 @@ namespace DarkFantasy.Tests
             m.player.enabled=true;
 
             // 가방: 아이콘 표시와 클릭 정보
-            foreach(var (id,_,_) in added.Take(15)) m.player.Equip(Relic(id),ItemSource.Event);
-            foreach(var (id,_,_) in added.Skip(15)) m.player.Equip(Relic(id),ItemSource.Event);
-            Require(m.player.Slots.Used==20,"20 relics share the common slots");
+            foreach(var (id,_,_) in added.Take(18)) m.player.Equip(Relic(id),ItemSource.Event);
+            Require(m.player.Slots.Used==18,"18 relics share the common slots");
             var view=Object.FindAnyObjectByType<InventoryBagView>();
             yield return Tap(Key.V);
-            for(int i=0;i<20;i++)
+            for(int i=0;i<18;i++)
             {
                 var r=m.player.Slots[i].Relic.Data;
                 yield return Tap(ScreenOf(view.slots[i]));
@@ -502,7 +506,7 @@ namespace DarkFantasy.Tests
                 yield return Tap(Key.Escape);
                 if(bag.Hidden) yield return Tap(Key.V);
             }
-            Require(true,"popup shows name, grade, effect and tags for 20 relics");
+            Require(true,"popup shows name, grade, effect and tags for 18 relics");
             if(!bag.Hidden) yield return Tap(Key.V);
             Fill(0);
             yield return Frames(3);

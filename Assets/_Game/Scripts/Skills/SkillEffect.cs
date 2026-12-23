@@ -14,6 +14,12 @@ namespace DarkFantasy
         bool finished;
         HashSet<Health> volleyHits;
         float multiplier;
+        // 시전자 지속 효과: 걸어 둔 능력치와 적마다 다음에 맞을 수 있는 시각
+        StatModifier haste;
+        bool applied;
+        Dictionary<Health, float> struck;
+        public float Left => skill == null ? 0 : Mathf.Max(0, skill.Data.duration - age);
+        public float Age => age;
         public float Size { get; private set; }
         public SkillInstance Source => skill;
         public Vector2 Direction => cast.Direction;
@@ -33,6 +39,18 @@ namespace DarkFantasy
             if (source.Owner.InTown)
                 foreach (var part in obj.GetComponentsInChildren<Renderer>(true))
                     part.sortingOrder = TownController.Depth(cast.Origin.y) + 40;
+            if (d.execution == SkillExecution.OwnerState)
+            {
+                // 지속 중에 다시 쓰면 겹치지 않고 새로 시작한다. 적마다 맞는 간격은 이어 받는다.
+                foreach (var running in source.running) effect.struck ??= running.struck;
+                source.StopEffects();
+                source.running.Add(effect);
+                // 범위가 없는 효과는 스킬 크기 보너스로 그림만 커지지 않게 한다.
+                if (!d.Spins) obj.transform.localScale = Vector3.one;
+                obj.transform.position = source.Owner.transform.position;
+                effect.Apply();
+                return;
+            }
             source.running.Add(effect);
             effect.nextTick = d.tickInterval;
             if (d.execution == SkillExecution.Projectile)
@@ -53,6 +71,47 @@ namespace DarkFantasy
             if (d.execution != SkillExecution.PersistentArea) effect.Pulse();
         }
 
+        void Apply()
+        {
+            var d = skill.Data;
+            var stats = skill.Owner.Stats;
+            applied = true;
+            if (d.attackSpeedBonus > 0) stats.SetModifier(haste = new StatModifier(StatKind.AttackSpeed, d.attackSpeedBonus), true);
+            if (d.damageTakenScale != 1) stats.Health.FinalDamageScale = d.damageTakenScale;
+            struck ??= new();
+        }
+
+        // 어떤 이유로 끝나도 걸어 둔 효과를 한 번만 되돌린다.
+        void Release()
+        {
+            if (!applied) return;
+            applied = false;
+            if (skill == null || !skill.Owner) return;
+            var stats = skill.Owner.Stats;
+            if (haste != null) stats.SetModifier(haste, false);
+            if (skill.Data.damageTakenScale != 1) stats.Health.FinalDamageScale = 1;
+        }
+
+        void Spin()
+        {
+            var d = skill.Data;
+            Vector2 center = skill.Owner.transform.position;
+            skill.Owner.Targeting.Area(center, cast.Direction, d, d.radius * Size, targets);
+            int limit = Mathf.Min(d.maxTargets, targets.Count);
+            for (int i = 0; i < limit && !finished; i++)
+            {
+                if (struck.TryGetValue(targets[i], out float next) && Time.time < next - .001f) continue;
+                struck[targets[i]] = Time.time + d.tickInterval;
+                SkillExecutor.Hit(skill, targets[i]);
+            }
+        }
+
+        // 물리 이동이 끝난 위치를 따라간다.
+        void LateUpdate()
+        {
+            if (!finished && applied && skill.Owner) transform.position = skill.Owner.transform.position;
+        }
+
         void Pulse()
         {
             var d = skill.Data;
@@ -68,6 +127,12 @@ namespace DarkFantasy
             var d = skill.Data;
             float dt = Time.deltaTime;
             age += dt;
+            if (d.execution == SkillExecution.OwnerState)
+            {
+                if (age >= d.duration) Finish();
+                else if (d.Spins && !skill.Owner.Stats.Health.Effects.Frozen) Spin();
+                return;
+            }
             if (d.execution == SkillExecution.Projectile)
             {
                 float available = d.duration > 0 ? Mathf.Clamp(d.duration - (age - dt), 0, dt) : dt;
@@ -103,10 +168,15 @@ namespace DarkFantasy
             if (finished) return;
             finished = true;
             skill?.running.Remove(this);
+            Release();
             gameObject.SetActive(false);
             Destroy(gameObject);
         }
 
-        void OnDestroy() => skill?.running.Remove(this);
+        void OnDestroy()
+        {
+            skill?.running.Remove(this);
+            Release();
+        }
     }
 }

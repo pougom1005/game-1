@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: warrior
   displayName: "\uC804\uC0AC"
-  description: "\uB300\uAC80\uC73C\uB85C \uC5EC\uB7EC \uB300\uC0C1\uC744 \uB3D9\uC2DC\uC5D0 \uACF5\uACA9\uD558\uB294 \uADFC\uC811 \uC804\uC0AC."
+  description: "철검, 방패검, 대검 가운데 하나를 골라 싸우는 근접 전사."
   icon: {fileID: 21300000, guid: 2b8991efc1c89af4b846c310d1672b1a, type: 3}
   baseStats:
     maxHealth: 100
@@ -44,6 +44,8 @@ MonoBehaviour:
   passives: []
   exclusiveWeapons:
   - {fileID: 11400000, guid: 1acc21b82c708704d82c11330309d084, type: 2}
+  - {fileID: 11400000, guid: f277dffa46ffefc52b52d9613d303b8d, type: 2}
+  - {fileID: 11400000, guid: d4c41457ceb761b9bf402f5c773cd17d, type: 2}
   excludedSkillTags:
     attackTags: 
     elementTags: 

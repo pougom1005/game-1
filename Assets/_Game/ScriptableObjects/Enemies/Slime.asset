@@ -26,9 +26,9 @@ MonoBehaviour:
   trait: "\uB0AE\uC740 \uACF5\uACA9\uB825\uACFC \uB192\uC740 \uCCB4\uB825"
   id: Slime
   displayName: "\uC2AC\uB77C\uC784"
-  description: "\uC784\uC2DC \uD14C\uC2A4\uD2B8 \uC678\uD615"
-  icon: {fileID: 21300000, guid: 8d9bcf129cbe3724bb5692ea039deaf7, type: 3}
-  sprite: {fileID: 21300000, guid: 8d9bcf129cbe3724bb5692ea039deaf7, type: 3}
+  description: "\uBAB8\uC744 \uD295\uACA8 \uB36E\uCE58\uB294 \uB048\uC801\uD55C \uB369\uC5B4\uB9AC."
+  icon: {fileID: 21300000, guid: 44bfb400bf3ac2cb546fb15de71bdc20, type: 3}
+  sprite: {fileID: 21300000, guid: 44bfb400bf3ac2cb546fb15de71bdc20, type: 3}
   prefab: {fileID: 8041143813269201064, guid: 97489277980776d4586a106fae76cedb, type: 3}
   rank: 0
   rewards: {fileID: 0}
@@ -51,8 +51,8 @@ MonoBehaviour:
   motion: 5
   weapon: {fileID: 0}
   projectile: {fileID: 0}
-  windupPose: {fileID: 21300000, guid: 1aba2e6098b0e46e1d9b33f3f5f46647, type: 3}
-  strikePose: {fileID: 21300000, guid: a532a78a740eaf95fb9d56e47c990c3c, type: 3}
+  windupPose: {fileID: 21300000, guid: ed6a98650e704b3089e2d3e88eb724bd, type: 3}
+  strikePose: {fileID: 21300000, guid: a74a25012e527072f004db3d287c5b40, type: 3}
   swing: {r: .6, g: 1, b: .65, a: 1}
   attackAngle: 200
   shotWidth: 1
@@ -60,3 +60,4 @@ MonoBehaviour:
   hitPoint: 0.7
   attackCooldown: 1.1
   specials: []
+  bodyRadius: 0.4

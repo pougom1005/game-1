@@ -26,9 +26,9 @@ MonoBehaviour:
   trait: "\uB192\uC740 \uCCB4\uB825"
   id: Zombie
   displayName: "\uC880\uBE44"
-  description: "\uC784\uC2DC \uD14C\uC2A4\uD2B8 \uC678\uD615"
-  icon: {fileID: 21300000, guid: 8d9bcf129cbe3724bb5692ea039deaf7, type: 3}
-  sprite: {fileID: 21300000, guid: 8d9bcf129cbe3724bb5692ea039deaf7, type: 3}
+  description: "\uC369\uC740 \uC190\uD1B1\uC744 \uD718\uB450\uB974\uBA70 \uB05D\uC5C6\uC774 \uB2E4\uAC00\uC624\uB294 \uC2DC\uCCB4."
+  icon: {fileID: 21300000, guid: ca44dc95a5383ab818190134b9323593, type: 3}
+  sprite: {fileID: 21300000, guid: ca44dc95a5383ab818190134b9323593, type: 3}
   prefab: {fileID: 8041143813269201064, guid: 97489277980776d4586a106fae76cedb, type: 3}
   rank: 0
   rewards: {fileID: 0}
@@ -51,8 +51,8 @@ MonoBehaviour:
   motion: 4
   weapon: {fileID: 21300000, guid: 64436fb09f22597e79f9690eceefaf80, type: 3}
   projectile: {fileID: 0}
-  windupPose: {fileID: 21300000, guid: 1aba2e6098b0e46e1d9b33f3f5f46647, type: 3}
-  strikePose: {fileID: 21300000, guid: a532a78a740eaf95fb9d56e47c990c3c, type: 3}
+  windupPose: {fileID: 21300000, guid: 5c18bea2b1249f1b542e55bb7f066cec, type: 3}
+  strikePose: {fileID: 21300000, guid: 295e95024416adc370fa4efd184ae5dc, type: 3}
   swing: {r: .8, g: .95, b: .5, a: 1}
   attackAngle: 120
   shotWidth: 1
@@ -60,3 +60,4 @@ MonoBehaviour:
   hitPoint: 0.45
   attackCooldown: 1.3
   specials: []
+  bodyRadius: 0.38

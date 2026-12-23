@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69c4fa6e0522bc47eed70cee966d11ee, type: 3}
+  m_Name: Skeleton
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.EnemyRaceData
+  id: skeleton
+  title: "\uC2A4\uCF08\uB808\uD1A4"
+  basic:
+    enemy: {fileID: 11400000, guid: 84e9f570e8618fb4a87e523ab711e885, type: 2}
+    elite: {fileID: 0}
+    weight: 1
+  variantType: 1
+  variants:
+  - enemy: {fileID: 11400000, guid: 694040b2bda1278f1a85f9817c48168c, type: 2}
+    elite: {fileID: 0}
+    weight: 1
+  - enemy: {fileID: 11400000, guid: 758851299a292cea2b812c2d67629b65, type: 2}
+    elite: {fileID: 0}
+    weight: 1
+  - enemy: {fileID: 11400000, guid: 4672ba045c0d1cb61e2b5f01639b02df, type: 2}
+    elite: {fileID: 0}
+    weight: 1
+  - enemy: {fileID: 11400000, guid: 69bb9993704816f8d96ca78865221064, type: 2}
+    elite: {fileID: 0}
+    weight: 1
+  squad: 0
