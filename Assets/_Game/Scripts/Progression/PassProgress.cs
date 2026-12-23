@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 using DarkFantasy.Data;
@@ -11,6 +11,7 @@ namespace DarkFantasy
         public int level,xp;
         public bool premium,complete;
         public List<int> claimed=new();
+        public int[] quests=new int[7];
         public bool CanClaim(PassData data,int index,bool paid)
         {
             if (!data || data.id!=id || index<0 || index>=level || index>=data.levels.Length ||
@@ -52,6 +53,22 @@ namespace DarkFantasy
             Notify();
             return true;
         }
+        internal static void Quest(Goal goal)
+        {
+            var pass=ActivePass;
+            if(!pass) return;
+            var track=Record.Track(pass);
+            if(track.level>=50) return;
+            int i=goal switch
+            {
+                Goal.Chest=>3, Goal.Skill=>4, Goal.Relic=>5, Goal.Clear=>6,
+                _=>KillGroup(goal)
+            };
+            if(i<0 || pass.targets[i]<1 || ++track.quests[i]<pass.targets[i]) return;
+            track.quests[i]=0;
+            EarnXP(pass.experience[i]);
+        }
+
         internal static void EarnXP(int amount)
         {
             var data=ActivePass;

@@ -84,6 +84,10 @@ namespace DarkFantasy
             Health.RestoreFull();
         }
 
+        internal float BasicBonus {get;private set;}
+        internal float MeleeBonus {get;private set;}
+        internal float OutgoingBonus {get;private set;}
+
         internal void ApplyProgress()
         {
             Class = Campaign.Job;
@@ -98,7 +102,7 @@ namespace DarkFantasy
             {
                 int rank = profile.Rank(Class.id,passive.id);
                 if (rank>0 && rank<=passive.ranks.Length)
-                    modifiers.Add(new StatModifier(Class.id+"/"+passive.id,passive.stat,passive.ranks[rank-1].totalBonus));
+                    modifiers.Add(new StatModifier(Class.id+"/"+passive.id,passive.stat,passive.ranks[rank-1].totalBonus,passive.mode));
             }
             RefreshStats();
         }
@@ -146,6 +150,9 @@ namespace DarkFantasy
             values.criticalMultiplier = Mathf.Max(0, Modified(StatKind.CritMultiplier, values.criticalMultiplier));
             values.cooldownReduction = Mathf.Clamp01(Modified(StatKind.CooldownReduction, values.cooldownReduction));
             SkillCooldownBonus = Modified(StatKind.SkillCooldownReduction, 0);
+            BasicBonus=Modified(StatKind.BasicDamage,1)-1;
+            MeleeBonus=Modified(StatKind.MeleeDamage,1)-1;
+            OutgoingBonus=Modified(StatKind.OutgoingDamage,1)-1;
             var buff = Health.Effects.Get(StatusEffectType.Blessing);
             if (buff != null)
             {

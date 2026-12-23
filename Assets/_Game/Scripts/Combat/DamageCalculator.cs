@@ -24,6 +24,7 @@ namespace DarkFantasy
         public readonly SynergyController Synergies;
         public readonly SynergyModifiers Bonuses;
         public readonly float AttackPortion;
+        internal readonly float BasicBonus,MeleeBonus,OutgoingBonus;
         public DamageCause Cause => IsStatusDamage ? DamageCause.Status :
             OriginRelic != null ? DamageCause.Relic : Item is CommonSkillData ? DamageCause.Skill :
             Item is WeaponData ? DamageCause.Weapon : DamageCause.Other;
@@ -41,6 +42,13 @@ namespace DarkFantasy
             SynergyModifiers snapshot = null, float? attackPortion = null,bool environment=false)
         {
             Environment=environment;
+            BasicBonus=MeleeBonus=OutgoingBonus=0;
+            if(team==Faction.Player && attacker && attacker.TryGetComponent<CharacterStats>(out var stats))
+            {
+                BasicBonus=stats.BasicBonus;
+                MeleeBonus=stats.MeleeBonus;
+                OutgoingBonus=stats.OutgoingBonus;
+            }
             if (attacker && team==Faction.Enemy && attacker.TryGetComponent<Health>(out var source)) power*=1+source.ZoneAttack;
             Synergies = attacker && team == Faction.Player ? attacker.GetComponent<SynergyController>() : null;
             Bonuses = snapshot ?? (Synergies ? Synergies.Bonuses : null);
@@ -107,9 +115,12 @@ namespace DarkFantasy
             float Bonus(SynergyEffect type) => mods?.Value(type,scope,mask) ?? 0;
             // 물리 공격력은 고정 스킬 피해가 아닌 공격력 계수 부분에만 반영한다.
             float damage = (info.BaseDamage + info.AttackPortion * Bonus(SynergyEffect.Attack)) * info.Multiplier;
+            // 영구 피해 보너스는 기존 공격 유형별 계산과 전체 피해 단계에 합류한다.
+            float melee=(mask & (1<<TagCounter.Key(AttackTag.Melee)))!=0?info.MeleeBonus:0;
+            float basic=info.Cause==DamageCause.Weapon?info.BasicBonus:0;
             damage *= Combine(info.Synergies && info.Synergies.multiplyDamageBonuses, Bonus(SynergyEffect.SkillDamage),
-                Bonus(SynergyEffect.MeleeDamage), Bonus(SynergyEffect.RangedDamage),
-                Bonus(SynergyEffect.BasicDamage), Bonus(SynergyEffect.ElementDamage));
+                Bonus(SynergyEffect.MeleeDamage)+melee, Bonus(SynergyEffect.RangedDamage),
+                Bonus(SynergyEffect.BasicDamage)+basic, Bonus(SynergyEffect.ElementDamage));
             float chance = CriticalChance(info);
             bool critical = rollCritical && (chance >= 1f || (chance > 0f && Random.value < chance));
             if (critical) damage *= info.CriticalMultiplier;
@@ -118,8 +129,9 @@ namespace DarkFantasy
             if (mods != null)
             {
                 bool blessed = info.Synergies && info.Synergies.Blessed;
-                damage *= 1 + mods.Value(SynergyEffect.Outgoing,scope,mask,blessed);
+                damage *= 1 + info.OutgoingBonus + mods.Value(SynergyEffect.Outgoing,scope,mask,blessed);
             }
+            else damage *= 1+info.OutgoingBonus;
             return new DamageResult(info, critical, Mathf.Max(0, damage * (1f + takenIncrease)));
         }
     }

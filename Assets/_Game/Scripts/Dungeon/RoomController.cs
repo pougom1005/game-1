@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using DarkFantasy.Data;
 
 namespace DarkFantasy
@@ -142,16 +142,21 @@ namespace DarkFantasy
                 door.Set(this, Room.Neighbor(door.direction)!=null, Room.State==RoomState.InCombat);
         }
 
+        readonly System.Collections.Generic.HashSet<EnemyData> paid=new();
         void OnDefeated(EnemyData enemy)
         {
-            if (Owner.Current!=this || Owner.Run.Ended) return;
+            // 최초 편성에서 생성한 복사본만 한 번 정산한다. 재소환 개체는 제외한다.
+            if (Owner.Current!=this || Owner.Run.Ended || !copies.Contains(enemy) || !paid.Add(enemy)) return;
             bool final=Owner.Run.Final && Room.Type==RoomType.Boss;
-            Campaign.Report(Room.Type switch
+            var grade=Room.Type switch
             {
                 RoomType.Boss=>final?Goal.FinalBoss:Goal.Boss,
                 RoomType.MiniBoss=>Goal.MiniBoss,
                 _=>enemy.rank==EnemyRank.Elite?Goal.Elite:Goal.Normal
-            });
+            };
+            Owner.Run.Payout.AddKill(Owner.Run,grade);
+            Campaign.Discover(enemy);
+            Campaign.Report(grade);
             if (final) return;
             Owner.Run.Economy.Defeat(enemy);
         }

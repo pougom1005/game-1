@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 using DarkFantasy.Data;
 
@@ -16,6 +16,17 @@ namespace DarkFantasy
         public bool advanceStoredCooldowns;
         PlayerAim aim;
         WeaponController weapon;
+        public SkillInstance WeaponSkill {get;private set;}
+
+        // 실행기만 공유하고 자동 시전 목록과 장비 태그에는 등록하지 않는다.
+        internal void UseWeaponSkill(Vector2 direction)
+        {
+            var skill=WeaponSkill;
+            if(!weapon || weapon.InTown || skill==null || !skill.Ready) return;
+            Targeting.BeginFrame();
+            if(!Targeting.TrySelect(skill,direction,out var cast) || !SkillExecutor.Execute(skill,cast)) return;
+            skill.Restart();
+        }
         readonly System.Collections.Generic.List<SkillInstance> activeSkills = new(EquipmentRules.SharedSlotCount);
         public CharacterStats Stats { get; private set; }
         public SynergyController Synergies { get; private set; }
@@ -64,7 +75,16 @@ namespace DarkFantasy
             StopEffects();
         }
 
-        void Start() => ResetLoadout();
+        void Start()
+        {
+            ResetLoadout();
+            var ability=weapon && weapon.Equipped ? weapon.Equipped.uniqueAbility : null;
+            if(ability && ability.isCooldownDefined && ability.cooldownSeconds>0)
+            {
+                WeaponSkill=new SkillInstance(ability,this,-1);
+                WeaponSkill.Activate();
+            }
+        }
         public void ResetLoadout()
         {
             // 유물은 유지하고 공용 스킬만 초기화한다.
@@ -88,7 +108,9 @@ namespace DarkFantasy
             if (!CanAcquire(item,source) || index<0 || index>=Slots.Capacity || Slots[index]!=null) return -1;
             if (item is RelicData && !TryGetComponent<RelicController>(out _))
                 gameObject.AddComponent<RelicController>();
-            return Slots.Equip(item, this,index,source);
+            int placed=Slots.Equip(item,this,index,source);
+            if(placed>=0) Campaign.Acquired(item,source);
+            return placed;
         }
 
         // 획득 조건과 기존 아이템 처리 정책은 교체를 요청한 쪽에서 결정한다.
@@ -98,7 +120,9 @@ namespace DarkFantasy
             if (!CanAcquire(item,source) || !Slots.CanReplace(slot,item,source)) return false;
             if (item is RelicData && !TryGetComponent<RelicController>(out _))
                 gameObject.AddComponent<RelicController>();
-            return Slots.Replace(slot, item, this, out previous,source);
+            if(!Slots.Replace(slot,item,this,out previous,source)) return false;
+            Campaign.Acquired(item,source);
+            return true;
         }
 
         public bool Unequip(int slot) => Slots.Remove(slot);
@@ -110,6 +134,7 @@ namespace DarkFantasy
 
         void StopEffects()
         {
+            WeaponSkill?.StopEffects();
             foreach (var skill in activeSkills) skill.StopEffects();
         }
 
@@ -134,6 +159,7 @@ namespace DarkFantasy
         void Update()
         {
             if (Time.timeScale <= 0 || Stats.Health.IsDead) return;
+            WeaponSkill?.Advance(Time.deltaTime);
             if (advanceStoredCooldowns)
                 for (int i=SharedSlots.EquippedCapacity;i<Slots.Capacity;i++)
                 {

@@ -19,6 +19,11 @@ namespace DarkFantasy.Data
             new("악몽",1.5,1.2,1.7,2),new("지옥",1.8,1.35,2.2,3),new("심연",2.3,1.5,3,4)
         };
         public float awakeningDamage=1.5f;
+        [Header("영구 재화 · 1~5층 / 일반, 엘리트, 중간, 층, 최종 보스")]
+        public int[] floorPayout={1000,2000,3000,4000,5000};
+        public int[] killPayout={10,100,300,500,1000};
+        public double payoutGrowth=1.3;
+        public int awakeningPayout=5;
         [Tooltip("전체 공용 후보 · 테마 목록이 있으면 해당 목록 우선")]
         public EnemyData[] monsters;
         public EnemyData finalBoss;

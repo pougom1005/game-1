@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using DarkFantasy.Data;
 using UnityEngine;
@@ -76,7 +76,7 @@ namespace DarkFantasy
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
-            PeriodKey=_=>"preview";
+            PeriodKey=s=>PeriodAt(DateTime.UtcNow,s);
             Record = new();
             Rules = null;
             Job = null;
@@ -93,6 +93,7 @@ namespace DarkFantasy
             if (Rules) return;
             store = storage;
             Record = store?.Load() ?? new();
+            Record.Upgrade();
         }
 
         internal static void Arrive(GrowthData rules)
@@ -107,6 +108,8 @@ namespace DarkFantasy
                 Connect(new LocalProgressStore(directory,MockPurchaseService.Available));
             }
             Rules = rules;
+            if(string.IsNullOrEmpty(Record.activePass) && rules.passes.Length==1 && rules.passes[0])
+                Record.activePass=rules.passes[0].id;
             Running = false;
             var group = Array.Find(rules.classes,x=>x.job.id==Record.jobId && Record.Hero(x.job.id).owned) ?? rules.classes[0];
             Job = group.job;
@@ -114,6 +117,7 @@ namespace DarkFantasy
             if (!Weapon) Weapon = Array.Find(Job.exclusiveWeapons,x=>Valid(Job,x));
             Record.jobId = Job.id;
             Record.weaponId = Weapon ? Weapon.id : "";
+            RefreshGuild();
             Time.timeScale = 1;
         }
 
@@ -146,7 +150,7 @@ namespace DarkFantasy
         static bool Transact(CurrencyType currency,int delta,string key,Action commit)
         {
             long after = (long)Balance(currency)+delta;
-            if (busy || delta==0 || after<0 || after>int.MaxValue || string.IsNullOrWhiteSpace(key) ||
+            if (busy || delta==0 || after<0 || after>int.MaxValue || string.IsNullOrWhiteSpace(key) || Record.receipts.Contains(key) ||
                 currency is not (CurrencyType.ManaStone or CurrencyType.AwakeningStone) ||
                 !transactions.Add(key)) return false;
             busy = true;
@@ -155,6 +159,7 @@ namespace DarkFantasy
                 if (currency==CurrencyType.ManaStone) Record.mana=(int)after;
                 else Record.awakening=(int)after;
                 commit?.Invoke();
+                Record.receipts.Add(key);
                 Notify();
                 return true;
             }
@@ -207,29 +212,30 @@ namespace DarkFantasy
             return Travel("LabyrinthTest",true);
         }
 
-        internal static void Unlock()
-        {
-            if (!Running || Record.unlocked || Destination!=LabyrinthKind.TrialLabyrinth) return;
-            Record.unlocked=true;
-            Notify();
-        }
-
         internal static void Settle(LabyrinthRunState run)
         {
-            if (!Running || settled || !run.Ended || run.Data.kind!=Destination || run.Tier!=Tier) return;
+            if(!Running || settled || !run.Ended || run.Data.kind!=Destination || run.Tier!=Tier ||
+                string.IsNullOrEmpty(runId) || Record.lastSettlement==runId) return;
             settled=true;
-            if (!run.Cleared || !run.Final) { Notify(); return; }
-            Report(Goal.Clear);
-            Report(Goal.TierClear);
-            int next=Math.Min(4,run.Tier+1);
+            Record.lastSettlement=runId;
+            run.Payout.Record(run,Record.History(Destination,Tier));
             bool trial=Destination==LabyrinthKind.TrialLabyrinth;
-            int amount=(int)Math.Round((trial?Rules.trialReward:Rules.awakeningReward)*run.Balance.ranks[run.Tier].reward);
-            Transact(run.Data.Reward,amount,"clear/"+runId,()=>
+            if(run.Cleared && run.Final)
             {
-                if (trial) Record.trialTier=Math.Max(next,Record.trialTier);
+                Report(Goal.Clear);
+                Report(Goal.TierClear);
+                int next=Math.Min(4,Tier+1);
+                if(trial)
+                {
+                    Record.unlocked=true;
+                    Record.trialTier=Math.Max(next,Record.trialTier);
+                }
                 else Record.awakeningTier=Math.Max(next,Record.awakeningTier);
-                Reward=amount;
-            });
+            }
+            // 해금, 기록, 최종 보상은 결과 창을 열기 전에 한 번만 저장한다.
+            Reward=Math.Min(run.Payout.Amount,int.MaxValue-(trial?Record.mana:Record.awakening));
+            if(trial) Record.mana+=Reward; else Record.awakening+=Reward;
+            Notify();
         }
 
         public static bool Return() => Running && settled && Travel("Town",false);

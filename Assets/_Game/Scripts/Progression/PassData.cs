@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using UnityEngine;
 namespace DarkFantasy.Data
@@ -23,14 +23,17 @@ namespace DarkFantasy.Data
     {
         public string id,title;
         public const int Price=12000;
-        [Header("테스트 경험치 설정")]
+        [Header("출시 목표 간격 · 구매 후 만료 없음")]
+        [Min(1)] public int releaseIntervalMonths=3;
         [Min(1)] public int defaultRequired=1000;
-        [Min(0)] public int killXP, roomXP, clearXP;
+        [Header("반복 퀘스트 · 일반, 엘리트, 보스, 상자, 스킬, 유물, 정복")]
+        public int[] targets={100,10,10,10,30,30,3};
+        public int[] experience={500,1000,1000,500,500,500,2000};
         public PassLevelRewardData[] levels=new PassLevelRewardData[50];
         public int Required(int i)=>Math.Max(1,levels[i].required>0?levels[i].required:defaultRequired);
         public bool ValidTotals()
         {
-            if(levels.Length!=50 || levels[49].free.tickets!=1 || !levels[49].premium.skin) return false;
+            if(levels.Length!=50 || Enumerable.Range(0,50).Any(i=>Required(i)!=1000)) return false;
             bool Check(TrackReward[] rows,int diamond,int mana,int awakening,int tickets,int skins)=>
                 rows.All(x=>x.Valid) && rows.Sum(x=>(long)x.diamonds)==diamond && rows.Sum(x=>(long)x.mana)==mana &&
                 rows.Sum(x=>(long)x.awakening)==awakening && rows.Sum(x=>(long)x.tickets)==tickets && rows.Count(x=>x.skin)==skins;

@@ -1,4 +1,4 @@
-%YAML 1.1
+﻿%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!114 &11400000
 MonoBehaviour:
@@ -13,119 +13,119 @@ MonoBehaviour:
   m_Name: TestGrowth
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.GrowthData
   levels:
-  - cost: 200
+  - cost: 182
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 432
+  - cost: 395
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 664
+  - cost: 605
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 896
+  - cost: 818
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 1128
+  - cost: 709
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 1360
+  - cost: 854
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 1592
+  - cost: 1000
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 1824
+  - cost: 1146
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 2056
+  - cost: 1291
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 2288
+  - cost: 1663
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 2520
+  - cost: 1831
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 2752
+  - cost: 2000
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 2984
+  - cost: 2169
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 3216
+  - cost: 2337
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 3448
+  - cost: 3173
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 3680
+  - cost: 3387
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 3912
+  - cost: 3600
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 4144
+  - cost: 3813
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 4376
+  - cost: 4027
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 4608
+  - cost: 4543
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 4840
+  - cost: 4771
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 5072
+  - cost: 5000
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 5304
+  - cost: 5229
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 5536
+  - cost: 5457
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 5768
+  - cost: 7402
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 6000
+  - cost: 7701
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 6232
+  - cost: 7998
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 6464
+  - cost: 8295
     health: 3
     attack: 1
     defense: 0.5
-  - cost: 6704
+  - cost: 8604
     health: 3
     attack: 1
     defense: 0.5
@@ -133,61 +133,102 @@ MonoBehaviour:
   - job: {fileID: 11400000, guid: 4944e5f42003d95aa7b99232af1b5c1a, type: 2}
     passives:
     - id: warrior_test_0
-      title: "\uAC15\uAC74"
-      description: "\uCD5C\uB300 \uC0DD\uBA85\uB825 \uC99D\uAC00"
+      title: "강인한 육체"
+      description: "최대 체력 +4% / 단계"
       stat: 0
+      mode: 1
       ranks:
-      - cost: 32000
-        totalBonus: 10
-      - cost: 48000
-        totalBonus: 20
+      - cost: 5000
+        totalBonus: 0.04
+      - cost: 10000
+        totalBonus: 0.08
+      - cost: 15000
+        totalBonus: 0.12
+      - cost: 20000
+        totalBonus: 0.16
+      - cost: 30000
+        totalBonus: 0.2
     - id: warrior_test_1
-      title: "\uD22C\uC9C0"
-      description: "\uACF5\uACA9\uB825 \uC99D\uAC00"
-      stat: 1
+      title: "무기 숙련"
+      description: "기본 공격 피해 +5% / 단계"
+      stat: 9
+      mode: 1
       ranks:
-      - cost: 44000
-        totalBonus: 2
-      - cost: 66000
-        totalBonus: 4
+      - cost: 10000
+        totalBonus: 0.05
+      - cost: 15000
+        totalBonus: 0.1
+      - cost: 20000
+        totalBonus: 0.15
+      - cost: 25000
+        totalBonus: 0.2
+      - cost: 30000
+        totalBonus: 0.25
     - id: warrior_test_2
-      title: "\uCCA0\uAC11"
-      description: "\uBC29\uC5B4\uB825 \uC99D\uAC00"
+      title: "불굴의 의지"
+      description: "방어력 +5% / 단계"
       stat: 2
+      mode: 1
       ranks:
-      - cost: 56000
-        totalBonus: 2
-      - cost: 84000
-        totalBonus: 4
+      - cost: 10000
+        totalBonus: 0.05
+      - cost: 20000
+        totalBonus: 0.1
+      - cost: 30000
+        totalBonus: 0.15
+      - cost: 40000
+        totalBonus: 0.2
+      - cost: 50000
+        totalBonus: 0.25
     - id: warrior_test_3
-      title: "\uBD88\uAD74"
-      description: "\uCD5C\uB300 \uC0DD\uBA85\uB825 \uC99D\uAC00"
-      stat: 0
+      title: "전투 본능"
+      description: "치명타 확률 +2%p / 단계"
+      stat: 5
+      mode: 0
       ranks:
-      - cost: 68000
-        totalBonus: 10
-      - cost: 102000
-        totalBonus: 20
+      - cost: 15000
+        totalBonus: 0.02
+      - cost: 25000
+        totalBonus: 0.04
+      - cost: 35000
+        totalBonus: 0.06
+      - cost: 45000
+        totalBonus: 0.08
+      - cost: 60000
+        totalBonus: 0.1
     - id: warrior_test_4
-      title: "\uB9F9\uACF5"
-      description: "\uACF5\uACA9\uB825 \uC99D\uAC00"
-      stat: 1
+      title: "전장의 지배자"
+      description: "근거리 피해 +6% / 단계"
+      stat: 10
+      mode: 1
       ranks:
-      - cost: 88000
-        totalBonus: 2
-      - cost: 132000
-        totalBonus: 4
+      - cost: 20000
+        totalBonus: 0.06
+      - cost: 30000
+        totalBonus: 0.12
+      - cost: 40000
+        totalBonus: 0.18
+      - cost: 50000
+        totalBonus: 0.24
+      - cost: 70000
+        totalBonus: 0.3
     - id: warrior_test_5
-      title: "\uC218\uD638"
-      description: "\uBC29\uC5B4\uB825 \uC99D\uAC00"
-      stat: 2
+      title: "전사의 각성"
+      description: "전체 피해 +5% / 단계"
+      stat: 11
+      mode: 1
       ranks:
-      - cost: 112000
-        totalBonus: 2
-      - cost: 168000
-        totalBonus: 4
+      - cost: 30000
+        totalBonus: 0.05
+      - cost: 40000
+        totalBonus: 0.1
+      - cost: 50000
+        totalBonus: 0.15
+      - cost: 70000
+        totalBonus: 0.2
+      - cost: 90000
+        totalBonus: 0.25
   objectives: []
   passes:
   - {fileID: 11400000, guid: 4b4e47fafaf4e66479070ebda8b0c62f, type: 2}
-  awakeningReward: 50000
-  trialReward: 25000
+  provisionalCosts: 1

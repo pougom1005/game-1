@@ -48,6 +48,7 @@ namespace DarkFantasy
                         box.checksum!=Digest(profile+box.payload)) return null;
                     record=JsonUtility.FromJson<ProgressRecord>(box.payload);
                 }
+                record?.Upgrade();
                 return Valid(record)?record:null;
             }
             catch(Exception ex) { Debug.LogWarning("진행 기록 확인 실패 "+ex.Message); return null; }

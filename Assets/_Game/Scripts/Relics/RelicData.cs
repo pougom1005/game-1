@@ -18,7 +18,7 @@ namespace DarkFantasy.Data
     public enum RelicTrigger { Always, HealthRatio, HasStatus, PlayerState, BasicHit, SkillHit,
         DirectHit, Critical, Damaged, Kill, DodgeStarted, DodgeCompleted, StatusApplied, SkillCast }
     public enum StatKind { MaxHealth, Attack, Defense, MoveSpeed, AttackSpeed, CritChance, CritMultiplier,
-        CooldownReduction, SkillCooldownReduction }
+        CooldownReduction, SkillCooldownReduction, BasicDamage, MeleeDamage, OutgoingDamage }
     public enum ModifierMode { Flat, Percent }
 
     [System.Serializable]

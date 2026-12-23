@@ -32,11 +32,11 @@ namespace DarkFantasy
             Mode=ModifierMode.Percent;
             Amount=amount;
         }
-        internal StatModifier(string source, StatKind stat, float amount)
+        internal StatModifier(string source, StatKind stat, float amount,ModifierMode mode=ModifierMode.Flat)
         {
             ProgressionSource = source;
             Stat = stat;
-            Mode = ModifierMode.Flat;
+            Mode = mode;
             Amount = amount;
         }
 

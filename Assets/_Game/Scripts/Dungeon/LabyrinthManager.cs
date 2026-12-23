@@ -34,6 +34,7 @@ namespace DarkFantasy
         public bool Final => Floor==5 && StageNumber==5;
         public bool Ended { get; internal set; }
         public bool Cleared { get; internal set; }
+        public ExpeditionRewards Payout {get;}=new();
     }
 
     public sealed class LabyrinthManager : MonoBehaviour
@@ -57,6 +58,7 @@ namespace DarkFantasy
         public event Action<CurrencyType> RewardRequested;
         InventoryDebugPanel inventory;
         bool changing;
+        float nextResetCheck;
         int movedFrame = -1;
         public bool InsideExit => Current && Current.ExitPortal && !Run.Ended &&
             (Body.position-(Vector2)Current.ExitPortal.transform.position).sqrMagnitude <= 1.44f;
@@ -80,7 +82,6 @@ namespace DarkFantasy
             {
                 selection = Campaign.Destination;
                 RestoreUnlock(Campaign.Record.unlocked);
-                AwakeningUnlockRequested += Campaign.Unlock;
                 OnLabyrinthEnded += ShowResult;
                 if (!Begin(selection)) Debug.LogError("미궁 시작 설정을 확인하세요.",this);
                 return;
@@ -103,9 +104,8 @@ namespace DarkFantasy
 
         void OnDestroy()
         {
-            if(Campaign.Running) Campaign.Flush();
+            if(Campaign.Running && Run!=null && !Run.Ended) Campaign.Flush();
             Rewards?.Dispose();
-            AwakeningUnlockRequested -= Campaign.Unlock;
             OnLabyrinthEnded -= ShowResult;
             if (player && player.Stats && Hero) Hero.Died -= Fail;
         }
@@ -207,6 +207,7 @@ namespace DarkFantasy
 
         internal void Victory(RoomRuntimeData room)
         {
+            if(Run.Stage.Guardian==room) Run.Payout.ClearFloor(Run);
             if (Run.Stage.Guardian==room) BossDefeated?.Invoke(room);
             RoomCleared?.Invoke(room);
         }
@@ -229,6 +230,7 @@ namespace DarkFantasy
                 Rewards.Show(Run.Economy.Pending);
                 return false;
             }
+            Run.Payout.ClearFloor(Run);
             if (Run.Final) Finish(true);
             else if (Run.StageNumber==5) return Load(Run,Run.Floor+1,1);
             else return Load(Run,Run.Floor,Run.StageNumber+1);
@@ -236,6 +238,13 @@ namespace DarkFantasy
         }
 
         void Fail() => Finish(false);
+
+        public void Retire()
+        {
+            if(!Campaign.Running || !Ready) return;
+            Run.Payout.Retired=true;
+            Finish(false);
+        }
 
         void Finish(bool clear)
         {
@@ -258,12 +267,18 @@ namespace DarkFantasy
                 RewardRequested?.Invoke(Run.Data.Reward);
                 OnLabyrinthCleared?.Invoke();
             }
-            else OnLabyrinthFailed?.Invoke();
+            else if(!Run.Payout.Retired) OnLabyrinthFailed?.Invoke();
             OnLabyrinthEnded?.Invoke();
         }
 
         void Update()
         {
+            if(Run!=null && !Run.Ended) Run.Payout.Seconds+=Time.deltaTime;
+            if(Campaign.Running && Run!=null && !Run.Ended && Time.unscaledTime>=nextResetCheck)
+            {
+                nextResetCheck=Time.unscaledTime+1;
+                Campaign.RefreshGuild();
+            }
             if (Run!=null && !Run.Ended && Rewards.Tick()) return;
             var k = Keyboard.current;
             if (Campaign.Loading || k==null || (inventory && !inventory.Hidden)) return;
@@ -276,6 +291,7 @@ namespace DarkFantasy
             }
 #endif
             if (!Ready) return;
+            if(Campaign.Running && k.rKey.wasPressedThisFrame) { Retire(); return; }
             if (!k.eKey.wasPressedThisFrame) return;
             if(Current.NearMerchant) Rewards.VisitMerchant();
             else if (Current.NearChest) Rewards.Show(Current.Room.Chest);

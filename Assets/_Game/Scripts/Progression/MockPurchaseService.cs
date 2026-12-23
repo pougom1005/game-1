@@ -1,4 +1,4 @@
-using DarkFantasy.Data;
+﻿using DarkFantasy.Data;
 using System;
 using UnityEngine;
 
@@ -38,7 +38,7 @@ namespace DarkFantasy
             {
                 var fields=id.Split('/');
                 if(fields.Length!=2 || !int.TryParse(fields[1],out int won) ||
-                    won is not (1000 or 3000 or 5000 or 10000 or 20000)) return false;
+                    won<=0 || Array.IndexOf(fields[0]=="diamond"?Rules.diamondPrices:Rules.moonPrices,won)<0) return false;
                 if(fields[0]=="diamond") { if(!Credit(new TrackReward{diamonds=won/5})) return false; }
                 else if(fields[0]=="moon" && Record.moonstones<=int.MaxValue-won/10) Record.moonstones+=won/10;
                 else return false;

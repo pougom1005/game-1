@@ -5,7 +5,7 @@ using DarkFantasy.Data;
 namespace DarkFantasy
 {
     [DefaultExecutionOrder(-200)]
-    public sealed class TownController : MonoBehaviour
+    public sealed partial class TownController : MonoBehaviour
     {
         public GrowthData growth;
         public CharacterStats player;
@@ -17,8 +17,10 @@ namespace DarkFantasy
         TownView ui;
         float previousScale;
         bool account;
+        float nextResetCheck;
         internal void OpenAccount()
         {
+            ui.Prompt(null);
             account=true;
             ui.Account(this);
         }
@@ -27,6 +29,7 @@ namespace DarkFantasy
         {
             Campaign.Arrive(growth);
             player.transform.position=(Campaign.Returning ? returnPoint : startPoint).position;
+            PreparePlaza();
             player.GetComponent<Health>().ProtectedInTown=true;
             weapon=player.GetComponent<WeaponController>();
             weapon.InTown=true;
@@ -35,6 +38,7 @@ namespace DarkFantasy
         void Start()
         {
             ui=new TownView(transform);
+            ui.Hud(this);
             Campaign.Changed+=Refresh;
             Refresh();
         }
@@ -51,6 +55,11 @@ namespace DarkFantasy
         void Update()
         {
             if (Campaign.Loading) return;
+            if(Time.unscaledTime>=nextResetCheck)
+            {
+                nextResetCheck=Time.unscaledTime+1;
+                Campaign.RefreshGuild();
+            }
             var keys=Keyboard.current;
             if (Opened || account)
             {
@@ -59,9 +68,7 @@ namespace DarkFantasy
             }
             if(keys?.pKey.wasPressedThisFrame==true)
             {
-                previousScale=Time.timeScale;
-                Time.timeScale=0;
-                OpenAccount();
+                Menu(false);
                 return;
             }
             // 시설을 미리 연결하고 가장 가까운 상호작용 지점을 고른다.
@@ -69,7 +76,7 @@ namespace DarkFantasy
             TownFacility nearest=null;
             foreach (var f in facilities)
             {
-                if (!f || !f.isActiveAndEnabled) continue;
+                if (!f || !f.isActiveAndEnabled || !f.onMap) continue;
                 float d=(f.Point-(Vector2)player.transform.position).sqrMagnitude;
                 if (d<=f.radius*f.radius && d<best) { nearest=f; best=d; }
             }
@@ -78,13 +85,42 @@ namespace DarkFantasy
                 Nearest=nearest;
                 ui.Prompt(nearest);
             }
-            if (nearest && keys?.eKey.wasPressedThisFrame==true)
+            if (nearest && keys?.eKey.wasPressedThisFrame==true) Visit(nearest);
+        }
+
+        internal void Shortcut(FacilityKind kind)
+        {
+            if(kind==FacilityKind.Shop || kind==FacilityKind.Growth || kind==FacilityKind.Guild)
+                Visit(System.Array.Find(facilities,f=>f.kind==kind));
+        }
+
+        internal void Menu(bool settings)
+        {
+            if(Campaign.Loading || Opened || account) return;
+            previousScale=Time.timeScale;
+            Time.timeScale=0;
+            ui.Prompt(null);
+            account=true;
+            if(settings) ui.Settings(this);
+            else ui.OpenPass(this);
+        }
+
+        void Visit(TownFacility facility)
+        {
+            if (Campaign.Loading || Opened || account || !facility || !facility.isActiveAndEnabled) return;
+            previousScale=Time.timeScale;
+            Time.timeScale=0;
+            ui.Prompt(null);
+            ShowFacility(facility);
+        }
+
+        internal void ShowFacility(TownFacility facility)
+        {
+            if (ui.OpenSection(this,facility.kind)) account=true;
+            else
             {
-                Opened=nearest;
-                previousScale=Time.timeScale;
-                Time.timeScale=0;
-                ui.Prompt(null);
-                ui.Show(this,nearest);
+                Opened=facility;
+                ui.Show(this,facility);
             }
         }
 

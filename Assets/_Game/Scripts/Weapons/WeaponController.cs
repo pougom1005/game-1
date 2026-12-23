@@ -119,6 +119,11 @@ namespace DarkFantasy
             hitStop.Tick();
             if (InTown || Campaign.Loading || Time.timeScale <= 0 || hitStop.Active) return;
             if (striking) Advance();
+            if (uiCloseFrame!=Time.frameCount && UnityEngine.InputSystem.Mouse.current?.rightButton.wasPressedThisFrame==true)
+            {
+                aim.RefreshDirection();
+                GetComponent<SkillController>()?.UseWeaponSkill(aim.Direction);
+            }
             if (uiCloseFrame == Time.frameCount || !attack.action.WasPressedThisFrame()) return;
             aim.RefreshDirection();
             TryAttack(aim.Direction, Time.time);

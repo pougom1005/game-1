@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 using DarkFantasy.Data;
 
@@ -130,6 +130,12 @@ namespace DarkFantasy
             bool open = (inventory && !inventory.Hidden) || manager.Rewards?.Active==true;
             if (Keyboard.current?.lKey.wasPressedThisFrame == true) collapsed = !collapsed;
             bool live = run != null && !run.Ended && manager.Current;
+            view.Ability.gameObject.SetActive(live && !open);
+            var skill=manager.player.WeaponSkill;
+            var gear=hero.GetComponent<WeaponController>().Equipped;
+            view.AbilityIcon.sprite=skill!=null && skill.Data.icon ? skill.Data.icon : gear ? gear.icon : null;
+            view.AbilityIcon.enabled=view.AbilityIcon.sprite!=null;
+            view.AbilityTime.text=skill==null?"고유 스킬\n미지정":skill.Remaining>0?$"우클릭\n{skill.Remaining:F1}초":"우클릭\n준비";
             if(live) view.Map.Track(manager.Body.position-(Vector2)manager.Current.transform.position);
             view.Map.gameObject.SetActive(live && !open && !collapsed);
             view.Wallet.gameObject.SetActive(run != null && !open);

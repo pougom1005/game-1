@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Collections.Generic;
 using DarkFantasy.Data;
@@ -287,7 +287,6 @@ namespace DarkFantasy
             {
                 if (replace<0 ? player.Equip(item,offer.Source)<0 : !player.TryReplace(replace,item,out _,offer.Source)) return false;
                 offer.sold.Add(index);
-                if(item is RelicData) Campaign.Report(Goal.Relic);
                 if (offer.IsLevel)
                 {
                     levels.Dequeue();

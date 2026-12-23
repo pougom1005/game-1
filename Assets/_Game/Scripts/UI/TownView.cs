@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,13 +14,14 @@ namespace DarkFantasy
         readonly Font font;
         readonly RectTransform root;
         RectTransform overlay, panel;
-        Text wallet, prompt;
+        string wallet;
+        Text prompt, funds;
         LabyrinthKind destination;
         int tier;
         int page;
         TownFacility current;
-        static readonly Color gold=new Color32(233,193,124,255), paper=new Color32(238,232,219,255),
-            dim=new Color32(161,155,161,255), edge=new Color32(121,93,56,255),
+        static readonly Color gold=new Color32(211,212,216,255), paper=new Color32(238,232,219,255),
+            dim=new Color32(161,155,161,255), edge=new Color32(88,86,96,255),
             slate=new Color32(25,24,30,255), tile=new Color32(43,40,46,255);
 
         internal TownView(Transform parent,bool result=false)
@@ -30,7 +31,7 @@ namespace DarkFantasy
             root.SetParent(parent,false);
             var c=canvas.GetComponent<Canvas>();
             c.renderMode=RenderMode.ScreenSpaceOverlay;
-            c.sortingOrder=150;
+            c.sortingOrder=result ? 150 : 5000;
             var scaler=canvas.GetComponent<CanvasScaler>();
             scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution=new Vector2(1920,1080);
@@ -39,12 +40,51 @@ namespace DarkFantasy
                 new GameObject("Town Input",typeof(EventSystem),typeof(InputSystemUIInputModule)).transform.SetParent(root,false);
             font=Font.CreateDynamicFontFromOSFont(new[]{"Malgun Gothic","Arial"},24);
             if (result) return;
-            Label(root,"잿빛 광장",50,30,385,58,36,gold);
-            wallet=Label(root,"",0,35,720,50,26,paper,TextAnchor.MiddleRight);
-            Pin(wallet.rectTransform,Vector2.one,-50,-35);
             prompt=Label(root,"",0,0,460,64,27,gold,TextAnchor.MiddleCenter);
             Pin(prompt.rectTransform,new Vector2(.5f,0),0,95);
             prompt.gameObject.AddComponent<Outline>().effectDistance=new Vector2(2,-2);
+        }
+
+        public void Hud(TownController town)
+        {
+            var bar=Box(root,0,0,920,62,slate);
+            Pin(bar.rectTransform,new Vector2(.5f,1),0,-16);
+            funds=Label(bar.transform,"",10,0,900,62,23,paper,TextAnchor.MiddleCenter);
+            void Quick(string title,string glyph,int x,bool top,Action action)
+            {
+                var bg=Box(root,0,0,96,top?72:94,slate);
+                Pin(bg.rectTransform,top?Vector2.one:Vector2.right,x,top?-16:24);
+                bg.name=title;
+                bg.raycastTarget=true;
+                var b=bg.gameObject.AddComponent<Button>();
+                b.navigation=new Navigation{mode=Navigation.Mode.None};
+                b.targetGraphic=bg;
+                var colors=b.colors;
+                colors.highlightedColor=new Color(.72f,.8f,1);
+                b.colors=colors;
+                b.onClick.AddListener(()=>action());
+                var sign=Rect(bg.transform,"Icon",30,top?18:12,36,36).gameObject.AddComponent<TownSign>();
+                sign.SetIcon(glyph);
+                Box(bg.transform,0,0,96,3,new Color32(123,55,65,255));
+                sign.raycastTarget=false;
+                if(!top) Label(bg.transform,title,0,51,96,34,21,paper,TextAnchor.MiddleCenter);
+            }
+            Quick("설정","gear",-24,true,()=>town.Menu(true));
+            Quick("상점","bag",-342,false,()=>town.Shortcut(FacilityKind.Shop));
+            Quick("패스","flag",-236,false,()=>town.Menu(false));
+            Quick("성장","up",-130,false,()=>town.Shortcut(FacilityKind.Growth));
+            Quick("과제","task",-24,false,()=>town.Shortcut(FacilityKind.Guild));
+        }
+
+        public void Settings(TownController town)
+        {
+            Frame("설정",null,town.Close);
+            Label(panel,"전체 음량",60,190,350,60,26,paper);
+            Button("−",460,190,100,()=>{AudioListener.volume=Mathf.Clamp01(AudioListener.volume-.1f);Settings(town);});
+            Label(panel,$"{AudioListener.volume:P0}",580,190,150,60,26,paper,TextAnchor.MiddleCenter);
+            Button("+",750,190,100,()=>{AudioListener.volume=Mathf.Clamp01(AudioListener.volume+.1f);Settings(town);});
+            Button(Screen.fullScreen?"창 모드로 전환":"전체 화면으로 전환",60,315,790,()=>{Screen.fullScreen=!Screen.fullScreen;town.Close();});
+            Label(panel,"WASD 이동     E 시설 이용     P 여정의 기록     Esc 닫기",60,540,990,60,24,dim);
         }
 
         static void Pin(RectTransform r,Vector2 anchor,float x,float y)
@@ -100,7 +140,7 @@ namespace DarkFantasy
             b.targetGraphic=bg;
             var colors=b.colors;
             colors.normalColor=marked ? edge : tile;
-            colors.highlightedColor=new Color32(144,105,60,255);
+            colors.highlightedColor=new Color32(112,66,75,255);
             colors.pressedColor=slate;
             colors.disabledColor=new Color32(49,47,53,255);
             b.colors=colors;
@@ -111,7 +151,8 @@ namespace DarkFantasy
         public void Wallet()
         {
             var r=Campaign.Record;
-            wallet.text=$"마석  {r.mana:N0}      ◆      각성석  {r.awakening:N0}";
+            funds.text=$"마석  {r.mana:N0}       │       각성석  {r.awakening:N0}       │       다이아  {r.diamonds:N0}       │       월석  {r.moonstones:N0}";
+            wallet=$"마석  {r.mana:N0}      ◆      각성석  {r.awakening:N0}";
         }
         public void Prompt(TownFacility f) => prompt.text=f ? $"[ E ]    {f.title}" : "";
         public void Hide()
@@ -131,6 +172,7 @@ namespace DarkFantasy
             panel=Box(overlay,0,0,1120,780,edge).rectTransform;
             Pin(panel,Vector2.one*.5f,0,0);
             Box(panel,3,3,1114,774,slate);
+            Box(panel,3,3,1114,5,new Color32(118,47,57,255));
             Box(panel,46,108,1028,2,edge);
             Icon(icon,45,23,64);
             Label(panel,name,icon?130:50,22,760,65,35,gold);
@@ -143,6 +185,7 @@ namespace DarkFantasy
         public void Show(TownController town,TownFacility facility)
         {
             if (current!=facility) { current=facility; page=0; }
+            if(facility.kind==FacilityKind.Library) { Library(town); return; }
             Frame(facility.title,facility.icon,town.Close);
             var r=Campaign.Record;
             var job=Campaign.Job;
@@ -152,9 +195,20 @@ namespace DarkFantasy
             var stats=town.player.Final;
             int level=r.level;
             Label(panel,$"{job.displayName}     Lv. {level}",50,125,400,50,26,paper);
-            Label(panel,wallet.text,436,125,630,50,23,gold,TextAnchor.MiddleRight);
+            Label(panel,wallet,436,125,630,50,23,gold,TextAnchor.MiddleRight);
             switch(facility.kind)
             {
+                case FacilityKind.Plaza:
+                    Label(panel,Stats(stats),55,210,1010,110,25,paper);
+                    int column=0;
+                    foreach(var target in town.facilities)
+                    {
+                        if(target.kind!=FacilityKind.ClassHall && target.kind!=FacilityKind.Growth &&
+                           target.kind!=FacilityKind.Awakening) continue;
+                        Button(target.title,55+column++*340,420,327,()=>town.ShowFacility(target));
+                    }
+                    Button("여정의 기록",55,515,1007,town.OpenAccount);
+                    break;
                 case FacilityKind.ClassHall:
                 case FacilityKind.Forge:
                     bool jobs=facility.kind==FacilityKind.ClassHall;
@@ -170,6 +224,12 @@ namespace DarkFantasy
                     string info=jobs ? Stats(selected.baseStats)+"\n\n전용 무기    "+string.Join(" · ",selected.exclusiveWeapons.Where(x=>Campaign.Valid(selected,x)).Select(x=>x.displayName))+
                         "\n패시브    "+string.Join(" · ",rules.For(selected).passives.Select(x=>x.title)) :
                         $"공격력  {blade.attackPower:g}      공격 속도  {blade.AttacksPerSecond:0.##}회/초      범위  {blade.range:g}      각도  {blade.angle:g}°\n\n"+InventoryBagView.Tags(blade);
+                    if(!jobs)
+                    {
+                        var ability=blade.uniqueAbility;
+                        info+=$"\n사용 직업  {blade.allowedClass.displayName}     ·     우클릭  "+
+                            (ability?$"{ability.displayName}   {(ability.isCooldownDefined?ability.cooldownSeconds+"초":"쿨타임 미정")}\n{ability.description}":"고유 스킬 미지정");
+                    }
                     Label(panel,info,64,420,988,200,25,paper);
                     if (length>1)
                     {
@@ -201,7 +261,7 @@ namespace DarkFantasy
                     Row("최대 생명력",stats.maxHealth,max?0:job.healthGrowth,314);
                     Row("공격력",stats.attackPower,max?0:job.attackGrowth,405);
                     Row("방어력",stats.defense,max?0:job.defenseGrowth,496);
-                    Label(panel,max?"모든 성장을 마쳤습니다.":$"필요 마석    {step.cost:N0}",60,655,560,65,28,gold);
+                    Label(panel,max?"모든 성장을 마쳤습니다.":$"필요 마석    {step.cost:N0}"+(rules.provisionalCosts?"   ·   임시 배분":""),60,655,560,65,28,gold);
                     Button("레벨 상승",750,660,310,()=>Campaign.LevelUp(level),!max && r.mana>=step.cost,true);
                     break;
                 case FacilityKind.Awakening:
@@ -214,7 +274,7 @@ namespace DarkFantasy
                         var next=full ? default : data.ranks[rank];
                         Box(panel,50,y,1020,84,tile);
                         Label(panel,$"Lv. {need}    {data.title}    {rank}/{data.ranks.Length}",70,y+2,735,40,23,gold);
-                        string value=full?"최대 강화":$"다음  +{next.totalBonus:g}    ·    각성석 {next.cost:N0}";
+                        string value=full?"최대 강화":$"다음 누적 +{next.totalBonus*100:0.##}{(data.stat==StatKind.CritChance?"%p":"%")}   ·   각성석 {next.cost:N0}";
                         Label(panel,data.description+"    "+value,70,y+42,755,34,20,paper);
                         Button(locked?"잠김":full?"완료":rank==0?"해금":"강화",842,y+12,210,()=>Campaign.Buy(index,rank),
                             !locked && !full && r.awakening>=next.cost,true);
@@ -231,8 +291,10 @@ namespace DarkFantasy
                         int pick=i;
                         Button(ranks[i].title,55+i*205,284,190,()=>{tier=pick;Show(town,facility);},pick<=r.Highest(destination),tier==pick);
                     }
-                    Icon(gear?gear.icon:null,60,352,80);
-                    Label(panel,gear?gear.displayName:"무기 미선택",160,352,820,80,30,gold);
+                    var scaling=ranks[tier];
+                    Label(panel,$"공격 ×{scaling.attack:g}     방어 ×{scaling.defense:g}     체력 ×{scaling.health:g}     영구 보상 ×{scaling.reward:g}",60,346,995,44,22,gold);
+                    Icon(gear?gear.icon:null,60,390,50);
+                    Label(panel,gear?gear.displayName:"무기 미선택",130,390,820,50,26,paper);
                     Label(panel,Stats(stats),60,438,1000,95,24,paper);
                     var bought=passives.Where(x=>r.Rank(job.id,x.id)>0).Select(x=>x.title+" "+r.Rank(job.id,x.id)+"단계").ToArray();
                     Label(panel,"패시브    "+(bought.Length==0?"없음":string.Join(" · ",bought)),60,535,1000,90,22,dim);
@@ -244,12 +306,18 @@ namespace DarkFantasy
         public static void Result(Transform parent,LabyrinthRunState run)
         {
             var ui=new TownView(parent,true);
-            ui.Frame(run.Cleared?"미궁 클리어":"도전 실패",null);
-            ui.Label(ui.panel,run.Data.displayName,60,186,1000,90,42,gold,TextAnchor.MiddleCenter);
-            ui.Label(ui.panel,$"{run.Floor}층   ·   {run.StageNumber} 스테이지",60,286,1000,72,30,paper,TextAnchor.MiddleCenter);
-            ui.Label(ui.panel,$"획득 {(run.Data.kind==LabyrinthKind.TrialLabyrinth?"마석":"각성석")}  {Campaign.Reward:N0}",60,416,1000,64,27,paper,TextAnchor.MiddleCenter);
-            if (run.Cleared && run.Data.kind==LabyrinthKind.TrialLabyrinth)
-                ui.Label(ui.panel,"각성의 미궁 입장 가능",60,500,1000,55,23,gold,TextAnchor.MiddleCenter);
+            var p=run.Payout;
+            var rank=run.Balance.ranks[run.Tier];
+            string currency=run.Data.kind==LabyrinthKind.TrialLabyrinth?"마석":"각성석";
+            ui.Frame(run.Cleared?"미궁 정복":p.Retired?"미궁 귀환":"탐험 실패",null);
+            void Line(string text,int y,int size=25)=>ui.Label(ui.panel,text,60,y,1000,58,size,paper,TextAnchor.MiddleCenter);
+            Line($"{run.Data.displayName}   ·   {rank.title}      {run.Floor}층 {run.StageNumber} 스테이지",122,32);
+            Line($"클리어 {p.Floors}층     ·     탐험 {TimeSpan.FromSeconds(p.Seconds):g}     ·     {(p.NewRecord?"신기록":"기록 유지")}",192);
+            Line($"일반 {p.kills[0]}    엘리트 {p.kills[1]}    중간 보스 {p.kills[2]}    층 보스 {p.kills[3]}    최종 보스 {p.kills[4]}",273,23);
+            Line($"층 보상 {p.FloorReward:N0}    +    처치 보상 {p.KillReward:#,0.####}       난이도 ×{rank.reward:g}",358);
+            ui.Label(ui.panel,$"{currency}  +{Campaign.Reward:N0}",60,438,1000,88,39,new Color32(225,193,130,255),TextAnchor.MiddleCenter);
+            if(run.Cleared && run.Data.kind==LabyrinthKind.TrialLabyrinth)
+                Line("각성의 미궁 입장 가능",542);
             ui.Button("마을 귀환",375,638,370,()=>Campaign.Return(),true,true);
         }
     }

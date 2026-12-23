@@ -16,6 +16,9 @@ namespace DarkFantasy
         public readonly HudGraphic Map, Marker;
         public readonly RectTransform HeroFill, DashFill, BossFill, ExperienceFill;
         public readonly Text Experience;
+        public readonly Image AbilityIcon;
+        public readonly Text AbilityTime;
+        public readonly RectTransform Ability;
 #if UNITY_EDITOR
         public readonly Text Diagnostics;
 #endif
@@ -53,6 +56,13 @@ namespace DarkFantasy
             var dash=Plate(Root,"Dash",72,15,110,6,Ink);
             DashFill=Plate(dash,"Charge",1,1,108,4,new Color32(109,213,197,255));
             Experience=Label(Root,"Run level",Vector2.zero,72,23,358,33,19,Bone,TextAnchor.MiddleLeft);
+            Ability=Place(Root,"Weapon Skill",new Vector2(.5f,0),0,24,194,90);
+            Plate(Ability,"Steel",0,0,194,90,Ink);
+            AbilityIcon=Place(Ability,"Icon",Vector2.zero,10,13,64,64).gameObject.AddComponent<Image>();
+            AbilityIcon.preserveAspect=true;
+            AbilityIcon.raycastTarget=false;
+            AbilityTime=Label(Ability,"Cooldown",Vector2.zero,76,9,114,72,21,Bone,TextAnchor.MiddleCenter);
+            Label(Root,"Return",BottomRight,-36,106,240,42,21,Bone,TextAnchor.MiddleRight).text="[R] 중도 귀환";
 
             Wallet = Place(Root,"Gold",BottomRight,-43,40,240,48);
             Icon(Wallet,HudGraphic.Kind.Coin,BottomRight,0,2,44);

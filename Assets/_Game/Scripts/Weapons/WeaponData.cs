@@ -11,7 +11,8 @@ namespace DarkFantasy.Data
         public Sprite weaponSprite;
         public ClassData allowedClass;
         public GameObject weaponPrefab;
-        public ScriptableObject uniqueAbility;
+        [Tooltip("우클릭 고유 스킬. 미지정 시 시전하지 않습니다. 공용 슬롯에 등록되지 않습니다.")]
+        public CommonSkillData uniqueAbility;
 
         [Min(0)] public float attackPower;
         // 공격 속도는 공격 간격의 역수로 표현해 두 값의 불일치를 방지한다.

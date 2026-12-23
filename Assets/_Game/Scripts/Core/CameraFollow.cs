@@ -8,6 +8,37 @@ namespace DarkFantasy
         [SerializeField] Transform target;
         [SerializeField, Min(0f)] float followSpeed = 9f;
         public CameraShakeController shake = new();
+        Camera townCamera;
+        Vector2 townCenter;
+        Bounds townBounds;
+
+        public void FollowTown(Transform hero,Bounds bounds)
+        {
+            target=hero;
+            townCamera=GetComponent<Camera>();
+            townBounds=bounds;
+            townCamera.orthographic=true;
+            townCenter=hero.position;
+            enabled=true;
+            FrameTown();
+        }
+
+        void FrameTown()
+        {
+            var half=townBounds.extents;
+            float aspect=townCamera.aspect;
+            float halfHeight=Mathf.Min(Mathf.Sqrt(.27f*half.x*half.y/aspect),half.y,half.x/aspect);
+            townCamera.orthographicSize=halfHeight;
+            float pixel=2*halfHeight/Mathf.Max(1,townCamera.pixelHeight);
+            float Snap(float value,float limit,float extent)
+            {
+                float bound=Mathf.Max(0,Mathf.Floor((limit-extent)/pixel));
+                return Mathf.Clamp(Mathf.Round(value/pixel),-bound,bound)*pixel;
+            }
+            var center=townBounds.center;
+            transform.position=new Vector3(center.x+Snap(townCenter.x-center.x,half.x,halfHeight*aspect),
+                center.y+Snap(townCenter.y-center.y,half.y,halfHeight),transform.position.z);
+        }
 
         void OnDisable() => shake.Remove(transform);
 
@@ -15,6 +46,12 @@ namespace DarkFantasy
         {
             shake.Remove(transform);
             if (!target) return;
+            if(townCamera)
+            {
+                townCenter=Vector2.Lerp(townCenter,target.position,1-Mathf.Exp(-followSpeed*Time.deltaTime));
+                FrameTown();
+                return;
+            }
             Follow(Time.deltaTime);
             shake.Apply(transform);
         }
