@@ -16,6 +16,7 @@ namespace DarkFantasy
         float multiplier;
         public float Size { get; private set; }
         public SkillInstance Source => skill;
+        public Vector2 Direction => cast.Direction;
 
         internal static void Launch(SkillInstance source, SkillCast cast, HashSet<Health> hits = null, float multiplier = 1)
         {
@@ -28,6 +29,10 @@ namespace DarkFantasy
             effect.multiplier = multiplier;
             effect.Size = source.Size;
             obj.transform.localScale *= effect.Size;
+            // 마을의 건물과 소품은 발 위치로 앞뒤를 정하므로 이펙트도 시전자 바로 앞에 맞춘다.
+            if (source.Owner.InTown)
+                foreach (var part in obj.GetComponentsInChildren<Renderer>(true))
+                    part.sortingOrder = TownController.Depth(cast.Origin.y) + 40;
             source.running.Add(effect);
             effect.nextTick = d.tickInterval;
             if (d.execution == SkillExecution.Projectile)
@@ -66,7 +71,7 @@ namespace DarkFantasy
             if (d.execution == SkillExecution.Projectile)
             {
                 float available = d.duration > 0 ? Mathf.Clamp(d.duration - (age - dt), 0, dt) : dt;
-                float step = Mathf.Min(d.projectileSpeed * available, d.searchRange - travelled);
+                float step = Mathf.Min(skill.ProjectileSpeed * available, d.searchRange - travelled);
                 if (skill.Owner.Targeting.Trace(transform.position, cast.Direction, step, d.projectileRadius * Size,
                     skill.Owner.transform, out var victim))
                 {
@@ -90,7 +95,7 @@ namespace DarkFantasy
                 }
                 if (age >= d.duration) Finish();
             }
-            else if (age >= .18f) Finish();
+            else if (age >= Mathf.Max(.18f, d.duration)) Finish();
         }
 
         public void Finish()

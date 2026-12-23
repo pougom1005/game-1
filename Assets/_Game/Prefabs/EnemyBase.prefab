@@ -79,6 +79,7 @@ GameObject:
   - component: {fileID: 3689955856501053590}
   - component: {fileID: 3046913103011417314}
   - component: {fileID: 8614345206536970652}
+  - component: {fileID: 5120447718364129055}
   m_Layer: 8
   m_Name: EnemyBase
   m_TagString: Untagged
@@ -245,6 +246,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.CombatFeedback
   healthAnchor: {fileID: 814767978642812905}
+--- !u!114 &5120447718364129055
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7994926838448396050}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95912e46fb79ea85b0b62b8bb4f123dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.EnemyAttackView
 --- !u!1 &8387901075465715812
 GameObject:
   m_ObjectHideFlags: 0

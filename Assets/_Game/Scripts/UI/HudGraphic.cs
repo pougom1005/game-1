@@ -12,17 +12,54 @@ namespace DarkFantasy
         public Kind kind;
         StageRuntimeData graph;
         RoomRuntimeData current;
-        bool reveal;
         readonly Vector2[] cells = new Vector2[9];
-        float pitch;
+        // 1유닛을 그리는 픽셀 수
+        float unit;
         Vector2 position;
+        // 큰 지도에서만 이동 가능 여부와 가려진 이웃 방을 표시한다.
+        internal bool full;
+        internal System.Func<RoomRuntimeData,bool> CanEnter;
+        RoomRuntimeData hovered;
+        public static readonly Color32 CurrentTint=new(247,194,100,255), ReachableTint=new(104,190,166,255), UnknownTint=new(62,58,72,255);
+
+        internal void Hover(RoomRuntimeData room)
+        {
+            if(hovered==room) return;
+            hovered=room;
+            SetVerticesDirty();
+        }
+
+        // 방문한 방과 바로 이어진 방만 지도에 나타난다.
+        static bool Shown(RoomRuntimeData room)
+        {
+            if(room.Visited) return true;
+            foreach(var other in room.Links) if(other.Visited) return true;
+            return false;
+        }
+
+        // 지도 좌표를 스테이지 유닛으로 바꾼 뒤 방 본체 안인지 확인한다.
+        public Vector2 Spot(RoomRuntimeData room)=>cells[graph.Rooms.IndexOf(room)];
+        public RoomRuntimeData Pick(Vector2 local)
+        {
+            if(graph==null) return null;
+            for(int i=0;i<graph.Rooms.Count;i++)
+            {
+                var room=graph.Rooms[i];
+                if(!Shown(room)) continue;
+                var offset=local-cells[i];
+                var reach=room.Visited && room.Cave!=null ? (Vector2)room.Cave.half : Hidden;
+                if(Mathf.Abs(offset.x)<=reach.x*unit && Mathf.Abs(offset.y)<=reach.y*unit) return room;
+            }
+            return null;
+        }
+        static readonly Vector2 Hidden=new(9,6);
         public void Track(Vector2 local)
         {
             if ((position-local).sqrMagnitude<.025f) return;
             position=local; SetVerticesDirty();
         }
         static readonly Color32 gold = new(247,194,100,255), pale = new(255,235,174,255),
-            ink = new(13,12,19,249), bronze = new(151,104,52,255), stone = new(101,98,112,255);
+            ink = new(13,12,19,249), bronze = new(151,104,52,255);
 
         // 9칸 문양. 입구, 출구, 교차 검, 두루마리, 모닥불, 주머니, 해골, 뿔, 왕관 순서.
         static readonly int[][] glyphs = {
@@ -37,25 +74,28 @@ namespace DarkFantasy
             new[]{16,273,313,511,443,254,124,0,254}
         };
 
-        public void Refresh(StageRuntimeData stage, RoomRuntimeData room, bool showLayout)
+        public void Refresh(StageRuntimeData stage, RoomRuntimeData room)
         {
             if (graph != stage)
             {
                 graph = stage;
-                var low = stage.Rooms[0].Cell;
+                var low = stage.Rooms[0].Center;
                 var high = low;
                 foreach (var r in stage.Rooms)
                 {
-                    low = Vector2Int.Min(low,r.Cell);
-                    high = Vector2Int.Max(high,r.Cell);
+                    low = Vector2Int.Min(low,r.Center-r.Grid/2);
+                    high = Vector2Int.Max(high,r.Center+r.Grid/2);
                 }
-                pitch = Mathf.Floor(Mathf.Min(51,300f/Mathf.Max(1,high.x-low.x),238f/Mathf.Max(1,high.y-low.y)));
-                // 오른쪽 위 모서리에서 일정한 여백을 둔다.
+                var size=(Vector2)(high-low);
+                var area=rectTransform.rect.size-(full?new Vector2(20,20):new Vector2(22,28));
+                unit = Mathf.Min(full?7:2,area.x/size.x,area.y/size.y);
+                // 미니맵은 오른쪽 위 모서리에, 큰 지도는 가운데에 맞춘다.
                 for (int i=0;i<stage.Rooms.Count;i++)
-                    cells[i] = (Vector2)(stage.Rooms[i].Cell-high)*pitch - new Vector2(22,22);
+                    cells[i] = full ? ((Vector2)stage.Rooms[i].Center-(Vector2)(low+high)*.5f)*unit :
+                        (Vector2)(stage.Rooms[i].Center-high)*unit - Vector2.one*8;
             }
             current = room;
-            reveal = showLayout;
+
             SetVerticesDirty();
         }
 
@@ -70,69 +110,61 @@ namespace DarkFantasy
             vh.AddTriangle(n+2,n+3,n);
         }
 
-        static void Glyph(VertexHelper v,Vector2 p,RoomType type,Color32 tint,int size)
+        static readonly int[] question={124,198,6,12,56,48,0,48,48};
+        static void Glyph(VertexHelper v,Vector2 p,RoomType type,Color32 tint,int size)=>Bits(v,p,glyphs[(int)type],tint,size);
+        static void Bits(VertexHelper v,Vector2 p,int[] rows,Color32 tint,int size)
         {
-            var rows=glyphs[(int)type];
             for (int row=0;row<9;row++)
                 for (int col=0;col<9;col++)
                     if ((rows[row] & (256>>col))!=0)
                         RectPixel(v,p.x+(col-4.5f)*size,p.y+(3.5f-row)*size,size,size,tint);
         }
 
-        bool Visible(RoomRuntimeData room) => reveal || room.Visited;
-
         void DrawMap(VertexHelper v)
         {
             if (graph==null) return;
+            int scale=full?3:1;
             for (int i=0;i<graph.Rooms.Count;i++)
             {
                 var r=graph.Rooms[i];
-                if (!Visible(r)) continue;
-                foreach (var n in r.Links)
+                // 발견하지 않은 방은 위치와 연결을 모두 숨긴다. 큰 지도에서만 바로 이웃한 방을 물음표로 알린다.
+                if (!r.Visited || r.Cave==null)
                 {
-                    if (!Visible(n) || n.Cell.x<r.Cell.x || n.Cell.y<r.Cell.y) continue;
-                    bool across = n.Cell.y==r.Cell.y;
-                    var p=cells[i];
-                    RectPixel(v,p.x-4,p.y-4,across?pitch+8:8,across?8:pitch+8,ink);
-                    RectPixel(v,p.x-2,p.y-2,across?pitch+4:4,across?4:pitch+4,r.Visited&&n.Visited?bronze:stone);
+                    if(!full || !Shown(r)) continue;
+                    var box=Hidden*unit;
+                    RectPixel(v,cells[i].x-box.x,cells[i].y-box.y,box.x*2,box.y*2,r==hovered?new Color32(96,72,84,255):UnknownTint);
+                    Bits(v,cells[i],question,new Color32(150,142,160,255),2);
+                    continue;
                 }
+                var p=cells[i];
+                bool active=r==current;
+                bool reachable=full && CanEnter!=null && CanEnter(r);
+                if(reachable && r==hovered)
+                {
+                    var frame=(Vector2)r.Cave.half*unit+Vector2.one*5;
+                    RectPixel(v,p.x-frame.x,p.y-frame.y,frame.x*2,frame.y*2,pale);
+                    RectPixel(v,p.x-frame.x+4,p.y-frame.y+4,frame.x*2-8,frame.y*2-8,ink);
+                }
+                Color32 tint=active?gold:reachable?ReachableTint:full?new Color32(120,112,120,255):r.Cleared?new Color32(127,176,160,255):new Color32(199,186,151,255);
+                // 충돌 격자의 바닥만 그리므로 막힌 영역이 통로로 보이지 않는다.
+                for(int y=0;y<r.Cave.H;y++)
+                    for(int x=0;x<r.Cave.W;)
+                    {
+                        if (!r.Cave.open[x,y]) { x++; continue; }
+                        int end=x+1;
+                        while(end<r.Cave.W && r.Cave.open[end,y]) end++;
+                        RectPixel(v,p.x+(x-r.Cave.W/2)*unit,p.y+(y-r.Cave.H/2)*unit,(end-x)*unit,unit+.05f,tint);
+                        x=end;
+                    }
+                Glyph(v,p,r.HasExit?RoomType.Exit:r.Type,ink,scale);
+                if (r.Cleared) RectPixel(v,p.x-6*scale,p.y-10*scale,12*scale,3*scale,new Color32(36,122,92,255));
             }
             for (int i=0;i<graph.Rooms.Count;i++)
             {
-                var r=graph.Rooms[i];
-                if (!Visible(r)) continue;
-                var p=cells[i];
-                bool active=r==current;
-                int half=Mathf.Min((int)pitch/2-2,active?19:r.Visited?16:12);
-                Color32 edge=active?gold:r.Visited?new Color32(199,186,151,255):stone;
-                void Square(int h,Color32 c) => RectPixel(v,p.x-h,p.y-h,2*h,2*h,c);
-                if (r.Visited && r.Cave!=null)
-                {
-                    float unit=half/14f;
-                    for(int y=0;y<CaveLayout.H;y++)
-                        for(int x=0;x<CaveLayout.W;)
-                        {
-                            if (!r.Cave.open[x,y]) { x++; continue; }
-                            int end=x+1;
-                            while(end<CaveLayout.W && r.Cave.open[end,y]) end++;
-                            RectPixel(v,p.x+(x-14)*unit,p.y+(y-9)*unit,(end-x)*unit,unit+.2f,edge);
-                            x=end;
-                        }
-                    Glyph(v,p,r.HasExit?RoomType.Exit:r.Type,ink,1);
-                    if(active)
-                    {
-                        var dot=p+position*(2*unit);
-                        RectPixel(v,dot.x-3,dot.y-3,6,6,ink);
-                        RectPixel(v,dot.x-2,dot.y-2,4,4,new Color32(83,255,231,255));
-                    }
-                }
-                else { Square(half,stone); Square(half-2,ink); Square(2,stone); }
-                if (active)
-                {
-                    RectPixel(v,p.x-6,p.y+half+4,12,3,gold);
-                    RectPixel(v,p.x-3,p.y+half+1,6,3,pale);
-                }
-                if (r.Cleared) RectPixel(v,p.x-5,p.y-half,10,4,new Color32(127,216,185,255));
+                if(graph.Rooms[i]!=current) continue;
+                var dot=cells[i]+position*unit;
+                RectPixel(v,dot.x-4,dot.y-4,8,8,ink);
+                RectPixel(v,dot.x-3,dot.y-3,6,6,new Color32(83,255,231,255));
             }
         }
 

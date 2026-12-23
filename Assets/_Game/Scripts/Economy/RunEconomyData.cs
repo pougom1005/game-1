@@ -52,6 +52,13 @@ namespace DarkFantasy.Data
         public RelicPool relics;
         public BagCell slotPrefab;
         public Sprite chestSprite;
+        [Tooltip("방 등급별 상자 외형. 비워 두면 기본 상자를 쓴다. 보상 수량과 확률에는 영향이 없다.")]
+        public Sprite eliteChest, miniBossChest, bossChest;
+        public Sprite ChestSprite(RoomType type)
+        {
+            var sprite=type switch { RoomType.Elite=>eliteChest, RoomType.MiniBoss=>miniBossChest, RoomType.Boss=>bossChest, _=>chestSprite };
+            return sprite?sprite:chestSprite;
+        }
         [Min(0)] public double floorGrowth=.30;
         [Min(1)] public int firstLevel=100;
         [Min(0)] public double levelGrowth=.20;

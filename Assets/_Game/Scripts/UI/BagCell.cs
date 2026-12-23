@@ -5,7 +5,7 @@ using DarkFantasy.Data;
 
 namespace DarkFantasy
 {
-    public sealed class BagCell : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler,
+    public sealed class BagCell : MonoBehaviour, IPointerDownHandler, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler,
         IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         public Image rim, surface, icon;
@@ -101,16 +101,20 @@ namespace DarkFantasy
         void OnDisable() => hovered = false;
         public void OnPointerEnter(PointerEventData e) { hovered = true; Tint(); Hover?.Invoke(); }
         public void OnPointerExit(PointerEventData e) { hovered = false; Tint(); Leave?.Invoke(); }
+        float pressed;
+        public void OnPointerDown(PointerEventData e) => pressed=Time.unscaledTime;
         public void OnBeginDrag(PointerEventData e)
         {
             if (!Bag || e.button!=PointerEventData.InputButton.Left) return;
             e.eligibleForClick=false;
-            Bag.StartDrag(Index,e);
+            if(Time.unscaledTime-pressed>=Bag.holdSeconds) Bag.StartDrag(Index,e);
         }
 
         public void OnDrag(PointerEventData e)
         {
-            if (Bag) Bag.FollowDrag(Index,e);
+            if (!Bag || Time.unscaledTime-pressed<Bag.holdSeconds) return;
+            Bag.StartDrag(Index,e);
+            Bag.FollowDrag(Index,e);
         }
 
         public void OnEndDrag(PointerEventData e)
@@ -120,7 +124,7 @@ namespace DarkFantasy
 
         public void OnPointerClick(PointerEventData e)
         {
-            if (!e.dragging && e.button == PointerEventData.InputButton.Left) Click?.Invoke();
+            if ((!Bag || Time.unscaledTime-pressed<Bag.holdSeconds) && !e.dragging && e.button == PointerEventData.InputButton.Left) Click?.Invoke();
         }
     }
 }

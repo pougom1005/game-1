@@ -19,7 +19,7 @@ namespace DarkFantasy
         public float FlatReduction => Reduction(false);
         public float DefenseRate => Reduction(true);
         public float TakenIncrease => Get(StatusEffectType.Curse) is StatusEffectInstance curse ?
-            curse.Data.amount + curse.Bonus(SynergyEffect.CurseRate) : 0;
+            (curse.Data.amount + curse.Bonus(SynergyEffect.CurseRate)) * (1 + curse.StatBonus(StatKind.CurseEffect)) : 0;
 
         void Awake()
         {

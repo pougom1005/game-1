@@ -14,6 +14,8 @@ namespace DarkFantasy.Data
         public EnemyVariantData[] variants;
         public Sprite floorTile,wallTile,decoration;
         public Color lighting=Color.white;
+        [Header("지형 · 동굴 형태와 장식")]
+        public CaveShapeData terrain=new();
         public AudioClip music,ambient;
         public EnemyData[] monsters,elites,bosses;
         [Range(0,1)] public float mutationChance=.7f;

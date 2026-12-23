@@ -26,6 +26,8 @@ namespace DarkFantasy
         internal System.Func<int,bool> ConfirmTrade;
         SharedSlots.Entry moveOrigin;
         public bool Placing => placing && Comparing;
+        // 레벨업에서 고른 아이템을 버린 뒤 획득하는 모드. 확정 전에 확인 창을 거친다.
+        internal bool Discarding { get; private set; }
         public event System.Action<SharedItemData,int> Acquired;
         public bool Comparing => candidate != null;
         public bool DebugControls { get; set; }
@@ -51,6 +53,7 @@ namespace DarkFantasy
                     selected=-1;
                     showWeapon=false;
                     candidate = null;
+                    Discarding = false;
                     moveOrigin = null;
                     moving = -1;
                     if (Time.timeScale == 0) Time.timeScale = previousScale;
@@ -64,9 +67,9 @@ namespace DarkFantasy
 
         void Start()
         {
-            DebugControls = Debug.isDebugBuild;
+            DebugControls = Debug.isDebugBuild && !Campaign.InTown;
             weapon = GetComponent<WeaponController>();
-            foreach (var item in initialRelics) inventory.Equip(item);
+            if(!weapon.InTown) foreach (var item in initialRelics) inventory.Equip(item);
             if (!bagPrefab) bagPrefab = Resources.Load<InventoryBagView>("UI/InventoryBag");
             bag = Instantiate(bagPrefab);
             bag.Bind(this,inventory,weapon);
@@ -102,6 +105,8 @@ namespace DarkFantasy
 
         public void Select(int index,bool inspectWeapon=false)
         {
+            if(!Comparing && moving<0 && (inspectWeapon ? showWeapon : !showWeapon && selected==index))
+            { CloseDetails(); return; }
             if (index<0 || index>=inventory.Slots.Capacity || (Comparing && inspectWeapon)) return;
             if (moving >= 0)
             {
@@ -128,6 +133,8 @@ namespace DarkFantasy
             CancelReplacement();
         }
 
+        internal bool HasDetails=>showWeapon || selected>=0;
+        internal SharedSlots.Entry Selected=>showWeapon ? null : inventory.Slots[selected];
         internal bool CanDrag => !Hidden && !Comparing && moving<0;
 
         internal void Drop(int from,int to,SharedSlots.Entry expected)
@@ -155,8 +162,13 @@ namespace DarkFantasy
         public bool BeginAcquisition(SharedItemData item,ItemSource origin) =>
             BeginOffer(item,origin,inventory.Slots.Free>0);
 
-        public bool BeginReplacement(SharedItemData item,ItemSource origin=ItemSource.General) =>
-            BeginOffer(item,origin,false);
+        public bool BeginReplacement(SharedItemData item,ItemSource origin=ItemSource.General,bool discard=false)
+        {
+            if (!BeginOffer(item,origin,false)) return false;
+            Discarding = discard;
+            Refresh();
+            return true;
+        }
 
         bool BeginOffer(SharedItemData item,ItemSource origin,bool place)
         {
@@ -186,6 +198,7 @@ namespace DarkFantasy
             moving = -1;
             moveOrigin = null;
             candidate = null;
+            Discarding = false;
             notice = "";
             Refresh();
         }
@@ -207,6 +220,7 @@ namespace DarkFantasy
             }
             ConfirmTrade=null;
             candidate = null;
+            Discarding = false;
             Select(selected);
             if (previous) Replaced?.Invoke(previous,next);
             Acquired?.Invoke(next,selected);
@@ -229,7 +243,7 @@ namespace DarkFantasy
         void Update()
         {
             var keys = Keyboard.current;
-            if (Hidden || keys == null) return;
+            if (Hidden || keys == null || bag.Confirming) return;
             string old = notice;
             ReadInput(keys);
             if (old != notice) Refresh();
@@ -243,7 +257,7 @@ namespace DarkFantasy
             if (keys.rightBracketKey.wasPressedThisFrame) Select((selected+1)%slots.Capacity);
             if (Comparing)
             {
-                if (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame) ConfirmReplacement();
+                if (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame) bag.RequestConfirm();
                 return;
             }
             if (keys.iKey.wasPressedThisFrame) Select(Mathf.Max(0,selected),!showWeapon);

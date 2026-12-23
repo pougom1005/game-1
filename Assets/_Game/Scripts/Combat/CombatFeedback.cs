@@ -60,7 +60,8 @@ namespace DarkFantasy
             damage = (result.IsCritical ? "CRIT " : "") + result.FinalDamage.ToString("0.##");
             if (result.Info.IsStatusDamage || result.Info.Depth > 0) return;
             flash.Play(result.IsCritical);
-            if (result.Info.SourceTeam == Faction.Player)
+            // 몬스터의 공격이 플레이어에게 닿은 순간에도 같은 타격 불꽃을 쓴다.
+            if (result.Info.SourceTeam != Faction.Neutral && !result.Info.Environment)
                 impact.Play(transform.position,result.IsCritical);
         }
 

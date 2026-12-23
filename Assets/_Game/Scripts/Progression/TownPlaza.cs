@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace DarkFantasy
@@ -15,15 +15,13 @@ namespace DarkFantasy
 
         public static int Depth(float footY) => -Mathf.RoundToInt(footY*100);
 
+        public Bounds DistrictBounds=>new(district.transform.position,districtSize);
         void PreparePlaza()
         {
             playerGroup=player.GetComponent<SortingGroup>();
             if (!playerGroup) playerGroup=player.gameObject.AddComponent<SortingGroup>();
             hero=player.transform.Find("Visual").GetComponent<SpriteRenderer>();
-            Camera.main.GetComponent<CameraFollow>().FollowTown(player.transform,district.bounds);
-            var caster=player.GetComponent<SkillController>();
-            // 마을에서는 자동 시전과 무기 스킬을 모두 차단한다.
-            if(caster) caster.enabled=false;
+            Camera.main.GetComponent<CameraFollow>().FollowTown(player.transform,DistrictBounds);
         }
 
         void LateUpdate()

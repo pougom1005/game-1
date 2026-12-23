@@ -28,15 +28,22 @@ namespace DarkFantasy
         void Awake()
         {
             Campaign.Arrive(growth);
+            ExpandDistrict();
             player.transform.position=(Campaign.Returning ? returnPoint : startPoint).position;
             PreparePlaza();
             player.GetComponent<Health>().ProtectedInTown=true;
             weapon=player.GetComponent<WeaponController>();
             weapon.InTown=true;
+
+            if(player.TryGetComponent(out InventoryDebugPanel bag)) bag.enabled=true;
         }
 
         void Start()
         {
+            // 씬에는 꺼진 채 저장되어 있다. 자동 시전과 피해 판정은 InTown으로 막으므로 동작과 이펙트만 켠다.
+            // 체력 컴포넌트의 초기화가 끝난 뒤여야 하므로 Awake가 아닌 여기서 켠다.
+            if(player.TryGetComponent(out SkillController caster)) caster.enabled=true;
+            if(player.TryGetComponent(out AttackPreview trail)) trail.enabled=true;
             ui=new TownView(transform);
             ui.Hud(this);
             Campaign.Changed+=Refresh;
@@ -60,6 +67,7 @@ namespace DarkFantasy
                 nextResetCheck=Time.unscaledTime+1;
                 Campaign.RefreshGuild();
             }
+            if(player.TryGetComponent(out InventoryDebugPanel bag) && !bag.Hidden) return;
             var keys=Keyboard.current;
             if (Opened || account)
             {
@@ -96,7 +104,7 @@ namespace DarkFantasy
 
         internal void Menu(bool settings)
         {
-            if(Campaign.Loading || Opened || account) return;
+            if(Time.timeScale==0 || Campaign.Loading || Opened || account) return;
             previousScale=Time.timeScale;
             Time.timeScale=0;
             ui.Prompt(null);
@@ -107,7 +115,7 @@ namespace DarkFantasy
 
         void Visit(TownFacility facility)
         {
-            if (Campaign.Loading || Opened || account || !facility || !facility.isActiveAndEnabled) return;
+            if (Time.timeScale==0 || Campaign.Loading || Opened || account || !facility || !facility.isActiveAndEnabled) return;
             previousScale=Time.timeScale;
             Time.timeScale=0;
             ui.Prompt(null);
@@ -131,11 +139,13 @@ namespace DarkFantasy
             Opened=null;
             Nearest=null;
             ui.Hide();
+            weapon.SuppressUiClick();
             Time.timeScale=previousScale;
         }
 
         void OnDestroy()
         {
+            foreach(var asset in paving) if(asset) Destroy(asset);
             Campaign.Changed-=Refresh;
             if ((Opened || account) && !Campaign.Loading) Time.timeScale=previousScale;
         }

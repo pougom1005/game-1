@@ -4,8 +4,8 @@ namespace DarkFantasy.Data
     // 공용 스킬과 유물은 종류별 제한 없이 아래 슬롯을 나눠 쓴다.
     public static class EquipmentRules
     {
-        public const int SharedSlotCount = 12;
-        public const int StorageCount = 6;
+        public const int SharedSlotCount = 15;
+        public const int StorageCount = 10;
         public const int TotalSlots = SharedSlotCount + StorageCount;
     }
 }

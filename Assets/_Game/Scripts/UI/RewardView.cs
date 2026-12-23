@@ -22,14 +22,16 @@ namespace DarkFantasy
             if(offer.Merchant)
             {
                 Label(panel,"장착 및 보관 스킬을 골라 같은 수만큼 교환하세요.    ·    무료    ·    1회",52,115,1000,56,22,paper);
-                for(int i=0;i<18;i++)
+                for(int i=0;i<manager.player.Slots.Capacity;i++)
                 {
                     var entry=manager.player.Slots[i];
                     if(entry?.Skill==null) continue;
                     var card=UnityEngine.Object.Instantiate(rules.slotPrefab,panel,false);
-                    Pin((RectTransform)card.transform,Vector2.up,71+166*(i%6),-177-150*(i/6));
+                    var slot=(RectTransform)card.transform;
+                    Pin(slot,Vector2.up,62+112*(i%9),-177-158*(i/9));
+                    slot.sizeDelta=new Vector2(100,138);
                     card.caption.font=font;
-                    card.ShowItem(entry.Item,controller.chosen.Contains(entry),i>=12);
+                    card.ShowItem(entry.Item,controller.chosen.Contains(entry),!SharedSlots.IsEquipped(i));
                     card.Click=()=>controller.Toggle(entry);
                 }
                 Label(panel,notice,60,665,600,45,22,dim);
@@ -82,12 +84,23 @@ namespace DarkFantasy
             if (notice.Length==0 && offer.Missing>0) notice=$"후보 부족   ·   {offer.Missing}개 제외";
             if (notice.Length==0 && offer.Claiming && !offer.Complete) notice="가방이 가득 찼습니다. 수령을 계속하려면 교체할 아이템을 선택하세요.";
             Label(panel,notice,55,597,1005,42,20,dim);
-            if (!offer.IsLevel)
+
+            if (offer.IsLevel)
             {
-                int remaining=rules.maxRefreshes-offer.Refreshes;
-                Button($"리롤   {offer.Rules.refreshCost} 골드    ·    남은 횟수 {remaining}",53,663,454,controller.Refresh,economy.CanRefresh(offer));
+                // 네 가지 선택을 항상 함께 보여 준다. 포기는 스킬을 고르지 않아도 가능하다.
+                var bag=manager.player.Slots;
+                bool chosen=economy.CanReceive(offer,selection);
+                if (notice.Length==0)
+                    Label(panel,bag.Free>0 ? $"빈 슬롯 {bag.Free}칸   ·   장착 칸부터 배치됩니다." :
+                        "소지품이 가득 찼습니다. 교환하거나 버리고 획득하거나, 이번 획득을 포기할 수 있습니다.",55,597,1005,42,20,dim);
+                Button("획득 포기",53,663,240,controller.Decline);
+                Button("버리고 획득",309,663,240,()=>controller.Trade(true),chosen && bag.Used>0);
+                Button("기존 아이템과 교환",565,663,254,()=>controller.Trade(false),chosen && bag.Used>0);
+                Button("획득",835,663,230,controller.Confirm,chosen && bag.Free>0,true);
+                return;
             }
-            string action=chest ? (offer.Claiming?"수령 계속":"전부 수령") : offer.IsLevel?"획득":"구매";
+            string action=chest ? (offer.Claiming?"수령 계속":"전부 수령") : "구매";
+            Button($"리롤   {offer.Rules.refreshCost} 골드    ·    남은 횟수 {rules.maxRefreshes-offer.Refreshes}",53,663,454,controller.Refresh,economy.CanRefresh(offer));
             Button(action,749,663,316,controller.Confirm,chest ? count>0 : economy.CanReceive(offer,selection),true);
         }
     }

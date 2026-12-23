@@ -37,6 +37,31 @@ namespace DarkFantasy.Data
         [Range(0,1)] public float criticalChance;
         [Min(0)] public float criticalMultiplier = 1;
 
+        [Header("공격 동작")]
+        public AttackMotion motion;
+        [Tooltip("공격할 때 드는 무기. 오른쪽을 향한 그림이며 비워 두면 맨몸으로 공격한다.")]
+        public Sprite weapon;
+        [Tooltip("Shoot 동작에서 날아가는 그림")] public Sprite projectile;
+        [Tooltip("준비와 타격 순간의 몸 그림. 비워 두면 기본 그림을 기울이고 눌러서 표현한다.")]
+        public Sprite windupPose, strikePose;
+        [Tooltip("휘두른 궤적의 색")] public Color swing=new(1,.9f,.7f);
+        [Tooltip("근접 공격 범위의 각도"),Range(30,360)] public float attackAngle=150;
+        [Tooltip("원거리 공격 경로의 폭"),Min(.1f)] public float shotWidth=1;
+        [Tooltip("공격 동작 시간"),Min(.02f)] public float strikeSeconds=.2f;
+        [Tooltip("공격 동작 중 피해를 판정하는 시점"),Range(0,1)] public float hitPoint=.4f;
+        [Tooltip("판정 시점부터 다음 공격을 시작하기까지의 최소 시간"),Min(0)] public float attackCooldown=1;
+        [Tooltip("기본 공격과 별도의 재사용 대기시간을 가진 고유 공격")]
+        public EnemyStrike[] specials=System.Array.Empty<EnemyStrike>();
+
+        // 기존 사거리, 준비, 후딜 값을 그대로 쓰는 기본 공격
+        public EnemyStrike BasicStrike() => new()
+        {
+            title=displayName, motion=motion,
+            shape=motion==AttackMotion.Shoot?StrikeShape.Line:StrikeShape.Arc,
+            range=attackRange, size=motion==AttackMotion.Shoot?shotWidth:attackAngle,
+            windup=windup, strike=strikeSeconds, hitPoint=hitPoint, recovery=recovery, cooldown=attackCooldown
+        };
+
         // 장비 시너지 집계와 분리된 공격 판정 정보다.
         public TagSet attackTags = new TagSet();
     }

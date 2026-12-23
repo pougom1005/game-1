@@ -11,6 +11,7 @@ namespace DarkFantasy
             switch (d.execution)
             {
                 case SkillExecution.Chain:
+                    if (!cast.Target) return false;
                     // 첫 적중만 처리하고 연쇄 횟수와 중복 방지는 감전 시스템에 맡긴다.
                     Hit(skill, cast.Target);
                     break;
@@ -54,7 +55,8 @@ namespace DarkFantasy
 
         internal static void Hit(SkillInstance skill, Health target, float multiplier = 1)
         {
-            if (!skill.Active || !target || target.IsDead || target.Team == Faction.Player) return;
+            // 마을에서는 이펙트만 재생하고 어떤 대상에도 피해를 주지 않는다.
+            if (!skill.Active || skill.Owner.InTown || !target || target.IsDead || target.Team == Faction.Player) return;
             var d = skill.Data;
             var hit = skill.Owner.Damage(d, target, multiplier);
             target.TakeDamage(hit);

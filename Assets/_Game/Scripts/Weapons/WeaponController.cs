@@ -27,6 +27,9 @@ namespace DarkFantasy
         GameObject model;
         public bool InTown { get; internal set; }
         public bool Striking => striking;
+        // 고유 스킬 동작 중인지 여부. 같은 휘두르기를 쓰되 기본 공격 판정 대신 스킬을 발동한다.
+        public bool Casting => striking && casting;
+        SkillController skills;
         public float Arc => Equipped.customMotion ? Equipped.halfArc : halfArc;
         public AnimationCurve Curve => Equipped.customMotion ? Equipped.rotation : rotation;
         float Windup => Equipped.customMotion ? Equipped.windup : windup;
@@ -34,7 +37,7 @@ namespace DarkFantasy
         float Recovery => Equipped.customMotion ? Equipped.recovery : recovery;
         Vector2 heading;
         float began, speed, facing;
-        bool striking, resolved;
+        bool striking, resolved, casting;
         public float Sweep { get; private set; } = -1;
         public Vector2 Heading => heading;
         public float Facing => facing;
@@ -54,6 +57,7 @@ namespace DarkFantasy
             stats = GetComponent<CharacterStats>();
             aim = GetComponent<PlayerAim>();
             dodge = GetComponent<PlayerDodge>();
+            skills = GetComponent<SkillController>();
             rest = weaponHolder.localPosition;
             if (Camera.main) cameraRig = Camera.main.GetComponent<CameraFollow>();
             // 입장 시 선택한 전용 슬롯을 고정한다. 공용 슬롯에는 영향을 주지 않는다.
@@ -114,27 +118,50 @@ namespace DarkFantasy
         int uiCloseFrame = -1;
         internal void SuppressUiClick() => uiCloseFrame = Time.frameCount;
 
+        // 마을 HUD의 버튼처럼 화면 요소를 누른 클릭은 공격으로 처리하지 않는다.
+        static bool OverUi(Mouse mouse)
+        {
+            var events=UnityEngine.EventSystems.EventSystem.current;
+            return mouse!=null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame) &&
+                events && events.IsPointerOverGameObject();
+        }
+
         void Update()
         {
             hitStop.Tick();
-            if (InTown || Campaign.Loading || Time.timeScale <= 0 || hitStop.Active) return;
+            if (Campaign.Loading || Time.timeScale <= 0 || hitStop.Active) return;
             if (striking) Advance();
-            if (uiCloseFrame!=Time.frameCount && UnityEngine.InputSystem.Mouse.current?.rightButton.wasPressedThisFrame==true)
-            {
-                aim.RefreshDirection();
-                GetComponent<SkillController>()?.UseWeaponSkill(aim.Direction);
-            }
-            if (uiCloseFrame == Time.frameCount || !attack.action.WasPressedThisFrame()) return;
+            var mouse=Mouse.current;
+            bool special=mouse?.rightButton.wasPressedThisFrame==true;
+            bool normal=attack.action.WasPressedThisFrame();
+            if ((!special && !normal) || uiCloseFrame==Time.frameCount || OverUi(mouse)) return;
             aim.RefreshDirection();
-            TryAttack(aim.Direction, Time.time);
+            if (special && TrySkill(aim.Direction,Time.time)) return;
+            if (normal) TryAttack(aim.Direction, Time.time);
         }
+
+        bool CanAct(Vector2 direction) => !Campaign.Loading && isActiveAndEnabled && Equipped && Time.timeScale>0 && !hitStop.Active &&
+            !dodge.IsDodging && !stats.Health.IsDead && !stats.Health.Effects.Frozen &&
+            stats.Final.attackSpeed > 0 && direction.sqrMagnitude >= 0.000001f;
 
         public bool TryAttack(Vector2 direction, float now)
         {
-            if (InTown || Campaign.Loading || !isActiveAndEnabled || !Equipped || Time.timeScale<=0 || hitStop.Active || dodge.IsDodging ||
-                stats.Health.IsDead || stats.Health.Effects.Frozen || now < readyAt ||
-                stats.Final.attackSpeed <= 0 || direction.sqrMagnitude < 0.000001f) return false;
+            if (!CanAct(direction) || now < readyAt) return false;
+            Begin(direction,now);
+            return true;
+        }
 
+        // 기본 공격의 타격이 끝난 뒤라면 후딜레이를 끊고 바로 쓸 수 있다.
+        public bool TrySkill(Vector2 direction, float now)
+        {
+            if (!CanAct(direction) || (striking && (casting || !resolved)) || !skills || !skills.WeaponSkillReady) return false;
+            Begin(direction,now);
+            casting = true;
+            return true;
+        }
+
+        void Begin(Vector2 direction, float now)
+        {
             readyAt = now + Equipped.attackInterval / stats.Final.attackSpeed;
             // 공격 간격은 기존 공식을 유지하고, 긴 모션만 다음 공격 가능 시점 안으로 압축한다.
             speed = Mathf.Max(1,(Windup+Swing+Recovery)/Mathf.Max(.001f,Equipped.attackInterval)) * stats.Final.attackSpeed;
@@ -143,8 +170,8 @@ namespace DarkFantasy
             began = Time.time;
             striking = true;
             resolved = false;
+            casting = false;
             Sweep = -1;
-            return true;
         }
 
         void Advance()
@@ -160,8 +187,13 @@ namespace DarkFantasy
             if (!resolved && elapsed >= Windup+Swing*contact)
             {
                 resolved = true;
-                attackShape.Strike(heading, Equipped, stats.Final);
-                Attacked?.Invoke(heading);
+                if (casting) skills.UseWeaponSkill(heading);
+                else
+                {
+                    // 마을에서는 동작과 궤적만 보여 주고 피해 판정은 만들지 않는다.
+                    if (!InTown) attackShape.Strike(heading, Equipped, stats.Final);
+                    Attacked?.Invoke(heading);
+                }
                 if (hitStop.Active) Sweep = contact;
             }
             if (elapsed >= Windup+Swing+Recovery && !hitStop.Active) ResetPose();
@@ -217,6 +249,7 @@ namespace DarkFantasy
         void ResetPose()
         {
             striking = false;
+            casting = false;
             Sweep = -1;
             IdlePose();
         }

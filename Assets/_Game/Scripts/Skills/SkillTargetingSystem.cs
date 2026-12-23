@@ -112,6 +112,15 @@ namespace DarkFantasy
             return true;
         }
 
+        // 적이 없을 때 조준 방향으로 쓰는 시전 정보. 범위형은 사거리 안의 조준 지점에 놓는다.
+        internal SkillCast Untargeted(SkillInstance skill, Vector2 aim)
+        {
+            var d = skill.Data;
+            Vector2 origin = skill.Owner.transform.position;
+            bool ahead = d.targeting != SkillTarget.AroundOwner && (d.execution == SkillExecution.Area || d.execution == SkillExecution.PersistentArea);
+            return new SkillCast(null, origin, ahead ? origin + aim * Mathf.Max(0, d.searchRange) : origin, aim);
+        }
+
         internal void Area(Vector2 center, Vector2 direction, CommonSkillData data, float radius, List<Health> result)
         {
             Query(center, radius, result);

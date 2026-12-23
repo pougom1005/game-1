@@ -124,7 +124,7 @@ namespace DarkFantasy.Tests
             if(room==null) room=run.Stage.Rooms.First(x=>x!=run.Stage.Entrance);
             typeof(RoomRuntimeData).GetProperty("Type").SetValue(room,RoomType.Combat);
             typeof(LabyrinthManager).GetMethod("Enter",BindingFlags.Instance|BindingFlags.NonPublic)
-                .Invoke(m,new object[]{room,Vector2Int.zero});
+                .Invoke(m,new object[]{room,(Vector2)m.GetComponentsInChildren<RoomController>().Single(c=>c.Room==room).spawnPoint.position});
             for(int i=0;i<8;i++) yield return null;
             var unit=m.Current.GetComponentInChildren<EnemyController>();
             var key=Campaign.CatalogKey(unit.Data);

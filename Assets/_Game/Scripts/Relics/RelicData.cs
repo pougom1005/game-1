@@ -18,7 +18,11 @@ namespace DarkFantasy.Data
     public enum RelicTrigger { Always, HealthRatio, HasStatus, PlayerState, BasicHit, SkillHit,
         DirectHit, Critical, Damaged, Kill, DodgeStarted, DodgeCompleted, StatusApplied, SkillCast }
     public enum StatKind { MaxHealth, Attack, Defense, MoveSpeed, AttackSpeed, CritChance, CritMultiplier,
-        CooldownReduction, SkillCooldownReduction, BasicDamage, MeleeDamage, OutgoingDamage }
+        CooldownReduction, SkillCooldownReduction, BasicDamage, MeleeDamage, OutgoingDamage,
+        // 아래는 공격 태그, 상태이상, 스킬별로 조회하는 비율 보정이다. 저장된 번호를 지키기 위해 끝에만 추가한다.
+        PhysicalDamage, MagicSkillDamage, RangedDamage, FireDamage, LightDamage, DarknessDamage, ElementalDamage,
+        BurnDamage, ShockDamage, PoisonDamage, FreezeDuration, CurseEffect,
+        MagicSkillArea, SkillArea, ProjectileSpeed, DamageTaken }
     public enum ModifierMode { Flat, Percent }
 
     [System.Serializable]

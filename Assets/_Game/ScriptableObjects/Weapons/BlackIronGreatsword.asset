@@ -22,7 +22,7 @@ MonoBehaviour:
   weaponSprite: {fileID: 21300000, guid: 729fa5327897d924e8584cd6f379e6ac, type: 3}
   allowedClass: {fileID: 11400000, guid: 4944e5f42003d95aa7b99232af1b5c1a, type: 2}
   weaponPrefab: {fileID: 1130076385740644195, guid: b4126fd4c29ffe54c948033696d181d4, type: 3}
-  uniqueAbility: {fileID: 0}
+  uniqueAbility: {fileID: 11400000, guid: 1745dc449391e961ba52aa85309d0cc6, type: 2}
   attackPower: 20
   attackInterval: 0.8
   range: 2

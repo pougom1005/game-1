@@ -31,20 +31,22 @@ namespace DarkFantasy
         float lastInterval, lastDuration;
         public SynergyModifiers Bonuses => live && owner ? owner.Bonuses : snapshot;
         public float Bonus(SynergyEffect type) => Bonuses?.Value(type) ?? 0;
+        // 유물 보정은 부여한 캐릭터의 현재 능력치에서 읽어 해제 즉시 사라진다.
+        internal float StatBonus(StatKind stat) => Attacker && Attacker.TryGetComponent<CharacterStats>(out var stats) ? stats.Bonus(stat) : 0;
         public int Capacity => Mathf.Max(1, Data.maxStacks + (Data.effectType == StatusEffectType.Burn ?
             Mathf.RoundToInt(Bonus(SynergyEffect.BurnCap)) : 0));
         public float Duration => Data.duration * (Data.effectType == StatusEffectType.Freeze ?
-            1 + Bonus(SynergyEffect.FreezeDuration) : 1);
+            1 + Bonus(SynergyEffect.FreezeDuration) + StatBonus(StatKind.FreezeDuration) : 1);
         public float Interval => Data.effectType == StatusEffectType.Poison ?
             Mathf.Max(owner ? Mathf.Max(.01f, owner.minimumPoisonInterval) : .01f,
                 Data.interval * (1 - Bonus(SynergyEffect.PoisonSpeed))) : Data.interval;
         public float DamageBonus => Data.effectType switch
         {
-            StatusEffectType.Burn => Bonus(SynergyEffect.BurnDamage),
+            StatusEffectType.Burn => Bonus(SynergyEffect.BurnDamage) + StatBonus(StatKind.BurnDamage),
             StatusEffectType.Pressure => Bonus(SynergyEffect.PressureDamage),
             StatusEffectType.Freeze => Bonus(SynergyEffect.FreezeDamage),
-            StatusEffectType.Shock => Bonus(SynergyEffect.ShockDamage),
-            StatusEffectType.Poison => Bonus(SynergyEffect.PoisonDamage),
+            StatusEffectType.Shock => Bonus(SynergyEffect.ShockDamage) + StatBonus(StatKind.ShockDamage),
+            StatusEffectType.Poison => Bonus(SynergyEffect.PoisonDamage) + StatBonus(StatKind.PoisonDamage),
             _ => 0
         };
         public bool HasOriginal => propagated.Contains(false);
@@ -82,6 +84,8 @@ namespace DarkFantasy
             if (!initialized)
             {
                 initialized = true;
+                // 첫 지속시간부터 부여한 캐릭터의 보정을 읽을 수 있어야 한다.
+                Context = context;
                 owner = context.Hit.Synergies;
                 live = owner && owner.liveStatuses;
                 snapshot = applied = context.Hit.Bonuses;

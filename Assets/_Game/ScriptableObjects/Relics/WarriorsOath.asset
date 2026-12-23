@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40f016cc6e1e504b9fa070e287399cf3, type: 3}
+  m_Name: WarriorsOath
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.RelicData
+  displayName: "\uC804\uC0AC\uC758 \uB9F9\uC138"
+  tags:
+    attackTags: 0000000003000000i
+    elementTags: 00000000i
+  id: WarriorsOath
+  description: "\uADFC\uC811 \uACF5\uACA9 \uD53C\uD574\uAC00 20% \uC99D\uAC00\uD569\uB2C8\uB2E4."
+  icon: {fileID: 21300000, guid: 82f835f8b65042e6535fd75ed1594509, type: 3}
+  rarity: 3
+  effects:
+  - trigger: 0
+    action: 0
+    stat: 10
+    mode: 1
+    amount: 0.2
+    threshold: 0
+    requiredStatus: 0
+    requiredState: 0
+    status: {fileID: 0}
+    chance: 1
+    cooldown: 0
+    duration: 0
+    visualEffect: {fileID: 0}
+    sound: {fileID: 0}

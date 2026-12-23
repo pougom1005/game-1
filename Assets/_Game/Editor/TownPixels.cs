@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEditor;
 using UnityEngine;
 
@@ -20,6 +20,7 @@ namespace DarkFantasy.EditorTools
             importer.maxTextureSize=2048;
             importer.filterMode=FilterMode.Point;
             importer.mipmapEnabled=false;
+            importer.isReadable=true;
             importer.textureCompression=TextureImporterCompression.Uncompressed;
             importer.npotScale=TextureImporterNPOTScale.None;
             var settings=new TextureImporterSettings();

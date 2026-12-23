@@ -17,15 +17,39 @@ namespace DarkFantasy
         PlayerAim aim;
         WeaponController weapon;
         public SkillInstance WeaponSkill {get;private set;}
+        public event Action<SkillInstance> WeaponSkillUsed;
+        public bool InTown => weapon && weapon.InTown;
+        // 무기마다 재사용 대기시간을 따로 보관한다. 무기를 바꿨다가 되돌려도 대기시간이 초기화되지 않는다.
+        readonly System.Collections.Generic.Dictionary<CommonSkillData,SkillInstance> weaponSkills=new();
+        bool started;
+        public bool WeaponSkillReady => WeaponSkill!=null && WeaponSkill.Ready;
 
-        // 실행기만 공유하고 자동 시전 목록과 장비 태그에는 등록하지 않는다.
-        internal void UseWeaponSkill(Vector2 direction)
+        // 장착 무기의 고유 스킬로 바꾼다. 공용 슬롯과 자동 시전 목록은 건드리지 않는다.
+        void BindWeaponSkill()
+        {
+            if(!started) return;
+            var ability=weapon && weapon.Equipped ? weapon.Equipped.uniqueAbility : null;
+            if(ability && (!ability.isCooldownDefined || ability.cooldownSeconds<=0)) ability=null;
+            if(WeaponSkill?.Data==ability) return;
+            WeaponSkill?.Deactivate();
+            WeaponSkill=null;
+            if(!ability) return;
+            if(!weaponSkills.TryGetValue(ability,out var skill)) weaponSkills.Add(ability,skill=new SkillInstance(ability,this,-1));
+            skill.Activate();
+            WeaponSkill=skill;
+        }
+
+        // 실행기만 공유하고 자동 시전 목록과 장비 태그에는 등록하지 않는다. 대상이 없어도 조준 방향으로 발동한다.
+        internal bool UseWeaponSkill(Vector2 direction)
         {
             var skill=WeaponSkill;
-            if(!weapon || weapon.InTown || skill==null || !skill.Ready) return;
+            if(!WeaponSkillReady) return false;
             Targeting.BeginFrame();
-            if(!Targeting.TrySelect(skill,direction,out var cast) || !SkillExecutor.Execute(skill,cast)) return;
+            if(!Targeting.TrySelect(skill,direction,out var cast)) cast=Targeting.Untargeted(skill,direction);
+            if(!SkillExecutor.Execute(skill,cast)) return false;
             skill.Restart();
+            WeaponSkillUsed?.Invoke(skill);
+            return true;
         }
         readonly System.Collections.Generic.List<SkillInstance> activeSkills = new(EquipmentRules.SharedSlotCount);
         public CharacterStats Stats { get; private set; }
@@ -56,6 +80,7 @@ namespace DarkFantasy
             weapon = GetComponent<WeaponController>();
             Targeting = new SkillTargetingSystem(targets, walls);
             Slots.EquipmentChanged += TrackSkill;
+            if(weapon) weapon.EquipmentChanged += BindWeaponSkill;
         }
 
         // 슬롯 자체는 단일 원본으로 유지하고 틱이 필요한 인스턴스만 캐시한다.
@@ -66,7 +91,11 @@ namespace DarkFantasy
             else activeSkills.Remove(entry.Skill);
         }
 
-        void OnDestroy() => Slots.EquipmentChanged -= TrackSkill;
+        void OnDestroy()
+        {
+            Slots.EquipmentChanged -= TrackSkill;
+            if(weapon) weapon.EquipmentChanged -= BindWeaponSkill;
+        }
 
         void OnEnable() => Stats.Health.Died += StopEffects;
         void OnDisable()
@@ -77,13 +106,10 @@ namespace DarkFantasy
 
         void Start()
         {
-            ResetLoadout();
-            var ability=weapon && weapon.Equipped ? weapon.Equipped.uniqueAbility : null;
-            if(ability && ability.isCooldownDefined && ability.cooldownSeconds>0)
-            {
-                WeaponSkill=new SkillInstance(ability,this,-1);
-                WeaponSkill.Activate();
-            }
+            started=true;
+            // 마을에서는 무기 고유 스킬만 준비한다. 공용 스킬은 미궁에 들어갈 때 장착한다.
+            if(!InTown) ResetLoadout();
+            BindWeaponSkill();
         }
         public void ResetLoadout()
         {
@@ -159,7 +185,9 @@ namespace DarkFantasy
         void Update()
         {
             if (Time.timeScale <= 0 || Stats.Health.IsDead) return;
-            WeaponSkill?.Advance(Time.deltaTime);
+            foreach (var skill in weaponSkills.Values) skill.Advance(Time.deltaTime);
+            // 마을에서는 자동 시전을 하지 않는다.
+            if (InTown) return;
             if (advanceStoredCooldowns)
                 for (int i=SharedSlots.EquippedCapacity;i<Slots.Capacity;i++)
                 {

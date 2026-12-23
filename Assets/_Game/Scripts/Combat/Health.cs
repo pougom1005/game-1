@@ -29,7 +29,9 @@ namespace DarkFantasy
         public StatusEffectController Effects { get; private set; }
         public float EffectiveDefense => Mathf.Max(0, (defense - DefenseReduction - Effects.FlatReduction) *
             Mathf.Max(0, 1 - Effects.DefenseRate));
-        public float TotalTakenIncrease => DamageTakenIncrease + Effects.TakenIncrease;
+        // 유물 등 능력치에서 오는 받는 피해 보정. 감소는 음수다.
+        internal float StatTakenIncrease;
+        public float TotalTakenIncrease => DamageTakenIncrease + StatTakenIncrease + Effects.TakenIncrease;
 
         internal float ZoneAttack, ZoneSlow, Wind, Inertia=1;
         internal Vector2 Terrain(Vector2 previous,Vector2 desired,float speed) =>

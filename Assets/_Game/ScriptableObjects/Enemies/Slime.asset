@@ -48,3 +48,15 @@ MonoBehaviour:
   attackTags:
     attackTags: 0000000003000000i
     elementTags: 00000000i
+  motion: 5
+  weapon: {fileID: 0}
+  projectile: {fileID: 0}
+  windupPose: {fileID: 21300000, guid: 1aba2e6098b0e46e1d9b33f3f5f46647, type: 3}
+  strikePose: {fileID: 21300000, guid: a532a78a740eaf95fb9d56e47c990c3c, type: 3}
+  swing: {r: .6, g: 1, b: .65, a: 1}
+  attackAngle: 200
+  shotWidth: 1
+  strikeSeconds: 0.3
+  hitPoint: 0.7
+  attackCooldown: 1.1
+  specials: []

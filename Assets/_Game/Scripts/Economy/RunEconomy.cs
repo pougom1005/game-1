@@ -117,6 +117,23 @@ namespace DarkFantasy
             return null;
         }
 
+        // 획득을 포기해도 레벨은 유지한다. 도감과 과제의 획득 수에는 반영하지 않는다.
+        internal bool Decline(RewardOffer offer)
+        {
+            if (busy || run.Ended || offer==null || !offer.IsLevel || offer.Complete || offer!=Choice || levels.Count==0) return false;
+            levels.Dequeue();
+            Choice=null;
+            offer.Complete=true;
+            return true;
+        }
+
+        // 다음 스테이지로 넘어가면 이전 스테이지에서 받지 않은 상자 보상과 유물 예약을 함께 소멸시킨다.
+        internal void LeaveStage()
+        {
+            foreach (var offer in outstanding) offer.Complete=true;
+            outstanding.Clear();
+        }
+
         internal RewardOffer Shop(RoomRuntimeData room)
         {
             room.Shop ??= new RewardOffer(ItemSource.Shop,Data.shop,"일반 상점");
@@ -277,7 +294,8 @@ namespace DarkFantasy
             (!offer.IsShop || run.Gold>=Data.Price(offer.Items[index]));
 
         // 교체가 필요한 경우에도 실제 확정 버튼을 누른 시점에 다시 검사한다.
-        internal bool Receive(RewardOffer offer,int index,int replace=-1)
+        // discard가 참이면 고른 아이템을 먼저 버린 뒤, 장착 칸을 우선하는 빈 슬롯에 배치한다.
+        internal bool Receive(RewardOffer offer,int index,int replace=-1,bool discard=false)
         {
             if (!CanReceive(offer,index) || (offer.Source==ItemSource.Chest && !offer.Claiming)) return false;
             var item=offer.Items[index];
@@ -285,7 +303,12 @@ namespace DarkFantasy
             busy=true;
             try
             {
-                if (replace<0 ? player.Equip(item,offer.Source)<0 : !player.TryReplace(replace,item,out _,offer.Source)) return false;
+                if (discard)
+                {
+                    if (!player.Slots.CanReplace(replace,item,offer.Source) || !player.Unequip(replace) ||
+                        player.Equip(item,offer.Source)<0) return false;
+                }
+                else if (replace<0 ? player.Equip(item,offer.Source)<0 : !player.TryReplace(replace,item,out _,offer.Source)) return false;
                 offer.sold.Add(index);
                 if (offer.IsLevel)
                 {

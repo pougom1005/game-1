@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
@@ -74,6 +74,8 @@ namespace DarkFantasy
             Quick("패스","flag",-236,false,()=>town.Menu(false));
             Quick("성장","up",-130,false,()=>town.Shortcut(FacilityKind.Growth));
             Quick("과제","task",-24,false,()=>town.Shortcut(FacilityKind.Guild));
+            if(town.player.TryGetComponent(out SkillController skills))
+                WeaponSkillHud.Create(root,font,skills,Vector2.zero,new Vector2(24,24));
         }
 
         public void Settings(TownController town)
@@ -84,7 +86,10 @@ namespace DarkFantasy
             Label(panel,$"{AudioListener.volume:P0}",580,190,150,60,26,paper,TextAnchor.MiddleCenter);
             Button("+",750,190,100,()=>{AudioListener.volume=Mathf.Clamp01(AudioListener.volume+.1f);Settings(town);});
             Button(Screen.fullScreen?"창 모드로 전환":"전체 화면으로 전환",60,315,790,()=>{Screen.fullScreen=!Screen.fullScreen;town.Close();});
-            Label(panel,"WASD 이동     E 시설 이용     P 여정의 기록     Esc 닫기",60,540,990,60,24,dim);
+            Button($"아이템 버리기 키    {InventoryBagView.KeyName(InventoryBagView.DiscardKey)}    ›",60,423,790,()=>{
+                InventoryBagView.NextDiscardKey(); Settings(town);
+            });
+            Label(panel,"WASD 이동     좌클릭 공격     우클릭 무기 고유 스킬     E 시설 이용\nP 여정의 기록     M 미궁 지도 · 방 이동     Esc 닫기",60,540,990,90,24,dim);
         }
 
         static void Pin(RectTransform r,Vector2 anchor,float x,float y)
@@ -143,6 +148,8 @@ namespace DarkFantasy
             colors.highlightedColor=new Color32(112,66,75,255);
             colors.pressedColor=slate;
             colors.disabledColor=new Color32(49,47,53,255);
+            // 창을 다시 그릴 때 흰색에서 물드는 깜박임을 없앤다.
+            colors.fadeDuration=0;
             b.colors=colors;
             b.interactable=enabled;
             b.onClick.AddListener(()=>{if (!Campaign.Loading && bg && bg.gameObject.activeInHierarchy) action();});

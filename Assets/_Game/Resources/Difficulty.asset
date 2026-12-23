@@ -41,7 +41,14 @@ MonoBehaviour:
     defense: 1.5
     health: 3
     reward: 4
+  healthMultiplier:
+  - 3
+  - 5
+  - 10
+  - 10
+  - 10
   awakeningDamage: 1.5
+  environmentHazards: 0
   payoutGrowth: 1.3
   awakeningPayout: 5
   monsters:

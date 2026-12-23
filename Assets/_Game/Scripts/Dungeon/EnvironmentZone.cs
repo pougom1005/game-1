@@ -27,6 +27,8 @@ namespace DarkFantasy
         internal static void Place(RoomController room)
         {
             var run=room.Owner.Run;
+            // 전역 설정이 꺼져 있으면 피해, 상태이상, 이펙트를 만드는 구역 자체를 생성하지 않는다.
+            if(!run.Balance.environmentHazards) return;
             var theme=run.Theme;
             var type=room.Room.Type;
             if (!room.Room.Combat || room.Room.Cleared) return;
@@ -34,18 +36,21 @@ namespace DarkFantasy
             var rng=new System.Random(room.Seed^98023);
             int count=type is RoomType.Boss or RoomType.MiniBoss?theme.bossHazards:
                 enhanced?rng.Next(1,4):rng.Next(type==RoomType.Elite?1:0,3);
-            var choices=theme.hazards;
-            if(choices==null || choices.Length==0) return;
+            if(theme.hazards==null || theme.hazards.Length==0) return;
+            // 이동을 막는 기둥은 지형 효과를 다시 켜더라도 전투방에 만들지 않는다.
+            var own=System.Array.FindAll(theme.hazards,h=>h!=null && h.kind!=HazardKind.Pillar);
+            if(own.Length==0) return;
+            var choices=own;
             if (enhanced && count>1 && theme.additionalHazards?.Length>0)
             {
                 var all=new List<EnvironmentHazardData>(choices);
-                all.AddRange(theme.additionalHazards);
+                all.AddRange(System.Array.FindAll(theme.additionalHazards,h=>h!=null && h.kind!=HazardKind.Pillar));
                 choices=all.ToArray();
             }
             var floor=room.transform.Find("Floor").GetComponent<SpriteRenderer>();
             // 중심 십자 통로, 생성 지점, 상자 위치에서 분리한 네 모서리.
             int start=rng.Next(4);
-            int index=rng.Next(theme.hazards.Length);
+            int index=rng.Next(own.Length);
             for(int i=0;i<Mathf.Min(count,4);i++)
             {
                 var rule=choices[enhanced?(index+i)%choices.Length:index];
@@ -65,7 +70,7 @@ namespace DarkFantasy
                 zone.transform.localScale=new Vector3(2*rule.radius/size.x,2*rule.radius/size.y,1);
                 var box=zone.gameObject.AddComponent<BoxCollider2D>();
                 box.size=size;
-                box.isTrigger=rule.kind!=HazardKind.Pillar;
+                box.isTrigger=true;
                 if(rule.kind is HazardKind.Blessing or HazardKind.DeepWater)
                     zone.modifier=new StatModifier(rule.kind==HazardKind.Blessing?StatKind.Attack:StatKind.MoveSpeed,
                         rule.kind==HazardKind.Blessing?rule.strength:-rule.strength);

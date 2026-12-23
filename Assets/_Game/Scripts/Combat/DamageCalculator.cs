@@ -24,7 +24,7 @@ namespace DarkFantasy
         public readonly SynergyController Synergies;
         public readonly SynergyModifiers Bonuses;
         public readonly float AttackPortion;
-        internal readonly float BasicBonus,MeleeBonus,OutgoingBonus;
+        internal readonly float BasicBonus,MeleeBonus,OutgoingBonus,TagBonus;
         public DamageCause Cause => IsStatusDamage ? DamageCause.Status :
             OriginRelic != null ? DamageCause.Relic : Item is CommonSkillData ? DamageCause.Skill :
             Item is WeaponData ? DamageCause.Weapon : DamageCause.Other;
@@ -42,12 +42,13 @@ namespace DarkFantasy
             SynergyModifiers snapshot = null, float? attackPortion = null,bool environment=false)
         {
             Environment=environment;
-            BasicBonus=MeleeBonus=OutgoingBonus=0;
+            BasicBonus=MeleeBonus=OutgoingBonus=TagBonus=0;
             if(team==Faction.Player && attacker && attacker.TryGetComponent<CharacterStats>(out var stats))
             {
                 BasicBonus=stats.BasicBonus;
                 MeleeBonus=stats.MeleeBonus;
                 OutgoingBonus=stats.OutgoingBonus;
+                TagBonus=stats.DamageBonus(tags,statusSource,item);
             }
             if (attacker && team==Faction.Enemy && attacker.TryGetComponent<Health>(out var source)) power*=1+source.ZoneAttack;
             Synergies = attacker && team == Faction.Player ? attacker.GetComponent<SynergyController>() : null;
@@ -84,6 +85,7 @@ namespace DarkFantasy
 
     public static class DamageCalculator
     {
+        // 유물의 태그 조건부 피해도 기존 피해 증가와 같은 단계에서 합산한다.
         static float Combine(bool multiply, float skill, float melee, float ranged, float basic, float elemental)
             => multiply ? (1+skill)*(1+melee)*(1+ranged)*(1+basic)*(1+elemental)
                 : 1+skill+melee+ranged+basic+elemental;
@@ -120,7 +122,7 @@ namespace DarkFantasy
             float basic=info.Cause==DamageCause.Weapon?info.BasicBonus:0;
             damage *= Combine(info.Synergies && info.Synergies.multiplyDamageBonuses, Bonus(SynergyEffect.SkillDamage),
                 Bonus(SynergyEffect.MeleeDamage)+melee, Bonus(SynergyEffect.RangedDamage),
-                Bonus(SynergyEffect.BasicDamage)+basic, Bonus(SynergyEffect.ElementDamage));
+                Bonus(SynergyEffect.BasicDamage)+basic, Bonus(SynergyEffect.ElementDamage)+info.TagBonus);
             float chance = CriticalChance(info);
             bool critical = rollCritical && (chance >= 1f || (chance > 0f && Random.value < chance));
             if (critical) damage *= info.CriticalMultiplier;

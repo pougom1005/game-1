@@ -27,7 +27,7 @@ namespace DarkFantasy
         {
             var half=townBounds.extents;
             float aspect=townCamera.aspect;
-            float halfHeight=Mathf.Min(Mathf.Sqrt(.27f*half.x*half.y/aspect),half.y,half.x/aspect);
+            float halfHeight=Mathf.Min(Mathf.Sqrt(.0675f*half.x*half.y/aspect),half.y,half.x/aspect);
             townCamera.orthographicSize=halfHeight;
             float pixel=2*halfHeight/Mathf.Max(1,townCamera.pixelHeight);
             float Snap(float value,float limit,float extent)

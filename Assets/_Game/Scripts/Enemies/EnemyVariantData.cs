@@ -18,7 +18,12 @@ namespace DarkFantasy.Data
         {
             copy.displayName=title;
             copy.style=style;
-            if (sprite) copy.sprite=sprite;
+            if (sprite)
+            {
+                // 변형 전용 그림이 있으면 원본의 공격 자세로 바뀌지 않게 한다.
+                copy.sprite=sprite;
+                copy.windupPose=copy.strikePose=null;
+            }
             copy.variant=this;
             copy.attackTags=new TagSet{attackTags=original.attackTags.attackTags,elementTags=new[]{element}};
             copy.attackPower*=attack;

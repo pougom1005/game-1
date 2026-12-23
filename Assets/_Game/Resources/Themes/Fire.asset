@@ -46,6 +46,13 @@ MonoBehaviour:
   wallTile: {fileID: 0}
   decoration: {fileID: 0}
   lighting: {r: 0.95600003, g: 0.5910588, b: 0.51858824, a: 1}
+  terrain:
+    lobes: 6
+    roughness: .22
+    alcoves: 3
+    decorDensity: .04
+    props: 5
+    accent: {r: .98, g: .42, b: .16, a: 1}
   music: {fileID: 0}
   ambient: {fileID: 0}
   monsters:

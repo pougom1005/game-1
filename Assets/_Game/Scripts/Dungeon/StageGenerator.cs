@@ -14,6 +14,9 @@ namespace DarkFantasy
         public bool MerchantUsed {get;internal set;}
         public bool SkillMerchant {get;internal set;}
         public CaveLayout Cave {get;internal set;}
+        // 스테이지 기준점에서 본 방 중앙과, 통로 절반까지 포함한 격자 크기
+        public Vector2Int Center {get;internal set;}
+        public Vector2Int Grid {get;internal set;}
         public readonly Vector2Int Cell;
         public readonly List<RoomRuntimeData> Links = new(4);
         public RoomType Type { get; internal set; }

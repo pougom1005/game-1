@@ -1,4 +1,5 @@
 using System.Text;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -10,7 +11,7 @@ namespace DarkFantasy
 {
     // 게임 입력을 읽기 전에 가방의 일시정지를 처리한다.
     [DefaultExecutionOrder(-150)]
-    public sealed class InventoryBagView : MonoBehaviour
+    public sealed partial class InventoryBagView : MonoBehaviour
     {
         [System.Serializable]
         public sealed class Card
@@ -55,6 +56,7 @@ namespace DarkFantasy
                 events.transform.SetParent(transform,false);
             }
             // 슬롯 프리팹을 그대로 재사용한다. 미리보기에는 아이템 인스턴스나 입력 처리가 없다.
+            LayoutBag();
             ghost=Preview(overlay.transform);
             equipped.preview=Preview(equipped.root.transform);
             incoming.preview=Preview(incoming.root.transform);
@@ -63,7 +65,7 @@ namespace DarkFantasy
             cancel.onClick.AddListener(owner.CancelReplacement);
             confirm.onClick.AddListener(()=>
             {
-                if (owner.Comparing) owner.ConfirmReplacement();
+                if (owner.Comparing) RequestConfirm();
                 else owner.BeginMove();
             });
             previous.onClick.AddListener(()=>ChangePage(-1));
@@ -103,6 +105,7 @@ namespace DarkFantasy
         internal void StartDrag(int index,PointerEventData e)
         {
             if (!owner.CanDrag || dragged!=null || inventory.Slots[index]==null) return;
+            owner.CloseDetails();
             dragged=inventory.Slots[index];
             pointer=e.pointerId;
             dragIndex=index;
@@ -122,6 +125,7 @@ namespace DarkFantasy
                 rect.pivot=Vector2.one*.5f;
                 rect.position=point;
             }
+            MarkTrash(OnTrash(e));
         }
 
         internal void ReleaseDrag(int index,PointerEventData e)
@@ -131,7 +135,8 @@ namespace DarkFantasy
             var target=hit ? hit.GetComponentInParent<BagCell>() : null;
             var original=dragged;
             StopDrag();
-            if (target && target.Bag==this) owner.Drop(index,target.Index,original);
+            if (OnTrash(e)) AskTrash(original);
+            else if (target && target.Bag==this) owner.Drop(index,target.Index,original);
         }
 
         void StopDrag()
@@ -139,6 +144,7 @@ namespace DarkFantasy
             dragged=null;
             dragIndex=-1;
             if (ghost) ghost.gameObject.SetActive(false);
+            MarkTrash(false);
         }
 
         void OnDestroy() { if (font) Destroy(font); }
@@ -147,7 +153,8 @@ namespace DarkFantasy
         {
             if (Campaign.Loading || !owner || !owner.isActiveAndEnabled || Keyboard.current == null) return;
             var k=Keyboard.current;
-            if (owner.RewardOpen && owner.Hidden) return;
+            if (owner.Hidden && (owner.RewardOpen || Time.timeScale==0)) return;
+            if(!owner.Hidden && BagInput(k)) return;
             if (k.vKey.wasPressedThisFrame) owner.Hidden = !owner.Hidden;
             else if (!owner.Hidden && k.escapeKey.wasPressedThisFrame) owner.Close();
             else if (!owner.Hidden && k.bKey.wasPressedThisFrame && count>synergies.Length)
@@ -160,6 +167,7 @@ namespace DarkFantasy
             if (!value)
             {
                 StopDrag();
+                Dismiss();
                 page=0;
                 pinned=-1;
                 detailHeader.SetActive(false);
@@ -229,29 +237,38 @@ namespace DarkFantasy
                 card.icon.sprite=w.icon;
                 card.category.text="전용 무기   ·   잠김";
                 card.description.text=$"공격력  {w.attackPower:g}     공격 간격  {w.attackInterval:g}초\n범위  {w.range:g}     각도  {w.angle:g}°\n\n{w.description}";
+                var a=w.uniqueAbility;
+                card.description.text+="\n\n고유 스킬 (우클릭)   "+(a ? a.displayName+"\n"+a.description+
+                    (a.isCooldownDefined?$"\n재사용 대기시간  {a.cooldownSeconds:g}초":"\n재사용 대기시간  미정") : "미지정");
                 return;
             }
             var data=(SharedItemData)item;
             card.icon.sprite=data.icon;
             if (data is CommonSkillData skill)
             {
-                card.category.text=prefix+"공용 스킬";
+                card.category.text=prefix+"공용 스킬 · "+ElementName(skill.CardElement);
+                card.category.color=slots[0].style.Tint(skill.CardElement);
                 string scaling=skill.attackCoefficient==0 ? "" : $" + 공격력 × {skill.attackCoefficient:g}";
-                string basic=$"기본 피해  {skill.baseDamage:g}{scaling}    ·    쿨타임  {skill.cooldownSeconds:g}초";
+                string basic=$"피해량  {skill.baseDamage:g}{scaling}\n재사용 대기시간  {skill.cooldownSeconds:g}초";
                 string applied="효과 및 시너지 비활성";
                 if (!stored)
                 {
                     float damage=DamageCalculator.Preview(inventory.Damage(skill,null));
-                    applied=$"현재 피해  {damage:0.##}    ·    쿨타임  {inventory.Cooldown(skill):0.##}초";
+                    applied=$"현재 적용  {damage:0.##} 피해   ·   {inventory.Cooldown(skill):0.##}초";
                 }
-                card.description.text=basic+"\n"+applied+"\n\n"+skill.description;
+                card.description.text=basic+"\n"+applied+"\n\n"+skill.description+"\n\n발동 조건  자동 시전 · "+TargetName(skill.targeting)
+                    +(skill.status?"\n특수 효과  "+skill.status.displayName:"");
             }
             else if (data is RelicData relicData)
             {
                 card.category.text=prefix+ItemStyleData.NameOf(relicData.rarity)+" 유물";
                 card.category.color=slots[0].style.Tint(relicData.rarity);
                 string state=stored ? "효과 및 시너지 비활성" : relic==null ? "" : "효과 상태   "+State(relic);
-                card.description.text=state+"\n\n"+data.description;
+                card.description.text=(state.Length>0?state+"\n\n":"")+data.description+"\n";
+                // 효과가 여러 개여도 같은 발동 조건은 한 번만 적는다.
+                foreach(var line in relicData.effects.Select(fx=>"\n발동 조건  "+TriggerName(fx)
+                    +(fx.chance<1?$" · {fx.chance:P0}":"")+(fx.duration>0?$" · {fx.duration:g}초":"")
+                    +(fx.cooldown>0?$" · 재사용 {fx.cooldown:g}초":"")).Distinct()) card.description.text+=line;
             }
         }
 
@@ -267,17 +284,18 @@ namespace DarkFantasy
 
             var entry=data[selected];
             bool details=inspectWeapon || entry!=null || candidate;
-            detailHeader.SetActive(details);
-            window.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,details ? 1480 : 1104);
+            detailHeader.SetActive(false);
             bool stored=!SharedSlots.IsEquipped(selected);
             Detail(equipped,inspectWeapon ? gear.Equipped : entry?.Item,entry?.Relic,stored?"보관   ·   ":"장착   ·   ",stored);
             Detail(incoming,candidate,null,"신규   ·   ");
-            confirm.gameObject.SetActive(candidate || (moving<0 && !inspectWeapon && entry!=null));
+            ShowPopup(candidate?incoming:equipped,details,inspectWeapon?weapon:selected>=0?slots[selected]:weapon,candidate);
+            confirm.gameObject.SetActive(candidate);
             cancel.gameObject.SetActive(candidate || moving>=0);
-            actionLabel.text=!candidate ? "이동 · 교환" : owner.Placing ? "획득 확정" : "교체 확정";
+            actionLabel.text=!candidate ? "이동 · 교환" : owner.Placing ? "획득 확정" : owner.Discarding ? "버리고 획득" : "교체 확정";
             confirm.interactable=!candidate || (owner.Placing ? entry==null : entry!=null);
             message.text=notice.Length>0 ? notice : owner.Placing ? "빈 장착 또는 보관 슬롯을 선택하세요." :
-                candidate ? "교체할 아이템을 선택하세요." : "";
+                !candidate ? "" : entry==null ? "대상 아이템을 선택하세요." :
+                (owner.Discarding ? "버릴 아이템   ·   " : "교체 대상   ·   ")+entry.Item.displayName;
             debug.gameObject.SetActive(false);
             count=0;
             if (inventory.Synergies)

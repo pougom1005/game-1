@@ -88,6 +88,25 @@ namespace DarkFantasy
         internal float MeleeBonus {get;private set;}
         internal float OutgoingBonus {get;private set;}
 
+        // 태그, 상태이상, 스킬 조건이 붙는 보정의 합. 같은 종류끼리는 더하고, 출처가 해제되면 바로 빠진다.
+        readonly float[] conditional=new float[System.Enum.GetValues(typeof(StatKind)).Length];
+        public float Bonus(StatKind stat)=>conditional[(int)stat];
+
+        // 공격 한 번의 태그에 맞는 피해 보정. 상태이상 피해는 그 상태이상의 속성으로만 판단한다.
+        internal float DamageBonus(TagSet tags,StatusEffectData status,ItemData item)
+        {
+            int mask=status?1<<TagCounter.Key(status.element):TagCounter.Mask(tags);
+            float When(bool match,StatKind stat)=>match?conditional[(int)stat]:0;
+            bool Has(int key)=>(mask&(1<<key))!=0;
+            return When(Has(TagCounter.Key(AttackTag.Physical)),StatKind.PhysicalDamage)+
+                When(item is CommonSkillData && Has(TagCounter.Key(AttackTag.Magic)),StatKind.MagicSkillDamage)+
+                When(Has(TagCounter.Key(AttackTag.Ranged)),StatKind.RangedDamage)+
+                When(Has(TagCounter.Key(ElementTag.Fire)),StatKind.FireDamage)+
+                When(Has(TagCounter.Key(ElementTag.Light)),StatKind.LightDamage)+
+                When(Has(TagCounter.Key(ElementTag.Darkness)),StatKind.DarknessDamage)+
+                When(mask>>(TagCounter.Key(ElementTag.NonElemental)+1)!=0,StatKind.ElementalDamage);
+        }
+
         internal void ApplyProgress()
         {
             Class = Campaign.Job;
@@ -153,6 +172,10 @@ namespace DarkFantasy
             BasicBonus=Modified(StatKind.BasicDamage,1)-1;
             MeleeBonus=Modified(StatKind.MeleeDamage,1)-1;
             OutgoingBonus=Modified(StatKind.OutgoingDamage,1)-1;
+            System.Array.Clear(conditional,0,conditional.Length);
+            foreach (var mod in modifiers)
+                if (mod.Stat>=StatKind.PhysicalDamage) conditional[(int)mod.Stat]+=mod.Amount;
+            Health.StatTakenIncrease=Bonus(StatKind.DamageTaken);
             var buff = Health.Effects.Get(StatusEffectType.Blessing);
             if (buff != null)
             {

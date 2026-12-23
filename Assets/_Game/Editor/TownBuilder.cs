@@ -32,7 +32,9 @@ namespace DarkFantasy.EditorTools
                 if(old) Object.DestroyImmediate(old.gameObject);
             }
             var map=new TownPixels(town);
-            town.skills=Catalog<CommonSkillData>();
+            // 무기 고유 스킬은 공용 스킬 도감에 넣지 않는다.
+            var unique=Catalog<WeaponData>().Select(x=>x.uniqueAbility).ToArray();
+            town.skills=Catalog<CommonSkillData>().Where(x=>!unique.Contains(x)).ToArray();
             town.relics=Catalog<RelicData>();
             town.monsters=Catalog<EnemyData>();
             town.synergies=Catalog<SynergyData>();

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Linq;
 using UnityEditor;
@@ -83,7 +83,7 @@ namespace DarkFantasy.Tests
         static void CheckPaths(TownController town)
         {
             const float step=4f/35;
-            var boxes=town.district.GetComponentsInChildren<BoxCollider2D>().Select(b=>b.bounds).ToArray();
+            var boxes=town.district.GetComponentsInChildren<BoxCollider2D>().Where(b=>b.enabled).Select(b=>b.bounds).ToArray();
             float radius=town.player.GetComponent<CircleCollider2D>().radius+.025f;
             var start=(Vector2)town.startPoint.position;
             var visited=new System.Collections.Generic.HashSet<Vector2Int>();
@@ -96,7 +96,7 @@ namespace DarkFantasy.Tests
                 var cell=queue.Dequeue();
                 if(!visited.Add(cell)) continue;
                 Vector2 p=start+(Vector2)cell*step;
-                if(!town.district.bounds.Contains(p)) continue;
+                if(!town.DistrictBounds.Contains(p)) continue;
                 bool blocked=false;
                 foreach(var box in boxes)
                     if(box.SqrDistance(p)<=radius*radius) { blocked=true;break; }
@@ -107,6 +107,9 @@ namespace DarkFantasy.Tests
                 queue.Enqueue(cell+Vector2Int.left);
                 queue.Enqueue(cell+Vector2Int.right);
             }
+            if(targets.Count>0) Debug.LogError($"Visited {visited.Count} {visited.Min(v=>v.x)} {visited.Max(v=>v.x)} {visited.Min(v=>v.y)} {visited.Max(v=>v.y)} radius {radius} "+string.Join(";",town.district.GetComponentsInChildren<BoxCollider2D>().Where(b=>b.enabled && (b.bounds.size.magnitude>20 || b.bounds.SqrDistance(start)<25)).Select(b=>b.name+b.bounds)));
+            foreach(var p in targets)
+                Debug.LogError($"Unreachable {p}, map {town.DistrictBounds}, blocks "+string.Join(",",town.district.GetComponentsInChildren<BoxCollider2D>().Where(b=>b.enabled && b.bounds.SqrDistance(p)<1).Select(b=>b.name+b.bounds)));
             Require(targets.Count==0,"all entrance and return paths, "+boxes.Length+" colliders");
         }
 
@@ -143,11 +146,12 @@ namespace DarkFantasy.Tests
             }
             bool TextHas(string value)=>Object.FindObjectsByType<Text>().Any(t=>t.text.Contains(value));
             var map=town.district;
-            var size=map.bounds.size;
+            var size=town.DistrictBounds.size;
+            Require(Mathf.Abs(size.x-3342f/35)<.01f && Mathf.Abs(size.y-1882f/35)<.01f,"district "+size);
             Require(sprite.sprite.rect.height==17 && sprite.sprite.pixelsPerUnit==14 &&
                 Mathf.Abs(sprite.bounds.size.y-17f/14)<.01f,"hero size "+sprite.bounds.size);
             Require(town.Nearest==null && !TextHas("[ E ]"),"hidden prompt");
-            Require(hero.GetComponent<WeaponController>().InTown && !hero.GetComponent<SkillController>().enabled,"combat disabled");
+            Require(hero.GetComponent<WeaponController>().InTown && hero.GetComponent<SkillController>().InTown && hero.GetComponent<SkillController>().Slots.Used==0,"town combat mode");
             var overlays=Object.FindObjectsByType<TownOccluder>();
             Require(overlays.Length>100 && overlays.All(o=>o.GetComponent<SpriteRenderer>().sprite),"foreground "+overlays.Length);
             Require(map.sprite.texture.filterMode==FilterMode.Point && map.sprite.texture.mipmapCount==1,"point filtering");
@@ -204,7 +208,7 @@ namespace DarkFantasy.Tests
                     float h=cam.orthographicSize;
                     float area=4*h*h*aspect/(size.x*size.y);
                     Require(Mathf.Abs(c.x)+h*aspect<=size.x/2+.001f && Mathf.Abs(c.y)+h<=size.y/2+.001f &&
-                        area>=.25f && area<=.35f,"camera "+aspect+" area "+area);
+                        Mathf.Abs(area-.0675f)<.002f,"camera "+aspect+" area "+area);
                 }
             }
             cam.ResetAspect();

@@ -39,6 +39,20 @@ namespace DarkFantasy
 
     public sealed class LabyrinthManager : MonoBehaviour
     {
+        [Header("동굴 크기와 통로")]
+        [Range(1.5f,3)] public float combatScale=2,eliteScale=2.5f,bossScale=3,utilityScale=2;
+        [Range(3,4)] public int passageWidth=4;
+        [Tooltip("방 벽에서 이웃과의 접합면까지의 거리(가로, 세로). 두 방의 값을 더하면 통로 길이가 된다.")]
+        public Vector2Int passage=new(4,4);
+        [Tooltip("방 안쪽으로 이만큼 들어와야 전투를 시작하고 문을 잠근다."),Range(2,4)] public float entryDepth=3;
+        [Tooltip("스테이지 포털의 한 방향 전환 시간(초)"),Range(.05f,.5f)] public float portalFade=.2f;
+        UnityEngine.UI.Image curtain;
+        bool travelling;
+        readonly System.Collections.Generic.Dictionary<RoomRuntimeData,RoomController> rooms=new();
+        GameObject stageRoot;
+        internal float Scale(RoomType type)=>type switch {
+            RoomType.Combat=>combatScale,RoomType.Elite=>eliteScale,
+            RoomType.MiniBoss or RoomType.Boss=>bossScale,_=>utilityScale };
         public LabyrinthData trial, awakening;
         public RunEconomyData economyData;
         public RewardController Rewards { get; private set; }
@@ -153,7 +167,8 @@ namespace DarkFantasy
                 run.Stage = graph;
                 run.Floor = floor;
                 run.StageNumber = stage;
-                Enter(graph.Entrance,Vector2Int.zero);
+                BuildStage(graph);
+                Enter(graph.Entrance,rooms[graph.Entrance].spawnPoint.position);
                 return true;
             }
             catch (Exception e) when (e is ArgumentException || e is InvalidOperationException)
@@ -164,23 +179,111 @@ namespace DarkFantasy
             finally { changing = false; }
         }
 
-        void Enter(RoomRuntimeData room,Vector2Int from)
+        void BuildStage(StageRuntimeData graph)
         {
-            movedFrame = Time.frameCount;
-            if (Current)
+            if(stageRoot) { stageRoot.SetActive(false); Destroy(stageRoot); }
+            rooms.Clear();
+            stageRoot=new GameObject("Connected caves");
+            stageRoot.transform.SetParent(transform,false);
+            var anchor=Vector2.right*((Run.Floor-1)*5+Run.StageNumber-1)*800;
+            // 외곽과 비어 있는 격자를 먼저 테마 암벽으로 채운다. 방 암벽도 같은 원본 픽셀을 쓴다.
+            CaveLayout.Arrange(graph.Rooms,Scale,passage);
+            var tile=new Vector2Int(CaveLayout.TileW,CaveLayout.TileH);
+            var low=graph.Rooms[0].Center;
+            var high=low;
+            foreach(var room in graph.Rooms)
             {
-                Current.gameObject.SetActive(false);
-                Destroy(Current.gameObject);
+                low=Vector2Int.Min(low,room.Center-room.Grid/2);
+                high=Vector2Int.Max(high,room.Center+room.Grid/2);
             }
-            // 투사체와 장판이 다른 방의 적에게 닿지 않도록 서로 다른 월드 좌표를 쓴다.
-            Vector3 center = new Vector3(room.Cell.x*40 + ((Run.Floor-1)*5+Run.StageNumber-1)*800,room.Cell.y*40,0);
-            Current = Instantiate(Run.Data.template,center,Quaternion.identity,transform);
-            var position = Current.Enter(this,room,from);
-            Body.GetComponent<PlayerDodge>().Cancel();
-            Body.linearVelocity = Vector2.zero;
-            Body.position = position;
-            Body.transform.position = position;
-            view.transform.position = new Vector3(position.x,position.y,view.transform.position.z);
+            // 원본 무늬의 배수 위치에 놓아야 방 암벽과 바깥 암벽의 픽셀이 이어진다.
+            var middle=new Vector2Int(Mathf.RoundToInt((low.x+high.x)*.5f/tile.x),Mathf.RoundToInt((low.y+high.y)*.5f/tile.y));
+            var far=Vector2Int.Max(high-middle*tile,middle*tile-low);
+            var reach=new Vector2Int(Mathf.CeilToInt((float)far.x/tile.x),Mathf.CeilToInt((float)far.y/tile.y))+Vector2Int.one;
+            var rock=new GameObject("Deep rock").AddComponent<CaveSurface>();
+            rock.transform.SetParent(stageRoot.transform,false);
+            rock.transform.position=anchor+(Vector2)(middle*tile);
+            rock.FillOutside(Run.Theme,Run.Data.template.transform.Find("Wall").GetComponent<SpriteRenderer>().sharedMaterial,reach*2+Vector2Int.one);
+            foreach(var room in graph.Rooms)
+            {
+                var controller=Instantiate(Run.Data.template,anchor+(Vector2)room.Center,Quaternion.identity,stageRoot.transform);
+                rooms.Add(room,controller);
+                controller.Build(this,room,rock);
+            }
+            Body.collisionDetectionMode=CollisionDetectionMode2D.Continuous;
+            Physics2D.SyncTransforms();
+        }
+
+        // 층과 스테이지 포털에서만 짧게 화면을 덮는다. 같은 스테이지의 방 이동에는 쓰지 않는다.
+        System.Collections.IEnumerator Travel(int floor,int stage)
+        {
+            travelling=true;
+            if(!curtain)
+            {
+                var canvas=new GameObject("Portal fade",typeof(Canvas)).GetComponent<Canvas>();
+                canvas.transform.SetParent(transform,false);
+                canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+                canvas.sortingOrder=140;
+                curtain=new GameObject("Curtain",typeof(RectTransform)).AddComponent<UnityEngine.UI.Image>();
+                curtain.transform.SetParent(canvas.transform,false);
+                curtain.rectTransform.anchorMin=Vector2.zero;
+                curtain.rectTransform.anchorMax=Vector2.one;
+                curtain.rectTransform.sizeDelta=Vector2.zero;
+                curtain.raycastTarget=false;
+            }
+            curtain.transform.parent.gameObject.SetActive(true);
+            for(float t=0;t<1;t+=Time.unscaledDeltaTime/portalFade)
+            {
+                curtain.color=new Color(.02f,.01f,.04f,Mathf.SmoothStep(0,1,t));
+                yield return null;
+            }
+            curtain.color=new Color(.02f,.01f,.04f,1);
+            yield return null;
+            if(!Run.Ended) Load(Run,floor,stage);
+            // 생성에 걸린 긴 프레임이 전환 시간을 건너뛰지 않게 한다.
+            yield return null;
+            travelling=false;
+            for(float t=1;t>0;t-=Mathf.Min(.05f,Time.unscaledDeltaTime)/portalFade)
+            {
+                curtain.color=new Color(.02f,.01f,.04f,Mathf.SmoothStep(0,1,t));
+                yield return null;
+            }
+            curtain.transform.parent.gameObject.SetActive(false);
+        }
+        internal void Cross(RoomController next)
+        {
+            if(!Ready || next==Current || Current.Room.State==RoomState.InCombat || !rooms.ContainsKey(next.Room)) return;
+            Enter(next.Room,null);
+        }
+
+        // 지도에서 고른 방으로 이동할 수 있는 상태인지 검사한다. 지도 표시와 실제 이동이 같은 조건을 쓴다.
+        internal bool MapBlocked=>changing || travelling || Rewards==null || Rewards.Active || Hero.IsDead;
+        public bool MapReady=>Ready && Current && Current.Room.State!=RoomState.InCombat && !(Current.Spawner && Current.Spawner.Remaining>0);
+        public bool CanTeleport(RoomRuntimeData room)=>MapReady && room!=null && room!=Current.Room && room.Visited &&
+            room.State!=RoomState.InCombat && rooms.ContainsKey(room);
+
+        public bool Teleport(RoomRuntimeData room)
+        {
+            if(!CanTeleport(room)) return false;
+            Enter(room,rooms[room].SafePoint());
+            return true;
+        }
+
+        void Enter(RoomRuntimeData room,Vector2? arrival)
+        {
+            movedFrame=Time.frameCount;
+            Current=rooms[room];
+            // 걸어서 들어온 경우에는 좌표를 건드리지 않는다. 스테이지 생성과 지도 이동에서만 옮긴다.
+            if(arrival is Vector2 position)
+            {
+                Body.GetComponent<PlayerDodge>().Cancel();
+                Body.linearVelocity=Vector2.zero;
+                Body.position=position;
+                Body.transform.position=new Vector3(position.x,position.y,Body.transform.position.z);
+                Physics2D.SyncTransforms();
+                view.transform.position=new Vector3(position.x,position.y,view.transform.position.z);
+            }
+            Current.Enter();
             RoomEntered?.Invoke(room);
             if (room.Type==RoomType.Event && room.Interaction==InteractionState.Pending)
             {
@@ -190,20 +293,8 @@ namespace DarkFantasy
 
         }
 
-        bool Ready => Run != null && !Run.Ended && !changing && !Hero.IsDead && movedFrame!=Time.frameCount &&
+        bool Ready => Run != null && !Run.Ended && !changing && !travelling && !Hero.IsDead && movedFrame!=Time.frameCount &&
             (!inventory || inventory.Hidden) && !Rewards.Active && Run.Economy.Waiting==0;
-
-        public bool TryMove(RoomDoor door)
-        {
-            if (!Ready || !door || !door.Open || Current.Door(door.direction)!=door ||
-                Current.Room.State==RoomState.InCombat) return false;
-            var next = Current.Room.Neighbor(door.direction);
-            if (next==null) return false;
-            changing = true;
-            try { Enter(next,-door.direction); }
-            finally { changing = false; }
-            return true;
-        }
 
         internal void Victory(RoomRuntimeData room)
         {
@@ -225,15 +316,11 @@ namespace DarkFantasy
         public bool UseExit()
         {
             if (!Ready || !InsideExit || !Run.Stage.ExitReady) return false;
-            if (Run.Economy.Pending!=null)
-            {
-                Rewards.Show(Run.Economy.Pending);
-                return false;
-            }
+            // 상자 생성, 개봉, 수령 여부는 진행 조건이 아니다. 남은 상자 보상은 스테이지와 함께 정리한다.
             Run.Payout.ClearFloor(Run);
-            if (Run.Final) Finish(true);
-            else if (Run.StageNumber==5) return Load(Run,Run.Floor+1,1);
-            else return Load(Run,Run.Floor,Run.StageNumber+1);
+            if (Run.Final) { Finish(true); return true; }
+            Run.Economy.LeaveStage();
+            StartCoroutine(Run.StageNumber==5 ? Travel(Run.Floor+1,1) : Travel(Run.Floor,Run.StageNumber+1));
             return true;
         }
 
@@ -253,7 +340,7 @@ namespace DarkFantasy
             Run.Cleared = clear;
             Rewards.Dispose();
             Run.Economy.Reset();
-            Current.gameObject.SetActive(false);
+            stageRoot.SetActive(false);
             player.GetComponent<PlayerMovement>().enabled = false;
             player.GetComponent<WeaponController>().enabled = false;
             if (inventory) inventory.Hidden = true;
@@ -284,11 +371,6 @@ namespace DarkFantasy
             if (Campaign.Loading || k==null || (inventory && !inventory.Hidden)) return;
 #if UNITY_EDITOR
             if (debugMode && k.f9Key.wasPressedThisFrame) { Preview(); return; }
-            if (debugMode && Ready && k.f10Key.wasPressedThisFrame && Current.Room.State!=RoomState.InCombat && Run.Stage.ExitReady)
-            {
-                Enter(Run.Stage.Exit,Vector2Int.zero);
-                return;
-            }
 #endif
             if (!Ready) return;
             if(Campaign.Running && k.rKey.wasPressedThisFrame) { Retire(); return; }

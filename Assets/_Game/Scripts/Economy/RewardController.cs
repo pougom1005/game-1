@@ -112,7 +112,23 @@ namespace DarkFantasy
                 Current.Claiming=true;
                 Collect();
             }
+            // 레벨업은 가방이 가득 차도 교환을 강제하지 않고 선택지를 남겨 둔다.
+            else if (Current.IsLevel && manager.player.Slots.Free==0) Draw("빈 슬롯이 없습니다. 교환, 버리고 획득, 획득 포기 중에서 선택하세요.");
             else if (Receive(Selected)) AfterReceive();
+        }
+
+        // 레벨업 스킬을 기존 아이템 자리에 넣거나, 기존 아이템을 버린 뒤 획득한다.
+        public void Trade(bool discard)
+        {
+            if (!Process() || !Current.IsLevel) return;
+            if (!Economy.CanReceive(Current,Selected)) { Draw("획득할 스킬을 먼저 선택하세요."); return; }
+            OpenTrade(Selected,discard);
+        }
+
+        public void Decline()
+        {
+            if (!Process() || !Economy.Decline(Current)) return;
+            AfterReceive();
         }
 
         void Collect()
@@ -128,17 +144,23 @@ namespace DarkFantasy
             var offer=Current;
             if (!Economy.CanReceive(offer,index)) { Draw("보유 골드 또는 획득 조건을 확인하세요."); return false; }
             if (manager.player.Slots.Free>0) return Economy.Receive(offer,index);
-            if (!bag.BeginReplacement(offer.Items[index],offer.Source)) { Draw("가방을 열 수 없습니다."); return false; }
+            OpenTrade(index,false);
+            return false;
+        }
+
+        void OpenTrade(int index,bool discard)
+        {
+            var offer=Current;
+            if (!bag.BeginReplacement(offer.Items[index],offer.Source,discard)) { Draw("가방을 열 수 없습니다."); return; }
             view.Hide();
             replacing=true;
             replaced=false;
             bag.ConfirmTrade=slot=>
             {
                 if (Current!=offer || replaced || !replacing) return false;
-                replaced=Economy.Receive(offer,index,slot);
+                replaced=Economy.Receive(offer,index,slot,discard);
                 return replaced;
             };
-            return false;
         }
 
         void AfterReceive()

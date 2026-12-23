@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.InputSystem;
 using DarkFantasy.Data;
 
@@ -15,7 +15,7 @@ namespace DarkFantasy
         Health hero, boss;
         PlayerDodge dash;
         BossHealthBar bossBar;
-        bool collapsed, reveal;
+        bool collapsed;
         [SerializeField, Min(.1f)] float promptRadius = 1.2f;
 
         void Awake()
@@ -25,7 +25,7 @@ namespace DarkFantasy
             dash=hero.GetComponent<PlayerDodge>();
             feedback = hero.GetComponent<CombatFeedback>();
             inventory = hero.GetComponent<InventoryDebugPanel>();
-            view = new LabyrinthHudView(transform);
+            view = new LabyrinthHudView(transform,manager);
         }
 
         void OnEnable()
@@ -95,8 +95,8 @@ namespace DarkFantasy
             view.Result.text = "";
             view.Title.text = run.Data.displayName+" · "+run.Theme.title;
             view.Stage.text = $"{run.Floor}층   ·   {run.StageNumber} 스테이지";
-            reveal = run.Data.revealLayout;
-            view.Map.Refresh(run.Stage,manager.Current.Room,reveal);
+            // 방문한 방과 그 방에 이어진 통로만 표시한다.
+            view.Map.Refresh(run.Stage,manager.Current.Room);
             if (run.Ended) End();
         }
 
@@ -119,6 +119,12 @@ namespace DarkFantasy
             view.Marker.gameObject.SetActive(false);
         }
 
+        void Update()
+        {
+            bool ready=run!=null && !run.Ended && manager.Current && !Campaign.Loading;
+            view.Atlas.Tick(!ready || manager.MapBlocked || (inventory && !inventory.Hidden));
+        }
+
         void LateUpdate()
         {
             bool debug = false;
@@ -131,13 +137,9 @@ namespace DarkFantasy
             if (Keyboard.current?.lKey.wasPressedThisFrame == true) collapsed = !collapsed;
             bool live = run != null && !run.Ended && manager.Current;
             view.Ability.gameObject.SetActive(live && !open);
-            var skill=manager.player.WeaponSkill;
-            var gear=hero.GetComponent<WeaponController>().Equipped;
-            view.AbilityIcon.sprite=skill!=null && skill.Data.icon ? skill.Data.icon : gear ? gear.icon : null;
-            view.AbilityIcon.enabled=view.AbilityIcon.sprite!=null;
-            view.AbilityTime.text=skill==null?"고유 스킬\n미지정":skill.Remaining>0?$"우클릭\n{skill.Remaining:F1}초":"우클릭\n준비";
+            view.MapHint.gameObject.SetActive(live && !open && manager.Current.Room.State!=RoomState.InCombat);
             if(live) view.Map.Track(manager.Body.position-(Vector2)manager.Current.transform.position);
-            view.Map.gameObject.SetActive(live && !open && !collapsed);
+            view.Map.gameObject.SetActive(live && !open && !collapsed && !view.Atlas.Open);
             view.Wallet.gameObject.SetActive(run != null && !open);
             bool showBoss = live && boss && boss.isActiveAndEnabled && !boss.IsDead &&
                 manager.Current.Room.State == RoomState.InCombat;
@@ -145,7 +147,7 @@ namespace DarkFantasy
             if (live && dash) LabyrinthHudView.Fill(view.DashFill,dash.Gauge);
             if (showBoss) LabyrinthHudView.Fill(view.BossFill,bossBar.Displayed);
             if (!live) return;
-            if (reveal != run.Data.revealLayout) Refresh(manager.Current.Room);
+
             Interaction(open,debug);
         }
 
@@ -208,7 +210,7 @@ namespace DarkFantasy
             view.Diagnostics.text = $"시드 {run.Seed}    방 {stage.Rooms.Count}개    목적지 {stage.Destination.Distance}칸\n" +
                 $"{room.Room.Type}  ·  {room.Room.State}    남은 적 {remaining}\n" +
                 $"보스 {(stage.Guardian==null?"없음":stage.Guardian.Cleared?"처치":"미처치")}   출구 {(stage.ExitReady?"활성":"잠김")}\n" +
-                "F9 재생성    F10 출구 이동\nV 인벤토리    L 지도    E 상호작용";
+                "F9 재생성\nV 인벤토리    L 지도    E 상호작용";
         }
 #endif
     }

@@ -16,13 +16,13 @@ namespace DarkFantasy
         public readonly HudGraphic Map, Marker;
         public readonly RectTransform HeroFill, DashFill, BossFill, ExperienceFill;
         public readonly Text Experience;
-        public readonly Image AbilityIcon;
-        public readonly Text AbilityTime;
-        public readonly RectTransform Ability;
+        public readonly WeaponSkillHud Ability;
+        public readonly MapWindow Atlas;
+        public readonly Text MapHint;
 #if UNITY_EDITOR
         public readonly Text Diagnostics;
 #endif
-        public LabyrinthHudView(Transform parent)
+        public LabyrinthHudView(Transform parent,LabyrinthManager manager)
         {
             font = Font.CreateDynamicFontFromOSFont(new[]{"Malgun Gothic","Arial"},30);
             Root = new GameObject("Labyrinth HUD",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler))
@@ -56,12 +56,9 @@ namespace DarkFantasy
             var dash=Plate(Root,"Dash",72,15,110,6,Ink);
             DashFill=Plate(dash,"Charge",1,1,108,4,new Color32(109,213,197,255));
             Experience=Label(Root,"Run level",Vector2.zero,72,23,358,33,19,Bone,TextAnchor.MiddleLeft);
-            Ability=Place(Root,"Weapon Skill",new Vector2(.5f,0),0,24,194,90);
-            Plate(Ability,"Steel",0,0,194,90,Ink);
-            AbilityIcon=Place(Ability,"Icon",Vector2.zero,10,13,64,64).gameObject.AddComponent<Image>();
-            AbilityIcon.preserveAspect=true;
-            AbilityIcon.raycastTarget=false;
-            AbilityTime=Label(Ability,"Cooldown",Vector2.zero,76,9,114,72,21,Bone,TextAnchor.MiddleCenter);
+            Ability=WeaponSkillHud.Create(Root,font,manager.player,new Vector2(.5f,0),new Vector2(0,24));
+            MapHint=Label(Root,"Map hint",BottomRight,-36,146,300,42,21,Bone,TextAnchor.MiddleRight);
+            MapHint.text="[M] 지도 · 방 이동";
             Label(Root,"Return",BottomRight,-36,106,240,42,21,Bone,TextAnchor.MiddleRight).text="[R] 중도 귀환";
 
             Wallet = Place(Root,"Gold",BottomRight,-43,40,240,48);
@@ -84,6 +81,7 @@ namespace DarkFantasy
             Key.text = "E";
             Prompt.gameObject.SetActive(false);
             Result = Label(Root,"Result",Center,0,0,1100,160,42,Gold,TextAnchor.MiddleCenter);
+            Atlas = MapWindow.Create(Root,font,manager);
 #if UNITY_EDITOR
             Diagnostics = Label(Root,"Editor diagnostics",TopLeft,36,-132,700,210,20,Bone,TextAnchor.UpperLeft);
             Diagnostics.gameObject.SetActive(false);

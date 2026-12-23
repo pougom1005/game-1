@@ -15,7 +15,10 @@ MonoBehaviour:
   skills: {fileID: 11400000, guid: 73b221450570ee341a7bf4cf545f1845, type: 2}
   relics: {fileID: 11400000, guid: b123e5ad0e3f7124089daff01108ec40, type: 2}
   slotPrefab: {fileID: 5518418566105078288, guid: 72938af891406d948a94477ebd9466e6, type: 3}
-  chestSprite: {fileID: 21300000, guid: 2bafd2b57d00e14418ec95afa9857bd6, type: 3}
+  chestSprite: {fileID: 21300000, guid: d865336961f3e7eb14045f8ebdbca37f, type: 3}
+  eliteChest: {fileID: 21300000, guid: d2eb8ed72d412b2f49a1ba6905cc786c, type: 3}
+  miniBossChest: {fileID: 21300000, guid: 5543fef0325350da07afd38ec436984d, type: 3}
+  bossChest: {fileID: 21300000, guid: e0a0e1634ff263d6ed1eb0a3bfac0089, type: 3}
   floorGrowth: 0.3
   firstLevel: 100
   levelGrowth: 0.2
