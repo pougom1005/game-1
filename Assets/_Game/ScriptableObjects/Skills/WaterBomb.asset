@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ec0b551f108f7fd3472270e87e5ffd2, type: 3}
+  m_Name: WaterBomb
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.CommonSkillData
+  displayName: "\uBB3C\uD3ED\uD0C4"
+  tags:
+    attackTags: 0100000002000000i
+    elementTags: 02000000i
+  id: WaterBomb
+  description: "\uAC00\uC7A5 \uAC00\uAE4C\uC6B4 \uC801\uC744 \uD5A5\uD574 \uBB3C\uD3ED\uD0C4\uC744 \uB358\uC9C4\uB2E4. \uC9C1\uC811 \uB9DE\uC740 \uC801\uC740 180 \uD53C\uD574\uB97C \uBC1B\uACE0, \uADF8 \uC790\uB9AC\uC5D0\uC11C \uD130\uC838 \uBC18\uACBD 2\uCE78 \uC548\uC758 \uBAA8\uB4E0 \uC801\uC5D0\uAC8C 200 \uD53C\uD574\uB97C \uC900\uB2E4."
+  icon: {fileID: 21300000, guid: 4c8c6e2f640ac494498ddb2052ef882d, type: 3}
+  displayElement: 2
+  skillPrefab: {fileID: 2792846070211345178, guid: 42b764faf9a64634f84c57538d71d2c8, type: 3}
+  visualEffect: {fileID: 0}
+  sound: {fileID: 0}
+  execution: 0
+  targeting: 0
+  baseDamage: 180
+  attackCoefficient: 0
+  radius: 0
+  searchRange: 8
+  angle: 360
+  maxTargets: 1
+  projectileSpeed: 8
+  projectileRadius: 0.2
+  duration: 0
+  tickInterval: 0
+  launchOffset: {x: 0, y: 0}
+  travelRange: 0
+  pierceCount: 0
+  pierceMultipliers: []
+  blastRadius: 2
+  blastDamage: 200
+  blastTime: 0.4
+  followOwner: 0
+  autoAim: 0
+  impactDelay: 0
+  waveSpeed: 0
+  beamWidth: 0
+  attackSpeedBonus: 0
+  damageTakenScale: 1
+  status: {fileID: 0}
+  statusChance: 0.2
+  tint: {r: 0.29, g: 0.64, b: 0.93, a: 1}
+  castImmediately: 0
+  allowDuringDodge: 0
+  noTargetPolicy: 0
+  isCooldownDefined: 1
+  cooldownSeconds: 10

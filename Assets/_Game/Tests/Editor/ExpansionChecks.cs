@@ -15,6 +15,69 @@ namespace DarkFantasy.Tests
             if(!value) throw new System.InvalidOperationException(label);
         }
 
+        // 확정된 수치와 태그만 검사한다. 관통 상한처럼 조정 중인 값은 고정하지 않는다.
+        static void CheckCommonSkills()
+        {
+            var pool=AssetDatabase.LoadAssetAtPath<SkillPool>("Assets/_Game/ScriptableObjects/Skills/TestSkillPool.asset");
+            void Check(string id,float damage,float cooldown,SkillExecution execution,AttackTag kind,AttackTag reach)
+            {
+                var skill=pool.Registered.Single(x=>x.id==id);
+                Require(skill.baseDamage==damage && skill.isCooldownDefined && skill.cooldownSeconds==cooldown && skill.execution==execution &&
+                    skill.skillPrefab && skill.icon,"공용 스킬 "+id);
+                Require(TagCounter.Mask(skill.tags)==((1<<TagCounter.Key(kind))|(1<<TagCounter.Key(reach))|(1<<TagCounter.Key(ElementTag.NonElemental))),"스킬 태그 "+id);
+                // 같은 스킬을 세 개 넣어도 태그는 종류당 한 번만 센다.
+                var tags=new TagCounter();
+                typeof(TagCounter).GetMethod("Recount",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).Invoke(tags,new object[]{new ItemData[]{skill,skill,skill}});
+                Require(tags.Count(kind)==1 && tags.Count(reach)==1 && tags.Count(ElementTag.NonElemental)==1,"태그 집계 "+id);
+            }
+            Check("ManaBolt",100,5,SkillExecution.Projectile,AttackTag.Magic,AttackTag.Ranged);
+            Check("PiercingArrow",150,8,SkillExecution.Projectile,AttackTag.Physical,AttackTag.Ranged);
+            Check("KiBurst",200,6,SkillExecution.Area,AttackTag.Magic,AttackTag.Melee);
+            void Fire(string id,float damage,float cooldown,SkillExecution execution,AttackTag reach,float radius,float angle)
+            {
+                var skill=pool.Registered.Single(x=>x.id==id);
+                Require(skill.baseDamage==damage && skill.isCooldownDefined && skill.cooldownSeconds==cooldown && skill.execution==execution &&
+                    skill.radius==radius && skill.angle==angle && skill.skillPrefab && skill.icon,"불 스킬 "+id);
+                Require(skill.statusChance==.2f && !skill.status,"화상 확률 "+id);
+                Require(TagCounter.Mask(skill.tags)==((1<<TagCounter.Key(AttackTag.Magic))|(1<<TagCounter.Key(reach))|(1<<TagCounter.Key(ElementTag.Fire))),"스킬 태그 "+id);
+            }
+            Fire("FireRing",30,12,SkillExecution.PersistentArea,AttackTag.Melee,3,360);
+            Fire("FireBreath",25,10,SkillExecution.PersistentArea,AttackTag.Ranged,4,90);
+            Fire("Meteor",500,24,SkillExecution.Area,AttackTag.Ranged,3,360);
+            CommonSkillData Get(string id)=>pool.Registered.Single(x=>x.id==id);
+            Require(Get("ManaBolt").execution==SkillExecution.Projectile && Get("ManaBolt").pierceCount==0 && Get("ManaBolt").tags.attackTags.Contains(AttackTag.Ranged),"마력탄 투사체");
+            var arrow=Get("PiercingArrow");
+            Require(arrow.pierceCount!=0 && arrow.baseDamage*arrow.PierceMultiplier(0)==150 && arrow.baseDamage*arrow.PierceMultiplier(1)==225,"관통화살 피해");
+            Require(Get("KiBurst").radius==3 && Get("KiBurst").angle==360 && Get("KiBurst").targeting==SkillTarget.AroundOwner,"기폭발 범위");
+            var circle=Get("FireRing");
+            Require(circle.followOwner && circle.duration==6 && circle.tickInterval==1 && circle.targeting==SkillTarget.AroundOwner,"화염고리 6회");
+            var breath=Get("FireBreath");
+            Require(breath.followOwner && breath.duration==4 && breath.tickInterval==.5f && breath.autoAim && breath.targeting==SkillTarget.Nearest,"브래스 8회와 자동 조준");
+            Require(Get("Meteor").impactDelay==1 && Get("Meteor").targeting==SkillTarget.Nearest,"메테오 낙하");
+            void Water(string id,float damage,float cooldown,SkillExecution execution,params AttackTag[] kinds)
+            {
+                var skill=Get(id);
+                Require(skill.baseDamage==damage && skill.isCooldownDefined && skill.cooldownSeconds==cooldown && skill.execution==execution &&
+                    skill.skillPrefab && skill.icon,"물 스킬 "+id);
+                Require(skill.statusChance==.2f && !skill.status,"수압 확률 "+id);
+                Require(TagCounter.Mask(skill.tags)==kinds.Aggregate(1<<TagCounter.Key(ElementTag.Water),(mask,tag)=>mask|(1<<TagCounter.Key(tag))),"스킬 태그 "+id);
+                var tags=new TagCounter();
+                typeof(TagCounter).GetMethod("Recount",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).Invoke(tags,new object[]{new ItemData[]{skill,skill,skill}});
+                Require(tags.Count(ElementTag.Water)==1 && tags.Count(AttackTag.Magic)==1 && tags.Count(AttackTag.Ranged)==(kinds.Contains(AttackTag.Ranged)?1:0) &&
+                    tags.Count(AttackTag.Melee)==0,"태그 집계 "+id);
+            }
+            // 파동 속도, 물줄기의 길이와 폭, 투사체 속도는 미정이라 값을 고정하지 않는다.
+            Water("WaterWave",250,14,SkillExecution.Area,AttackTag.Magic);
+            Water("WaterCannon",35,12,SkillExecution.PersistentArea,AttackTag.Magic,AttackTag.Ranged);
+            Water("WaterBomb",180,10,SkillExecution.Projectile,AttackTag.Magic,AttackTag.Ranged);
+            var wave=Get("WaterWave");
+            Require(wave.radius==3.5f && wave.waveSpeed>0 && wave.targeting==SkillTarget.AroundOwner,"물의 파동 범위");
+            var cannon=Get("WaterCannon");
+            Require(cannon.duration==4 && cannon.tickInterval==.5f && cannon.followOwner && cannon.autoAim && cannon.beamWidth>0 && cannon.radius>0,"물대포 8회");
+            var bomb=Get("WaterBomb");
+            Require(bomb.blastDamage==200 && bomb.blastRadius==2 && bomb.pierceCount==0 && bomb.projectileSpeed>0,"물폭탄 폭발");
+        }
+
         public static string Run()
         {
             var growth=AssetDatabase.LoadAssetAtPath<GrowthData>("Assets/_Game/ScriptableObjects/TestGrowth.asset");
@@ -64,6 +127,7 @@ namespace DarkFantasy.Tests
                 }
             }
             Require(RoomController.Count(RoomType.Boss,104,balance,rng)==1 && RoomController.Count(RoomType.MiniBoss,104,balance,rng)==1,"보스 생성 수");
+            CheckCommonSkills();
             var themes=Resources.LoadAll<DungeonThemeData>("Themes");
             Require(themes.Length==11 && themes.Select(x=>x.id).Distinct().Count()==11,"테마 수");
             foreach(var theme in themes)

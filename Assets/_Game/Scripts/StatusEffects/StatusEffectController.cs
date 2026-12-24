@@ -55,12 +55,12 @@ namespace DarkFantasy
             Changed?.Invoke();
         }
 
-        public bool Apply(StatusEffectData data, StatusEffectContext context, int count = 1)
+        public bool Apply(StatusEffectData data, StatusEffectContext context, int count = 1, float chanceScale = 1)
         {
             if (!data || data.element == ElementTag.NonElemental || health.IsDead || health.Untouchable || count <= 0) return false;
             var type = data.effectType;
             if (type == StatusEffectType.Blessing && !stats) return false;
-            float chance = data.chance;
+            float chance = data.chance * chanceScale;
             if (type == StatusEffectType.Freeze && enemy && enemy.Data.rank == EnemyRank.Boss)
                 chance *= 1 - data.bossResistance;
             if (chance <= 0 || (chance < 1 && UnityEngine.Random.value >= chance)) return false;

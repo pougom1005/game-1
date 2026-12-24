@@ -61,6 +61,16 @@ namespace DarkFantasy
             while (running.Count > 0) running[running.Count - 1].Finish();
         }
 
+        // 끝난 이펙트를 다음 시전에 다시 쓴다. 장착을 해제하면 함께 정리한다.
+        readonly Stack<SkillEffect> idle = new();
+        internal SkillEffect TakeIdle()
+        {
+            while (idle.Count > 0)
+                if (idle.Pop() is var effect && effect) return effect;
+            return null;
+        }
+        internal void Return(SkillEffect effect) => idle.Push(effect);
+
         internal void Activate() => Active = true;
 
         // 보관 중에는 시너지나 능력치 변화를 재계산하지 않고 기존 남은 시간만 차감한다.
@@ -71,6 +81,7 @@ namespace DarkFantasy
             Active = false;
             WaitingForTarget = false;
             StopEffects();
+            while (TakeIdle() is { } effect) UnityEngine.Object.Destroy(effect.gameObject);
         }
     }
 }

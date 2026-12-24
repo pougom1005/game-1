@@ -14,6 +14,10 @@ namespace DarkFantasy
         [SerializeField] bool preserveProgress = true;
         [Tooltip("켜면 보관 중에도 남은 쿨타임이 감소합니다.")]
         public bool advanceStoredCooldowns;
+        [Tooltip("같은 스킬을 여러 개 장착했을 때 하나가 발동한 뒤 다음 것이 발동하기까지의 간격(초). 0이면 동시에 발동한다."), Min(0)]
+        public float repeatDelay = .1f;
+        // 스킬 종류마다 다음 것이 발동할 수 있는 시각
+        readonly System.Collections.Generic.Dictionary<string,float> nextCast = new();
         PlayerAim aim;
         WeaponController weapon;
         public SkillInstance WeaponSkill {get;private set;}
@@ -173,12 +177,12 @@ namespace DarkFantasy
         public bool CanCast(CommonSkillData data) => isActiveAndEnabled && !Campaign.Loading && Time.timeScale > 0 &&
             !Stats.Health.IsDead && !Stats.Health.Effects.Frozen;
 
-        internal DamageInfo Damage(CommonSkillData data, Health target, float multiplier = 1)
+        internal DamageInfo Damage(CommonSkillData data, Health target, float multiplier = 1, float? baseDamage = null)
         {
             var stats = Stats.Final;
             float power = stats.TotalAttack(weapon && weapon.Equipped ? weapon.Equipped.attackPower : 0);
             return new DamageInfo(gameObject, target, Faction.Player, data.tags,
-                data.baseDamage + data.attackCoefficient * power, multiplier, stats.criticalChance, stats.criticalMultiplier,
+                (baseDamage ?? data.baseDamage) + data.attackCoefficient * power, multiplier, stats.criticalChance, stats.criticalMultiplier,
                 item: data, attackPortion: data.attackCoefficient * power);
         }
 
@@ -203,6 +207,8 @@ namespace DarkFantasy
                 var skill = activeSkills[i];
                 if (skill.Advance(Time.deltaTime)) CooldownChanged?.Invoke(skill);
                 if (!skill.Ready) continue;
+                // 같은 스킬은 한꺼번에 나가지 않고 차례로 발동한다. 쿨타임은 각자 발동한 순간부터 센다.
+                if (nextCast.TryGetValue(skill.Data.id, out float next) && Time.time < next - .0001f) continue;
                 if (!Targeting.TrySelect(skill, aim.Direction, out var cast))
                 {
                     skill.WaitingForTarget = true;
@@ -214,6 +220,7 @@ namespace DarkFantasy
                     if (!SkillExecutor.Execute(skill, cast)) continue;
                     // 발동 이벤트에서 보관으로 옮겨도 이미 시작한 주기는 유지한다.
                     skill.Restart();
+                    nextCast[skill.Data.id] = Time.time + repeatDelay;
                     Cast?.Invoke(skill);
                 }
                 if (!skill.Active) continue;

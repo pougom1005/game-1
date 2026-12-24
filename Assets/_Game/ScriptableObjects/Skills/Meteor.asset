@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ec0b551f108f7fd3472270e87e5ffd2, type: 3}
+  m_Name: Meteor
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.CommonSkillData
+  displayName: "\uBA54\uD14C\uC624"
+  tags:
+    attackTags: 0100000002000000i
+    elementTags: 01000000i
+  id: Meteor
+  description: "\uAC00\uC7A5 \uAC00\uAE4C\uC6B4 \uC801\uC758 \uC704\uCE58\uC5D0 \uC6B4\uC11D\uC744 \uB5A8\uC5B4\uB728\uB9B0\uB2E4. 1\uCD08 \uB4A4 \uB5A8\uC5B4\uC838 \uBC18\uACBD 3\uCE78 \uC548\uC758 \uBAA8\uB4E0 \uC801\uC744 \uACF5\uACA9\uD55C\uB2E4."
+  icon: {fileID: 21300000, guid: e8bbabc969b09934e8b10f192adb0c03, type: 3}
+  displayElement: 1
+  skillPrefab: {fileID: 2792846070211345178, guid: ff38af83066d35246a122f1b3718f485, type: 3}
+  visualEffect: {fileID: 0}
+  sound: {fileID: 0}
+  execution: 1
+  targeting: 0
+  baseDamage: 500
+  attackCoefficient: 0
+  radius: 3
+  searchRange: 8
+  angle: 360
+  maxTargets: 999
+  projectileSpeed: 0
+  projectileRadius: 0
+  duration: 0.45
+  tickInterval: 0
+  launchOffset: {x: 0, y: 0}
+  travelRange: 0
+  pierceCount: 0
+  pierceMultipliers: []
+  followOwner: 0
+  impactDelay: 1
+  attackSpeedBonus: 0
+  damageTakenScale: 1
+  status: {fileID: 0}
+  statusChance: 0.2
+  tint: {r: 1, g: 0.4, b: 0.12, a: 1}
+  castImmediately: 0
+  allowDuringDodge: 0
+  noTargetPolicy: 0
+  isCooldownDefined: 1
+  cooldownSeconds: 24

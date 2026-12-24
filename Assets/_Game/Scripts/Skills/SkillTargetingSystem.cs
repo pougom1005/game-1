@@ -56,6 +56,10 @@ namespace DarkFantasy
             => angle >= 360 || offset.sqrMagnitude < .000001f ||
                 Vector2.Dot(offset.normalized, direction) >= Mathf.Cos(angle * .5f * Mathf.Deg2Rad) - .00001f;
 
+        // 시전자 앞으로 곧게 뻗은 줄기의 폭 안에 있는지 확인한다. 길이는 거리로 먼저 거른다.
+        static bool InBeam(Vector2 offset, Vector2 direction, float half) =>
+            offset.sqrMagnitude < .000001f || (Vector2.Dot(offset, direction) >= 0 && Mathf.Abs(direction.x * offset.y - direction.y * offset.x) <= half);
+
         public bool TrySelect(SkillInstance skill, Vector2 aim, out SkillCast cast)
         {
             var d = skill.Data;
@@ -69,11 +73,11 @@ namespace DarkFantasy
             bool around = d.targeting == SkillTarget.AroundOwner;
             bool aimed = d.targeting == SkillTarget.Aim;
             float radius = d.radius * skill.Size;
-            float range = around ? radius : d.searchRange;
+            float range = around || d.autoAim ? radius : d.searchRange;
             if (aimed && d.execution == SkillExecution.Projectile)
             {
                 var start = origin + aim * d.launchOffset.x + Vector2.Perpendicular(aim) * d.launchOffset.y;
-                if (!Trace(start, aim, range, d.projectileRadius * skill.Size, skill.Owner.transform, out var victim) || !victim)
+                if (!Trace(start, aim, range, d.projectileRadius * skill.Size, skill.Owner.transform, out var victim, out _) || !victim)
                     return false;
                 cast = new SkillCast(victim, origin, victim.transform.position, aim);
                 return true;
@@ -125,26 +129,50 @@ namespace DarkFantasy
         internal void Area(Vector2 center, Vector2 direction, CommonSkillData data, float radius, List<Health> result)
         {
             Query(center, radius, result);
+            float half = data.beamWidth > 0 ? data.beamWidth * .5f * radius / data.radius : 0;
             for (int i = result.Count - 1; i >= 0; i--)
             {
                 Vector2 offset = (Vector2)result[i].transform.position - center;
-                if (result[i].DistanceTo(center) > radius || !InSector(offset, direction, data.angle))
+                if (result[i].DistanceTo(center) > radius ||
+                    !(half > 0 ? InBeam(offset, direction, half + result[i].Girth) : InSector(offset, direction, data.angle)))
                     result.RemoveAt(i);
             }
         }
 
+        // 지속 효과가 겨누던 적을 계속 노릴 수 있는지 확인한다.
+        internal static bool InReach(Health unit, Vector2 center, float range) => Valid(unit) && unit.DistanceTo(center) <= range;
+
+        // 중심에서 가장 가까운 살아 있는 적. 범위 안에 없으면 null이다.
+        internal Health Closest(Vector2 center, float range, List<Health> buffer)
+        {
+            Query(center, range, buffer);
+            Health chosen = null;
+            float best = range;
+            foreach (var unit in buffer)
+            {
+                float distance = unit.DistanceTo(center);
+                if (distance > best) continue;
+                best = distance;
+                chosen = unit;
+            }
+            return chosen;
+        }
+
         // 한 프레임의 이동 경로 전체를 검사해서 얇은 벽을 통과하지 않는다.
-        internal bool Trace(Vector2 start, Vector2 direction, float distance, float radius, Transform owner, out Health target)
+        internal bool Trace(Vector2 start, Vector2 direction, float distance, float radius, Transform owner, out Health target,
+            out Vector2 point, HashSet<Health> ignore = null)
         {
             target = null;
+            point = start;
             Physics2D.CircleCast(start, radius, direction, travelFilter, hits, distance);
             foreach (var hit in hits)
             {
                 var part = hit.collider;
+                point = hit.centroid;
                 if (part.transform.IsChildOf(owner)) continue;
                 if ((wallBits & (1 << part.gameObject.layer)) != 0 && !part.isTrigger) return true;
                 var unit = part.GetComponentInParent<Health>();
-                if (!Valid(unit)) continue;
+                if (!Valid(unit) || (ignore != null && ignore.Contains(unit))) continue;
                 target = unit;
                 return true;
             }

@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ec0b551f108f7fd3472270e87e5ffd2, type: 3}
+  m_Name: WaterWave
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.CommonSkillData
+  displayName: "\uBB3C\uC758 \uD30C\uB3D9"
+  tags:
+    attackTags: 01000000i
+    elementTags: 02000000i
+  id: WaterWave
+  description: "\uC790\uC2E0\uC744 \uC911\uC2EC\uC73C\uB85C \uBC18\uACBD 3.5\uCE78\uAE4C\uC9C0 \uD37C\uC9C0\uB294 \uBB3C\uACB0\uC744 \uC77C\uC73C\uD0A8\uB2E4. \uBB3C\uACB0\uC5D0 \uB2FF\uC740 \uBAA8\uB4E0 \uC801\uC744 \uD55C \uBC88\uC529 \uACF5\uACA9\uD55C\uB2E4."
+  icon: {fileID: 21300000, guid: 0a64f839398b6444f84c40b0cb6a4f4b, type: 3}
+  displayElement: 2
+  skillPrefab: {fileID: 2792846070211345178, guid: ff1b3893279c62949a1df71f2eba3aa0, type: 3}
+  visualEffect: {fileID: 0}
+  sound: {fileID: 0}
+  execution: 1
+  targeting: 3
+  baseDamage: 250
+  attackCoefficient: 0
+  radius: 3.5
+  searchRange: 3.5
+  angle: 360
+  maxTargets: 999
+  projectileSpeed: 0
+  projectileRadius: 0
+  duration: 0
+  tickInterval: 0
+  launchOffset: {x: 0, y: 0}
+  travelRange: 0
+  pierceCount: 0
+  pierceMultipliers: []
+  blastRadius: 0
+  blastDamage: 0
+  blastTime: 0.4
+  followOwner: 0
+  autoAim: 0
+  impactDelay: 0
+  waveSpeed: 7
+  beamWidth: 0
+  attackSpeedBonus: 0
+  damageTakenScale: 1
+  status: {fileID: 0}
+  statusChance: 0.2
+  tint: {r: 0.29, g: 0.64, b: 0.93, a: 1}
+  castImmediately: 0
+  allowDuringDodge: 0
+  noTargetPolicy: 0
+  isCooldownDefined: 1
+  cooldownSeconds: 14

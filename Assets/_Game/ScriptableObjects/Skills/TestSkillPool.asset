@@ -12,7 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a1ea1e0e632edfb40ada35d53cfe5f5e, type: 3}
   m_Name: TestSkillPool
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.SkillPool
-  ownedWeightMultiplier: 0.9
   skills:
   - {fileID: 11400000, guid: 8a1b95b26399808448595d76bd1d8322, type: 2}
   - {fileID: 11400000, guid: dd0e0e2eb1d6215428998993c49155f8, type: 2}
@@ -20,3 +19,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 158efeff9ec13f948b7a120ca4833bac, type: 2}
   - {fileID: 11400000, guid: 9389b428f745275488d678446e05a396, type: 2}
   - {fileID: 11400000, guid: 2202429476cf829439d92f9cd62ef2e2, type: 2}
+  - {fileID: 11400000, guid: 67c9a94bfd0325e4b978398a02d0ebbe, type: 2}
+  - {fileID: 11400000, guid: be2c6ddf81b472a45a4a82fbe44888c5, type: 2}
+  - {fileID: 11400000, guid: 0699f5b881c229c4398f7eb365fbb0ff, type: 2}
+  - {fileID: 11400000, guid: 2cfa03e51da7ca84088c4ef737ca2399, type: 2}
+  - {fileID: 11400000, guid: 1756651f7eb23304989927fb41f56248, type: 2}
+  - {fileID: 11400000, guid: 776b3e55e9591de4b9824dfdf13894f2, type: 2}
+  - {fileID: 11400000, guid: 2970fc0c91da069458834284059da026, type: 2}
+  - {fileID: 11400000, guid: c845dcd40054a6f419c21037432a5098, type: 2}
+  - {fileID: 11400000, guid: 2a15d8f4fb5ef3f43bf918f371450ad8, type: 2}
+  ownedWeightMultiplier: 0.9

@@ -31,6 +31,8 @@ namespace DarkFantasy
                     target.Effects.Apply(source.additionalEffect, new StatusEffectContext(hit));
                 return;
             }
+            // 스킬은 타격마다의 부여 확률을 따로 가질 수 있다.
+            float chance = hit.Item is CommonSkillData skill ? skill.statusChance : 1;
             foreach (var element in hit.Tags.elementTags)
             {
                 var effect = Find(element);
@@ -41,7 +43,7 @@ namespace DarkFantasy
                     if (own && own.element == element) effect = own;
                 }
                 if (!effect || effect.trigger == EffectTrigger.Manual || effect.effectType == StatusEffectType.Blessing) continue;
-                target.Effects.Apply(effect, new StatusEffectContext(hit));
+                target.Effects.Apply(effect, new StatusEffectContext(hit), chanceScale: chance);
             }
         }
     }
