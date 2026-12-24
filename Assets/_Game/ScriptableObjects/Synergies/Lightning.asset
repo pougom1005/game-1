@@ -35,7 +35,7 @@ MonoBehaviour:
       scope: 4
       condition: 0
       unit: 2
-      value: 1
+      value: 2
   - tier: 2
     required: 4
     effects:
@@ -43,7 +43,7 @@ MonoBehaviour:
       scope: 4
       condition: 0
       unit: 2
-      value: 2
+      value: 3
   - tier: 3
     required: 6
     effects:
@@ -62,46 +62,6 @@ MonoBehaviour:
       value: 3
   - tier: 5
     required: 10
-    effects:
-    - effect: 15
-      scope: 4
-      condition: 0
-      unit: 2
-      value: 3
-  - tier: 6
-    required: 12
-    effects:
-    - effect: 15
-      scope: 4
-      condition: 0
-      unit: 2
-      value: 3
-  - tier: 7
-    required: 14
-    effects:
-    - effect: 15
-      scope: 4
-      condition: 0
-      unit: 2
-      value: 3
-  - tier: 8
-    required: 16
-    effects:
-    - effect: 15
-      scope: 4
-      condition: 0
-      unit: 2
-      value: 3
-  - tier: 9
-    required: 18
-    effects:
-    - effect: 15
-      scope: 4
-      condition: 0
-      unit: 2
-      value: 3
-  - tier: 10
-    required: 20
     effects:
     - effect: 15
       scope: 4

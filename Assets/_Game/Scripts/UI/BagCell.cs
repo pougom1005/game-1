@@ -84,11 +84,44 @@ namespace DarkFantasy
             }
         }
 
+        // 배경은 투명하게 두고 올리거나 골랐을 때 테두리만 그린다. 투명한 바깥 판은 클릭 판정으로 남는다.
+        Image[] edges;
+        public void MakeClear()
+        {
+            surface.enabled = false;
+            edges = new Image[4];
+            for (int i=0;i<4;i++)
+            {
+                var edge=edges[i]=new GameObject("Edge",typeof(RectTransform),typeof(Image)).GetComponent<Image>();
+                edge.raycastTarget=false;
+                var rect=edge.rectTransform;
+                rect.SetParent(transform,false);
+                bool level=i<2;
+                float side=i%2;
+                rect.anchorMin=level ? new Vector2(0,side) : new Vector2(side,0);
+                rect.anchorMax=level ? new Vector2(1,side) : new Vector2(side,1);
+                rect.pivot=level ? new Vector2(.5f,side) : new Vector2(side,.5f);
+                rect.sizeDelta=level ? new Vector2(0,3) : new Vector2(3,0);
+                rect.anchoredPosition=Vector2.zero;
+            }
+            Tint();
+        }
+
         void Tint()
         {
             rim.color = selected ? new Color32(251,200,100,255) :
                 hovered ? new Color32(226,205,166,255) :
                 stored ? new Color32(76,76,86,255) : new Color32(131,102,59,255);
+            if (edges != null)
+            {
+                foreach (var edge in edges)
+                {
+                    edge.enabled = selected || hovered;
+                    edge.color = rim.color;
+                }
+                rim.color = Color.clear;
+                return;
+            }
             if (frame)
             {
                 if (!selected && !hovered) rim.color = new Color32(60,56,62,255);

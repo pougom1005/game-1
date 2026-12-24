@@ -106,7 +106,7 @@ namespace DarkFantasy
                 var to=data?data.At(now,after.Raised(key)):null;
                 if(old==now && from==to)
                 {
-                    if(SynergyController.Shown(from,now)) kept.Append("\n").Append(data.displayName).Append("   ").Append(Tier(from));
+                    if(SynergyController.Shown(from)) kept.Append("\n").Append(data.displayName).Append("   ").Append(Tier(from));
                     continue;
                 }
                 any=true;

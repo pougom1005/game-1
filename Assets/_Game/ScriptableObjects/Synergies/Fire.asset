@@ -38,18 +38,3 @@ MonoBehaviour:
   - tier: 5
     required: 10
     effects: []
-  - tier: 6
-    required: 12
-    effects: []
-  - tier: 7
-    required: 14
-    effects: []
-  - tier: 8
-    required: 16
-    effects: []
-  - tier: 9
-    required: 18
-    effects: []
-  - tier: 10
-    required: 20
-    effects: []

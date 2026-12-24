@@ -89,10 +89,13 @@ namespace DarkFantasy
                 builder.Append(status.displayName).Append(" 최대 ").Append(CombatRulesData.Load().StackCap(tier.tier)).Append("중첩");
             foreach (var e in tier.effects)
             {
-                if (e.value == 0) continue;
+                // 저주와 붕괴는 상태이상의 기본값에 더해지므로 실제로 적용되는 합계를 적는다.
+                bool total = status && (e.effect is SynergyEffect.CurseRate or SynergyEffect.CollapseRate);
+                float value = total ? e.value + status.amount : e.value;
+                if (value == 0) continue;
                 if (builder.Length > 0) builder.Append("   ");
-                string amount = e.unit == EffectUnit.Count ? $"+{e.value:0}" :
-                    $"+{e.value*100:0.#}%" + (e.unit == EffectUnit.Points ? "p" : "");
+                string amount = total ? $"{value*100:0.#}%" : e.unit == EffectUnit.Count ? $"+{value:0}" :
+                    $"+{value*100:0.#}%" + (e.unit == EffectUnit.Points ? "p" : "");
                 builder.Append(Label(e.effect)).Append(' ').Append(amount);
             }
             return builder.Length > 0 ? builder.ToString() : "기본 효과";

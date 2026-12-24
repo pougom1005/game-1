@@ -14,5 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.CombatRulesData
   rounding: 1
   roundPlayerDamage: 0
-  stackCaps: 3200000064000000c80000002c01000090010000f401000058020000bc0200002003000084030000e8030000i
-  listBaseTiers: 0
+  stackCaps: 32000000c8000000900100005802000020030000e8030000i

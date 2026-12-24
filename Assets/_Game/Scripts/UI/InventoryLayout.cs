@@ -129,11 +129,11 @@ namespace DarkFantasy
             for(int i=0;i<synergies.Length;i++)
             {
                 Put(synergies[i],SideX+26,166+i*77,371,67);
-                Stretch(synergies[i].surface,3);
+                synergies[i].MakeClear();
             }
             Put(previous,SideX+26,632,76,46);Put(next,SideX+314,632,76,46);Put(pageLabel,SideX+164,632,130,46);
             Put(effect,SideX+30,690,370,270);
-            effect.alignment=TextAnchor.UpperLeft;
+            effect.alignment=TextAnchor.UpperLeft;effect.supportRichText=true;
             popup=Plate(window,"Item popup",0,0,448,360,new Color32(48,45,56,255)).rectTransform;
             // 바깥 판은 속성·희귀도 색 테두리, 안쪽 판은 설명 배경이다.
             var fill=Plate(popup,"Fill",0,0,0,0,new Color32(38,35,45,255)).rectTransform;
@@ -184,8 +184,8 @@ namespace DarkFantasy
         // 슬롯 오른쪽에 두는 휴지통. 끌어온 아이템을 놓으면 확인 창을 거쳐 삭제한다.
         void BuildTrash()
         {
-            trash=Plate(window,"Trash",1008,642,90,90,trashIdle);
-            trash.rectTransform.localScale=Vector3.one*1.6f;
+            trash=Plate(window,"Trash",1044,678,90,90,trashIdle);
+            trash.rectTransform.localScale=Vector3.one*.8f;
             Color32 metal=new(139,134,150,255),dark=new(70,66,80,255);
             void Bit(float x,float y,float w,float h,Color32 color)=>Plate(trash.transform,"Bin",x,y,w,h,color).raycastTarget=false;
             Bit(37,9,16,4,metal);Bit(33,12,4,5,metal);Bit(53,12,4,5,metal);

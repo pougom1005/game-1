@@ -40,40 +40,14 @@ MonoBehaviour:
       scope: 15
       condition: 2
       unit: 0
-      value: 0.08
-    - effect: 18
-      scope: 4
-      condition: 0
-      unit: 0
-      value: 0.85
-  - tier: 2
-    required: 4
-    effects:
-    - effect: 17
-      scope: 15
-      condition: 2
-      unit: 0
       value: 0.11
     - effect: 18
       scope: 4
       condition: 0
       unit: 0
       value: 1.2
-  - tier: 3
-    required: 6
-    effects:
-    - effect: 17
-      scope: 15
-      condition: 2
-      unit: 0
-      value: 0.14
-    - effect: 18
-      scope: 4
-      condition: 0
-      unit: 0
-      value: 1.55
-  - tier: 4
-    required: 8
+  - tier: 2
+    required: 4
     effects:
     - effect: 17
       scope: 15
@@ -85,21 +59,8 @@ MonoBehaviour:
       condition: 0
       unit: 0
       value: 1.9
-  - tier: 5
-    required: 10
-    effects:
-    - effect: 17
-      scope: 15
-      condition: 2
-      unit: 0
-      value: 0.2
-    - effect: 18
-      scope: 4
-      condition: 0
-      unit: 0
-      value: 2.25
-  - tier: 6
-    required: 12
+  - tier: 3
+    required: 6
     effects:
     - effect: 17
       scope: 15
@@ -111,21 +72,8 @@ MonoBehaviour:
       condition: 0
       unit: 0
       value: 2.6
-  - tier: 7
-    required: 14
-    effects:
-    - effect: 17
-      scope: 15
-      condition: 2
-      unit: 0
-      value: 0.28
-    - effect: 18
-      scope: 4
-      condition: 0
-      unit: 0
-      value: 2.95
-  - tier: 8
-    required: 16
+  - tier: 4
+    required: 8
     effects:
     - effect: 17
       scope: 15
@@ -137,21 +85,8 @@ MonoBehaviour:
       condition: 0
       unit: 0
       value: 3.3
-  - tier: 9
-    required: 18
-    effects:
-    - effect: 17
-      scope: 15
-      condition: 2
-      unit: 0
-      value: 0.4
-    - effect: 18
-      scope: 4
-      condition: 0
-      unit: 0
-      value: 3.65
-  - tier: 10
-    required: 20
+  - tier: 5
+    required: 10
     effects:
     - effect: 17
       scope: 15

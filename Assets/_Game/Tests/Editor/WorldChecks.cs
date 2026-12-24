@@ -883,7 +883,7 @@ namespace DarkFantasy.Tests
                 lines[3]==(final.criticalChance*100).ToString("0.#")+"%" && lines.Length==6,"live stats "+string.Join(" | ",lines));
             Require(TextHas("미궁 Lv. 1") && TextHas("EXP"),"run level and experience");
             int active=m.player.Synergies.Active.Count();
-            Require(TextHas("활성 시너지   "+active),"active synergies "+active);
+            Require(TextHas(active>0?"활성 시너지   "+active:"활성 시너지 없음"),"active synergies "+active);
             yield return Shot("bag_full");
             // 보관 아이템은 시너지 태그에 들어가지 않는다.
             var synergy=m.player.Synergies;

@@ -16,11 +16,8 @@ namespace DarkFantasy.Data
         public bool roundPlayerDamage;
         [Header("상태이상 최대 중첩")]
         [Tooltip("시너지 0단계부터 순서대로. Shared Cap을 켠 상태이상이 모두 이 표를 쓴다")]
-        [Min(1)] public int[] stackCaps = { 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000 };
+        [Min(1)] public int[] stackCaps = { 50, 200, 400, 600, 800, 1000 };
         public int StackCap(int tier) => Mathf.Max(1, stackCaps[Mathf.Clamp(tier, 0, stackCaps.Length - 1)]);
-        [Header("시너지 표시")]
-        [Tooltip("태그가 하나도 없는 속성의 0단계도 가방의 시너지 목록에 보여준다")]
-        public bool listBaseTiers;
 
         public float Round(float damage, Faction target)
         {

@@ -38,7 +38,9 @@ namespace DarkFantasy
         SkillController inventory;
         WeaponController gear;
         Font font;
-        int page, count, pinned = -1;
+        int page, count;
+        // 설명을 펼친 시너지. 목록 순서가 바뀌어도 같은 시너지를 가리킨다.
+        SynergyData pinned;
         readonly SynergyData[] active = new SynergyData[TagCounter.Kinds];
         static readonly string[] names = { "물리","마법","원거리","근접","무속성","불","물","얼음","번개","바람","땅","풀","빛","어둠" };
         static readonly Color32 gold = new(236,193,117,255), cyan = new(112,206,221,255);
@@ -83,9 +85,12 @@ namespace DarkFantasy
             for (int i=0;i<synergies.Length;i++)
             {
                 int index=i;
-                synergies[i].Hover = ()=>Describe(index);
-                synergies[i].Leave = ()=>Describe(pinned);
-                synergies[i].Click = ()=>{pinned=index; DrawSynergies();};
+                synergies[i].Click = ()=>
+                {
+                    var data=active[page*synergies.Length+index];
+                    pinned=pinned==data ? null : data;
+                    DrawSynergies();
+                };
             }
             SetOpen(false);
         }
@@ -193,7 +198,7 @@ namespace DarkFantasy
                 Dismiss();
                 ShowRewards();
                 page=0;
-                pinned=-1;
+                pinned=null;
                 detailHeader.SetActive(false);
                 equipped.root.SetActive(false);
                 incoming.root.SetActive(false);
@@ -338,15 +343,16 @@ namespace DarkFantasy
         void ChangePage(int delta)
         {
             page=Mathf.Clamp(page+delta,0,Pages-1);
-            pinned=-1;
+            pinned=null;
             DrawSynergies();
         }
 
         void DrawSynergies()
         {
             int offset=page*synergies.Length;
-            if (offset+pinned>=count) pinned=-1;
-            synergyTitle.text=$"활성 시너지   {count}";
+            // 0단계가 되어 목록에서 빠진 시너지의 설명은 닫는다.
+            if (System.Array.IndexOf(active,pinned,0,count)<0) pinned=null;
+            synergyTitle.text=count>0 ? $"활성 시너지   {count}" : "활성 시너지 없음";
             pageLabel.text=Pages>1 ? $"{page+1} / {Pages}" : "";
             previous.gameObject.SetActive(page>0);
             next.gameObject.SetActive(page+1<Pages);
@@ -356,19 +362,22 @@ namespace DarkFantasy
                 row.gameObject.SetActive(offset+i<count);
                 if (offset+i>=count) continue;
                 var s=active[offset+i];
-                row.Paint(s.icon,s.displayName,$"{inventory.Synergies.Tags.Count(s.Key)}개  {inventory.Synergies.Current(s.Key).tier}단계"+(inventory.Synergies.Tags.Raised(s.Key)>0?$"(+{inventory.Synergies.Tags.Raised(s.Key)})":""),gold,i==pinned);
+                row.Paint(s.icon,s.displayName,$"{inventory.Synergies.Current(s.Key).tier}단계",gold,s==pinned);
             }
-            Describe(pinned);
+            DescribePinned();
         }
 
-        void Describe(int index)
+        // 누른 시너지만 설명한다. 태그 수와 유물이 올린 단계도 여기에 적는다.
+        void DescribePinned()
         {
-            if (count==0) { effect.text="활성화된 시너지가 없습니다."; return; }
-            int i=page*synergies.Length+Mathf.Max(0,index);
-            if (i>=count) return;
-            var data=active[i];
-            string effects=SynergyDebugPanel.Describe(data,inventory.Synergies.Current(data.Key));
-            effect.text=data.displayName+"\n"+effects.Replace("   ","\n");
+            effect.text="";
+            if (!pinned) return;
+            var synergy=inventory.Synergies;
+            var tier=synergy.Current(pinned.Key);
+            int raised=synergy.Tags.Raised(pinned.Key);
+            effect.text=$"<color=#ECC175>{pinned.displayName}   {tier.tier}단계</color>\n<color=#B8B0C4>태그 {synergy.Tags.Count(pinned.Key)}개"+
+                (raised>0 ? $"   ·   유물 +{raised}단계" : "")+"</color>\n\n"+
+                SynergyDebugPanel.Describe(pinned,tier).Replace("   ","\n")+"\n\n"+pinned.description;
         }
     }
 }

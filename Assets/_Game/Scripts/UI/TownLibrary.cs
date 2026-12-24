@@ -76,7 +76,7 @@ namespace DarkFantasy
                 EnemyData enemy=>(enemy.displayName,enemy.icon?enemy.icon:enemy.sprite,enemy.description+"\n\n"+enemy.trait),
                 SynergyData s=>(s.displayName,s.icon,s.description+"\n\n"+(shelf==3 ?
                     string.Join(" · ",town.skills.Where(x=>x.tags.elementTags.Contains(s.element) && Campaign.Record.discoveries.Exists(d=>d.key==Campaign.CatalogKey(x))).Select(x=>x.displayName)):
-                    string.Join("     ",s.tiers.Where(t=>t.tier is 1 or 2 or 3 || t==s.tiers[^1]).Select(t=>$"{t.tier}단계  {t.required}개")))),
+                    string.Join("     ",s.tiers.Where(t=>t.tier>0).Select(t=>$"{t.tier}단계  {t.required}개")))),
                 _=>("",(Sprite)null,"")
             };
             string key=Campaign.CatalogKey(entries[page]);

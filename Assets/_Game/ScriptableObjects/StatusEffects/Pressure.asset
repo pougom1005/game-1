@@ -15,7 +15,7 @@ MonoBehaviour:
   element: 2
   effectType: 1
   displayName: "\uC218\uC555"
-  description: "\uCC98\uC74C \uAC78\uB9B0 \uC9C0 5\uCD08 \uB4A4\uC5D0 \uD130\uC838 \uC911\uCCA9 1\uAC1C\uB2F9 150\uC758 \uD53C\uD574\uB97C \uC900\uB2E4."
+  description: "\uCC98\uC74C \uAC78\uB9B0 \uC9C0 5\uCD08 \uB4A4\uC5D0 \uD130\uC838 \uC911\uCCA9 1\uAC1C\uB2F9 100\uC758 \uD53C\uD574\uB97C \uC900\uB2E4."
   id: pressure
   icon: {fileID: -6404932916074872356, guid: 39aa2f280290ebc438329755e17bc2eb, type: 3}
   color: {r: 0.14509805, g: 0.54901963, b: 1, a: 1}
@@ -27,7 +27,7 @@ MonoBehaviour:
   sharedCap: 1
   maxStacks: 50
   stackCooldown: 0
-  amount: 150
+  amount: 100
   chance: 1
   stacking: 0
   refresh: 2

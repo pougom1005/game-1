@@ -12,14 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 40f016cc6e1e504b9fa070e287399cf3, type: 3}
   m_Name: HeartOfRelics
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.RelicData
-  displayName: "\uC720\uBB3C\uC758 \uC2EC\uC7A5"
+  displayName: "\uD63C\uB3C8\uC758 \uB8EC"
   tags:
     attackTags: 
     elementTags: 
   id: HeartOfRelics
-  description: "\uBAA8\uB4E0 \uC2DC\uB108\uC9C0 \uB2E8\uACC4\uAC00 2 \uC99D\uAC00\uD569\uB2C8\uB2E4."
+  description: "\uBAA8\uB4E0 \uC2DC\uB108\uC9C0 \uB2E8\uACC4\uAC00 1 \uC99D\uAC00\uD569\uB2C8\uB2E4."
   icon: {fileID: 21300000, guid: 59f3bc49504b4fd44ab7505276d20dd3, type: 3}
   rarity: 4
   effects: []
   synergyTiers: []
-  allSynergyTiers: 2
+  allSynergyTiers: 1

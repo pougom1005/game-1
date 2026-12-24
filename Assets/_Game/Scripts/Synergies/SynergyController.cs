@@ -70,12 +70,11 @@ namespace DarkFantasy
         public int Needed(int key) => Next(key) is SynergyTierData next ? next.required - Tags.Count(key) : 0;
         public IEnumerable<SynergyData> Active
         {
-            get { for (int i=0; i<tiers.Length; i++) if (Shown(tiers[i],Tags.Count(i))) yield return byKey[i]; }
+            get { for (int i=0; i<tiers.Length; i++) if (Shown(tiers[i])) yield return byKey[i]; }
         }
 
-        // 태그가 하나도 없는 속성의 0단계 효과는 늘 적용되지만 목록에는 설정에 따라 보여준다.
-        public static bool Shown(SynergyTierData tier,int count) =>
-            tier != null && (tier.tier > 0 || count > 0 || CombatRulesData.Load().listBaseTiers);
+        // 속성의 0단계 효과는 늘 적용되지만 목록에는 1단계부터 보여준다.
+        public static bool Shown(SynergyTierData tier) => tier != null && tier.tier > 0;
 
         void Awake()
         {
