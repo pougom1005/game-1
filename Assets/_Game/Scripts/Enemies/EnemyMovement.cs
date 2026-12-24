@@ -15,6 +15,7 @@ namespace DarkFantasy
 
         public void Knockback(Vector2 direction, float distance, float seconds)
         {
+            if (TryGetComponent<EnemyController>(out var unit) && unit.Data && unit.Data.Unmovable) return;
             if (distance <= 0 || direction.sqrMagnitude < .000001f) return;
             remaining = Mathf.Max(Time.fixedDeltaTime,seconds);
             push = direction.normalized * (distance / remaining);

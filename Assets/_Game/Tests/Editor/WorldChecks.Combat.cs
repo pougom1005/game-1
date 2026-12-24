@@ -366,12 +366,12 @@ namespace DarkFantasy.Tests
             var fireball=Skill("Fireball");
             var slash=Skill("SpinningSlash");
             var catalog=ElementEffectResolver.Catalog;
-            StatusEffectInstance Afflict(ElementTag element)
+            StatusEffectInstance Afflict(ElementTag element,int count=1)
             {
                 foe.Health.Effects.Clear();
                 foe.Health.RestoreFull();
                 var data=catalog.Find(element);
-                foe.Health.Effects.Apply(data,new StatusEffectContext(new DamageInfo(m.player.gameObject,foe.Health,Faction.Player,new TagSet(),1,1,0,1,snapshot:plain)));
+                foe.Health.Effects.Apply(data,new StatusEffectContext(new DamageInfo(m.player.gameObject,foe.Health,Faction.Player,new TagSet(),1,1,0,1,snapshot:plain)),count);
                 return foe.Health.Effects.Get(data.effectType);
             }
             float Size(CommonSkillData d)
@@ -474,16 +474,17 @@ namespace DarkFantasy.Tests
             foe.Health.Damaged+=Watch;
             m.player.enabled=false;
             Place(m.Body.position);
-            Afflict(ElementTag.Fire);
-            yield return Until(()=>tick>0,60,null);
+            // 화상은 틱마다 중첩을 하나씩 태우므로 세 번 잴 만큼 쌓아 둔다.
+            Afflict(ElementTag.Fire,10);
+            yield return Until(()=>tick>0,90,null);
             float normal=tick;
             m.player.Equip(Relic("HeartOfFlame"));
             tick=0;
-            yield return Until(()=>tick>0,60,null);
+            yield return Until(()=>tick>0,90,null);
             float boosted=tick;
             Fill(0);
             tick=0;
-            yield return Until(()=>tick>0,60,null);
+            yield return Until(()=>tick>0,90,null);
             Require(Mathf.Abs(boosted/normal-1.15f)<.01f && Mathf.Abs(tick-normal)<.001f,$"burn ticks {normal} -> {boosted} -> {tick}");
             foe.Health.Damaged-=Watch;
             Object.Destroy(foe.gameObject);

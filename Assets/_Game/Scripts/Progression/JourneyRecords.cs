@@ -41,6 +41,8 @@ namespace DarkFantasy
             characters??=new();
             purchases??=new();
             skins??=new();
+            pets??=new();
+            petId??="";
             passes??=new();
             objectives??=new();
             foreach(var pass in passes)

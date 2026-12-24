@@ -42,11 +42,11 @@ MonoBehaviour:
     health: 3
     reward: 4
   healthMultiplier:
-  - 3
-  - 5
-  - 10
-  - 10
-  - 10
+  - 7.5
+  - 25
+  - 50
+  - 50
+  - 50
   sizeMultiplier:
   - 1
   - 2

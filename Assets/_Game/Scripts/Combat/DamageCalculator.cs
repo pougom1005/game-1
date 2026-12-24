@@ -88,11 +88,6 @@ namespace DarkFantasy
 
     public static class DamageCalculator
     {
-        // 유물의 태그 조건부 피해도 기존 피해 증가와 같은 단계에서 합산한다.
-        static float Combine(bool multiply, float skill, float melee, float ranged, float basic, float elemental)
-            => multiply ? (1+skill)*(1+melee)*(1+ranged)*(1+basic)*(1+elemental)
-                : 1+skill+melee+ranged+basic+elemental;
-
         public static float CriticalChance(DamageInfo hit)
         {
             float added = hit.Bonuses?.Value(SynergyEffect.Critical, Scope(hit), TagCounter.Mask(hit.Tags)) ?? 0;
@@ -106,37 +101,40 @@ namespace DarkFantasy
             => damage * 100f / (100f + Mathf.Max(0f, defense));
 
         // 방어력 감소는 방어 공식 전에, 받는 피해 증가는 그 뒤에 독립 적용한다.
-        public static DamageResult Calculate(DamageInfo info, float defense, float takenIncrease)
-            => Resolve(info,defense,takenIncrease,true);
+        // curse는 대상에게 걸린 저주의 증가율이다. 빛의 증가율과 더하기 위해 다른 받는 피해 증가와 나눠 받는다.
+        public static DamageResult Calculate(DamageInfo info, float defense, float takenIncrease, float curse = 0)
+            => Resolve(info,defense,takenIncrease,curse,true);
 
         // 미리보기는 일반 적중 한 번을 기준으로 하며 전투 난수와 피해 이벤트를 소비하지 않는다.
-        public static float Preview(DamageInfo info) => Resolve(info,0,0,false).FinalDamage;
+        public static float Preview(DamageInfo info) => Resolve(info,0,0,0,false).FinalDamage;
 
-        static DamageResult Resolve(DamageInfo info,float defense,float takenIncrease,bool rollCritical)
+        // 기본 피해 → 공격력 → 종류별 배율(서로 곱연산) → 치명타 → 방어력 → 빛과 저주(서로 합연산) 순서로 계산한다.
+        static DamageResult Resolve(DamageInfo info,float defense,float takenIncrease,float curse,bool rollCritical)
         {
             var mods = info.Bonuses;
             var scope = Scope(info);
             int mask = info.IsStatusDamage ? 1 << TagCounter.Key(info.StatusSource.element) : TagCounter.Mask(info.Tags);
             float Bonus(SynergyEffect type) => mods?.Value(type,scope,mask) ?? 0;
+            // 상태이상 피해는 해당 데이터의 Bonuses에서 고른 보정만 받는다.
+            bool Gets(StatusBonus bonus) => !info.StatusSource || (info.StatusSource.bonuses & bonus) != 0;
             // 물리 공격력은 고정 스킬 피해가 아닌 공격력 계수 부분에만 반영한다.
             float damage = (info.BaseDamage + info.AttackPortion * Bonus(SynergyEffect.Attack)) * info.Multiplier;
-            // 영구 피해 보너스는 기존 공격 유형별 계산과 전체 피해 단계에 합류한다.
+            // 영구 피해 보너스는 같은 종류의 시너지 보너스와 더한다.
             float melee=(mask & (1<<TagCounter.Key(AttackTag.Melee)))!=0?info.MeleeBonus:0;
-            float basic=info.Cause==DamageCause.Weapon?info.BasicBonus:0;
-            damage *= Combine(info.Synergies && info.Synergies.multiplyDamageBonuses, Bonus(SynergyEffect.SkillDamage),
-                Bonus(SynergyEffect.MeleeDamage)+melee, Bonus(SynergyEffect.RangedDamage),
-                Bonus(SynergyEffect.BasicDamage)+basic, Bonus(SynergyEffect.ElementDamage)+info.TagBonus);
+            float basic=info.Cause==DamageCause.Weapon || info.StatusSource && Gets(StatusBonus.Basic)
+                ? (mods?.Value(SynergyEffect.BasicDamage,EffectScope.Weapon,mask) ?? 0)+info.BasicBonus : 0;
+            damage *= (1+Bonus(SynergyEffect.SkillDamage)) * (1+Bonus(SynergyEffect.MeleeDamage)+melee) *
+                (1+Bonus(SynergyEffect.RangedDamage)) * (1+basic) *
+                (1+(Gets(StatusBonus.Element)?Bonus(SynergyEffect.ElementDamage):0)) * (1+(Gets(StatusBonus.Gear)?info.TagBonus:0));
             float chance = CriticalChance(info);
             bool critical = rollCritical && (chance >= 1f || (chance > 0f && Random.value < chance));
             if (critical) damage *= info.CriticalMultiplier;
             if (!info.Environment && (!info.StatusSource || !info.StatusSource.ignoreDefense))
                 damage = ApplyDefense(damage, defense * (1 - Mathf.Clamp01(Bonus(SynergyEffect.Penetration))));
-            if (mods != null)
-            {
-                bool blessed = info.Synergies && info.Synergies.Blessed;
-                damage *= 1 + info.OutgoingBonus + mods.Value(SynergyEffect.Outgoing,scope,mask,blessed);
-            }
-            else damage *= 1+info.OutgoingBonus;
+            if (Gets(StatusBonus.Gear)) damage *= 1 + info.OutgoingBonus;
+            float light = mods != null && Gets(StatusBonus.Light) ?
+                mods.Value(SynergyEffect.Outgoing,scope,mask,info.Synergies && info.Synergies.Blessed) : 0;
+            damage *= 1 + light + (Gets(StatusBonus.Curse) ? curse : 0);
             return new DamageResult(info, critical, Mathf.Max(0, damage * (1f + takenIncrease)));
         }
     }

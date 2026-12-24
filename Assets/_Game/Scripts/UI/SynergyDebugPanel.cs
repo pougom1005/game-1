@@ -14,10 +14,14 @@ namespace DarkFantasy
         readonly List<RelicData> copies = new();
         int selected;
         InventoryDebugPanel panel;
-        static readonly string[] labels = {
-            "공격력","치명타","스킬 피해","크기","방어 관통","근접 피해","투사체","원거리 피해",
-            "기본 공격","화상 상한","화상 피해","수압 획득","수압 피해","빙결 시간","빙결 피해",
-            "연쇄/스택","감전 피해","원소 피해","확산 반경","붕괴 감소율","중독 간격 감소","중독 피해","주는 피해","저주 증가율"
+        static string Label(SynergyEffect effect) => effect switch
+        {
+            SynergyEffect.Attack => "공격력", SynergyEffect.Critical => "치명타", SynergyEffect.SkillDamage => "스킬 피해",
+            SynergyEffect.SkillSize => "크기", SynergyEffect.Penetration => "방어 관통", SynergyEffect.MeleeDamage => "근접 피해",
+            SynergyEffect.ExtraShots => "투사체", SynergyEffect.RangedDamage => "원거리 피해", SynergyEffect.BasicDamage => "기본 공격",
+            SynergyEffect.FreezeDuration => "빙결 시간", SynergyEffect.ChainTargets => "연쇄 대상", SynergyEffect.ElementDamage => "원소 피해",
+            SynergyEffect.SpreadRadius => "확산 반경", SynergyEffect.CollapseRate => "붕괴 감소율", SynergyEffect.PoisonSpeed => "중독 간격 감소",
+            SynergyEffect.Outgoing => "주는 피해", SynergyEffect.CurseRate => "저주 증가율", _ => effect.ToString()
         };
         SkillController inventory;
         SynergyController synergy;
@@ -73,21 +77,25 @@ namespace DarkFantasy
             if (k.jKey.wasPressedThisFrame) AddSample(selected);
             if (k.kKey.wasPressedThisFrame) RemoveSample();
             if (k.yKey.wasPressedThisFrame)
-                while (synergy.Tags.Count(selected) < 6 && AddSample(selected)) { }
+                while (synergy.Next(selected) != null && AddSample(selected)) { }
         }
 
-        internal static string Describe(SynergyTierData tier)
+        internal static string Describe(SynergyData data, SynergyTierData tier)
         {
             if (tier == null) return "—";
             var builder = new StringBuilder();
+            var status = data.elemental && ElementEffectResolver.Catalog ? ElementEffectResolver.Catalog.Find(data.element) : null;
+            if (status && status.sharedCap)
+                builder.Append(status.displayName).Append(" 최대 ").Append(CombatRulesData.Load().StackCap(tier.tier)).Append("중첩");
             foreach (var e in tier.effects)
             {
+                if (e.value == 0) continue;
                 if (builder.Length > 0) builder.Append("   ");
                 string amount = e.unit == EffectUnit.Count ? $"+{e.value:0}" :
                     $"+{e.value*100:0.#}%" + (e.unit == EffectUnit.Points ? "p" : "");
-                builder.Append(labels[(int)e.effect]).Append(' ').Append(amount);
+                builder.Append(Label(e.effect)).Append(' ').Append(amount);
             }
-            return builder.ToString();
+            return builder.Length > 0 ? builder.ToString() : "기본 효과";
         }
 
     }

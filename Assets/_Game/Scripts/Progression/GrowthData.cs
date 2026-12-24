@@ -38,6 +38,7 @@ namespace DarkFantasy.Data
         public ClassGrowth[] classes;
         public ObjectiveData[] objectives=Array.Empty<ObjectiveData>();
         public PassData[] passes=Array.Empty<PassData>();
+        [Tooltip("마을에서 고를 수 있는 펫. 새 펫은 여기에 등록한다")] public PetData[] pets=Array.Empty<PetData>();
         [Header("길드 · 일일, 주간, 월간 순서")]
         public GuildTable[] guild={
             new(new[]{1,50,3,3,1},new[]{1000,5000,2000,10000,50}),

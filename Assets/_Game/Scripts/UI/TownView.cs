@@ -70,6 +70,7 @@ namespace DarkFantasy
                 if(!top) Label(bg.transform,title,0,51,96,34,21,paper,TextAnchor.MiddleCenter);
             }
             Quick("설정","gear",-24,true,()=>town.Menu(true));
+            Quick("펫","pet",-448,false,()=>town.OpenPets());
             Quick("상점","bag",-342,false,()=>town.Shortcut(FacilityKind.Shop));
             Quick("패스","flag",-236,false,()=>town.Menu(false));
             Quick("성장","up",-130,false,()=>town.Shortcut(FacilityKind.Growth));
@@ -352,6 +353,10 @@ namespace DarkFantasy
                     var forge=Array.Find(town.facilities,f=>f && f.kind==FacilityKind.Forge);
                     if(forge) Button("무기 변경",805,384,260,()=>{weaponReturn=facility;town.ShowFacility(forge);});
                     Label(panel,Stats(stats),60,438,1000,95,24,paper);
+                    var pet=Campaign.Pet;
+                    Icon(pet?pet.icon:null,60,660,56);
+                    Label(panel,pet?pet.displayName:"펫 없음",130,660,240,60,24,pet?paper:dim);
+                    Button("펫 변경",385,660,250,()=>town.OpenPets(),true);
                     var bought=passives.Where(x=>r.Rank(job.id,x.id)>0).Select(x=>x.title+" "+r.Rank(job.id,x.id)+"단계").ToArray();
                     Label(panel,"패시브    "+(bought.Length==0?"없음":string.Join(" · ",bought)),60,535,1000,90,22,dim);
                     Button(trial?"시련의 미궁 입장":"각성의 미궁 입장",695,660,365,()=>Campaign.Enter(destination,tier),Campaign.Valid(job,gear) && (trial || r.unlocked),true);

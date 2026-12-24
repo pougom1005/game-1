@@ -20,6 +20,9 @@ namespace DarkFantasy
         readonly System.Collections.Generic.Dictionary<string,float> nextCast = new();
         PlayerAim aim;
         WeaponController weapon;
+        PetController pet;
+        // 씬과 프리팹을 고치지 않고 처음 쓸 때 붙인다.
+        public PetController Pet => pet ? pet : pet = TryGetComponent(out PetController own) ? own : gameObject.AddComponent<PetController>();
         public SkillInstance WeaponSkill {get;private set;}
         public event Action<SkillInstance> WeaponSkillUsed;
         public bool InTown => weapon && weapon.InTown;
@@ -69,11 +72,12 @@ namespace DarkFantasy
             remove => Slots.Changed -= value;
         }
 
-        // 태그를 제공하는 장비만 열거한다. 무기 고유 능력은 별도로 세지 않는다.
+        // 태그를 제공하는 장비만 열거한다. 펫도 포함하며 무기 고유 능력은 별도로 세지 않는다.
         public System.Collections.Generic.IEnumerable<ItemData> TagSources()
         {
             if (weapon && weapon.Equipped) yield return weapon.Equipped;
             foreach (var entry in Slots.Equipped()) yield return entry.Item;
+            if (Pet.Equipped) yield return Pet.Equipped;
         }
 
         void Awake()

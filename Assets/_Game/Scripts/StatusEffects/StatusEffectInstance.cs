@@ -21,10 +21,12 @@ namespace DarkFantasy
         public readonly Health Target;
         public StatusEffectContext Context { get; private set; }
         public GameObject Attacker => Context.Hit.Attacker;
-        public int Stacks => deadlines.Count;
-        public float Remaining => Stacks == 0 ? 0 : Mathf.Max(0, deadlines[0] - Time.time);
+        public int Stacks { get; private set; }
+        public float Remaining => Stacks == 0 ? 0 : Mathf.Max(0, batches[0].End - Time.time);
         public float UntilTick => Mathf.Max(0, NextTick - Time.time);
-        public float TickDamage => Data.interval > 0 ? Data.amount * Stacks : 0;
+        // 이번 틱에 피해로 바뀌는 중첩 수. 소모형은 현재 중첩의 일정 비율을 올림하고, 나머지는 전체 중첩을 쓴다.
+        public int TickStacks => Data.consumeRate <= 0 ? Stacks : Mathf.Clamp(Mathf.CeilToInt(Stacks * Data.consumeRate - .0001f), 1, Stacks);
+        public float TickDamage => Data.interval > 0 ? Data.amount * TickStacks : 0;
         SynergyController owner;
         SynergyModifiers snapshot, applied;
         bool initialized, live;
@@ -33,28 +35,35 @@ namespace DarkFantasy
         public float Bonus(SynergyEffect type) => Bonuses?.Value(type) ?? 0;
         // 유물 보정은 부여한 캐릭터의 현재 능력치에서 읽어 해제 즉시 사라진다.
         internal float StatBonus(StatKind stat) => Attacker && Attacker.TryGetComponent<CharacterStats>(out var stats) ? stats.Bonus(stat) : 0;
-        public int Capacity => Mathf.Max(1, Data.maxStacks + (Data.effectType == StatusEffectType.Burn ?
-            Mathf.RoundToInt(Bonus(SynergyEffect.BurnCap)) : 0));
+        public int Capacity => Data.sharedCap ? CombatRulesData.Load().StackCap(Bonuses?.Tier(Data.element) ?? 0) : Mathf.Max(1, Data.maxStacks);
         public float Duration => Data.duration * (Data.effectType == StatusEffectType.Freeze ?
             1 + Bonus(SynergyEffect.FreezeDuration) + StatBonus(StatKind.FreezeDuration) : 1);
         public float Interval => Data.effectType == StatusEffectType.Poison ?
             Mathf.Max(owner ? Mathf.Max(.01f, owner.minimumPoisonInterval) : .01f,
                 Data.interval * (1 - Bonus(SynergyEffect.PoisonSpeed))) : Data.interval;
+        // 중첩당 피해는 단계와 관계없이 고정이며, 유물의 상태이상 피해 보정만 더해진다.
         public float DamageBonus => Data.effectType switch
         {
-            StatusEffectType.Burn => Bonus(SynergyEffect.BurnDamage) + StatBonus(StatKind.BurnDamage),
-            StatusEffectType.Pressure => Bonus(SynergyEffect.PressureDamage),
-            StatusEffectType.Freeze => Bonus(SynergyEffect.FreezeDamage),
-            StatusEffectType.Shock => Bonus(SynergyEffect.ShockDamage) + StatBonus(StatKind.ShockDamage),
-            StatusEffectType.Poison => Bonus(SynergyEffect.PoisonDamage) + StatBonus(StatKind.PoisonDamage),
+            StatusEffectType.Burn => StatBonus(StatKind.BurnDamage),
+            StatusEffectType.Shock => StatBonus(StatKind.ShockDamage),
+            StatusEffectType.Poison => StatBonus(StatKind.PoisonDamage),
             _ => 0
         };
-        public bool HasOriginal => propagated.Contains(false);
+        public bool HasOriginal => batches.Exists(b => !b.Propagated);
         internal float NextTick;
         internal bool AtLimit;
-        readonly List<float> deadlines = new List<float>();
-        readonly List<bool> propagated = new List<bool>();
-        readonly List<StatusEffectContext> sources = new();
+        bool ticked;
+
+        // 같은 출처의 중첩은 묶어서 센다. 중첩이 1000개여도 목록은 출처 수만큼만 길어진다.
+        sealed class Batch
+        {
+            public float End;
+            public int Count;
+            public bool Propagated;
+            public StatusEffectContext Source;
+            public RelicInstance Relic => Source.Hit.OriginRelic;
+        }
+        readonly List<Batch> batches = new();
 
         internal StatusEffectInstance(StatusEffectData data, Health target)
         {
@@ -67,15 +76,22 @@ namespace DarkFantasy
         {
             if (!initialized || applied == Bonuses) return false;
             applied = Bonuses;
-            if (Data.interval > 0 && lastInterval > 0)
+            // 첫 발동까지의 대기는 간격과 관계없는 고정 시간이다.
+            if (Data.interval > 0 && lastInterval > 0 && (ticked || Data.firstTick <= 0))
                 NextTick = Time.time + Mathf.Max(0, NextTick-Time.time) * Interval / lastInterval;
             if (Data.effectType == StatusEffectType.Freeze)
-                for (int i=0; i<Stacks; i++) deadlines[i] += Duration - lastDuration;
+                foreach (var batch in batches) batch.End += Duration - lastDuration;
             lastInterval = Interval;
             lastDuration = Duration;
             if (Stacks > Capacity) Remove(Stacks - Capacity);
             AtLimit = Stacks >= Capacity;
             return true;
+        }
+
+        internal void Ticked()
+        {
+            ticked = true;
+            NextTick += Mathf.Max(.001f, Interval);
         }
 
         // 독립 지속 시간은 오래된 스택부터 만료하고, 전체 갱신은 틱 주기를 초기화하지 않는다.
@@ -91,86 +107,95 @@ namespace DarkFantasy
                 snapshot = applied = context.Hit.Bonuses;
                 lastInterval = Interval;
                 lastDuration = Duration;
-                NextTick = Data.interval > 0 ? Time.time + Interval : float.PositiveInfinity;
+                NextTick = Data.interval > 0 ? Time.time + (Data.firstTick > 0 ? Data.firstTick : Interval) : float.PositiveInfinity;
             }
             else Sync();
-            if (Data.effectType == StatusEffectType.Pressure)
-                count += Mathf.RoundToInt(Bonus(SynergyEffect.PressureGain));
             float end = Data.duration > 0 ? Time.time + Duration : float.PositiveInfinity;
             if (Data.stacking == StackMode.Replace) Remove(Stacks);
             if (Data.refresh == DurationMode.RefreshAll)
-                for (int i = 0; i < Stacks; i++) deadlines[i] = end;
-            if (Data.refresh == DurationMode.Keep && Stacks > 0) end = deadlines[0];
+                foreach (var batch in batches) batch.End = end;
+            if (Data.refresh == DurationMode.Keep && Stacks > 0) end = batches[0].End;
             int cap = Capacity;
             // 이미 가득 찬 원본 스택의 출처를 확산으로 덮어쓰지 않는다.
             if (Stacks >= cap && Data.refresh != DurationMode.Independent)
             {
-                if (!context.FromSpread && (context.Hit.OriginRelic == null || sources[Stacks-1].Hit.OriginRelic != null))
+                var last = batches[batches.Count-1];
+                if (!context.FromSpread && (context.Hit.OriginRelic == null || last.Relic != null))
                 {
-                    propagated[Stacks - 1] = false;
-                    var previous = sources[Stacks - 1].Hit.OriginRelic;
-                    sources[Stacks - 1] = context;
+                    var previous = last.Relic;
+                    end = last.End;
+                    if (--last.Count == 0) batches.Remove(last);
+                    Stacks--;
+                    Put(context, 1, end);
                     if (previous != null && !Contains(previous)) previous.Forget(Target.Effects, Data.effectType);
                     Context = context;
                 }
                 return;
             }
             Context = context;
-            for (int i = 0; i < Mathf.Min(count, cap); i++)
+            count = Mathf.Min(count, cap);
+            int over = Stacks + count - cap;
+            if (over > 0)
             {
-                if (Stacks >= cap)
-                {
-                    if (Data.refresh != DurationMode.Independent) break;
-                    Remove(1);
-                }
-                deadlines.Add(end);
-                sources.Add(context);
-                propagated.Add(context.FromSpread);
+                if (Data.refresh == DurationMode.Independent) Remove(over);
+                else count -= over;
             }
+            Put(context, count, end);
+            Context = context;
         }
 
-        internal float FirstExpiry => deadlines[0];
+        void Put(StatusEffectContext context, int count, float end)
+        {
+            Stacks += count;
+            foreach (var batch in batches)
+            {
+                if (batch.End != end || batch.Propagated != context.FromSpread || batch.Relic != context.Hit.OriginRelic) continue;
+                batch.Count += count;
+                batch.Source = context;
+                return;
+            }
+            batches.Add(new Batch { End = end, Count = count, Propagated = context.FromSpread, Source = context });
+        }
+
+        internal float FirstExpiry => batches[0].End;
 
         internal void ForgetSources()
         {
-            foreach (var source in sources)
-                source.Hit.OriginRelic?.Forget(Target.Effects, Data.effectType);
+            foreach (var batch in batches) batch.Relic?.Forget(Target.Effects, Data.effectType);
         }
 
         internal bool Contains(RelicInstance relic)
         {
-            foreach (var source in sources)
-                if (source.Hit.OriginRelic == relic) return true;
+            foreach (var batch in batches)
+                if (batch.Relic == relic) return true;
             return false;
         }
 
         internal void Remove(int count)
         {
             count = Mathf.Min(count, Stacks);
-            deadlines.RemoveRange(0, count);
-            propagated.RemoveRange(0, count);
-            for (int i = 0; i < count; i++)
+            Stacks -= count;
+            while (count > 0)
             {
-                var source = sources[0].Hit.OriginRelic;
-                sources.RemoveAt(0);
-                if (source != null && !Contains(source)) source.Forget(Target.Effects, Data.effectType);
+                var first = batches[0];
+                int taken = Mathf.Min(count, first.Count);
+                count -= taken;
+                first.Count -= taken;
+                if (first.Count > 0) break;
+                batches.RemoveAt(0);
+                if (first.Relic != null && !Contains(first.Relic)) first.Relic.Forget(Target.Effects, Data.effectType);
             }
-            if (Stacks > 0) Context = sources[Stacks-1];
+            if (Stacks > 0) Context = batches[batches.Count-1].Source;
             if (Stacks < Capacity) AtLimit = false;
         }
 
         internal bool RemoveSource(RelicInstance source)
         {
             int before = Stacks;
-            for (int i = Stacks - 1; i >= 0; i--)
-            {
-                if (sources[i].Hit.OriginRelic != source) continue;
-                deadlines.RemoveAt(i);
-                propagated.RemoveAt(i);
-                sources.RemoveAt(i);
-            }
+            foreach (var batch in batches) if (batch.Relic == source) Stacks -= batch.Count;
             if (Stacks == before) return false;
-            if (Stacks > 0) Context = sources[Stacks-1];
+            batches.RemoveAll(b => b.Relic == source);
+            if (Stacks > 0) Context = batches[batches.Count-1].Source;
             AtLimit = false;
             return true;
         }

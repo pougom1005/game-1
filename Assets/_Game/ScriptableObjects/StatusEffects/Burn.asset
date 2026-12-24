@@ -15,21 +15,27 @@ MonoBehaviour:
   element: 1
   effectType: 0
   displayName: "\uD654\uC0C1"
-  description: "\uC9E7\uC740 \uC2DC\uAC04 \uB3D9\uC548 \uAC15\uD55C \uC9C0\uC18D \uD53C\uD574\uAC00 \uC911\uCCA9\uB41C\uB2E4."
+  description: "1\uCD08 \uB4A4\uBD80\uD130 0.2\uCD08\uB9C8\uB2E4 \uC911\uCCA9\uC758 5%\uB97C \uD0DC\uC6CC, \uD0DC\uC6B4 \uC911\uCCA9 1\uAC1C\uB2F9 100\uC758 \uD53C\uD574\uB97C \uC900\uB2E4."
   id: burn
-  icon: {fileID: 0}
+  icon: {fileID: -7691788235028509953, guid: 39aa2f280290ebc438329755e17bc2eb, type: 3}
+  color: {r: 1, g: 0.34901962, b: 0.18039216, a: 1}
   visualEffect: {fileID: 0}
-  duration: 3
-  interval: 0.5
-  maxStacks: 10
-  amount: 2
+  duration: 0
+  interval: 0.2
+  firstTick: 1
+  consumeRate: 0.05
+  sharedCap: 1
+  maxStacks: 50
+  stackCooldown: 0
+  amount: 100
   chance: 1
   stacking: 0
-  refresh: 0
+  refresh: 2
   consume: 0
   trigger: 0
   dispellable: 1
   spreadable: 1
+  bonuses: 24
   allowCritical: 0
   ignoreDefense: 0
   allowFurtherEffects: 0
@@ -37,8 +43,12 @@ MonoBehaviour:
   percentage: 0
   buffStat: 0
   radius: 0
+  chainAmount: 0
+  chainShare: 0
   targetsPerStack: 1
   chainFalloff: 0
   spreadStacks: 1
   reactionRadiusMultiplier: 1
   bossResistance: 0
+  affectsBoss: 1
+  stunsBoss: 0

@@ -1,4 +1,5 @@
 using System;
+using DarkFantasy.Data;
 using UnityEngine;
 
 namespace DarkFantasy
@@ -79,15 +80,17 @@ namespace DarkFantasy
             if (info.OwnedBy(this) || (dash && dash.Invincible) || ProtectedInTown || Untouchable || IsDead || !ReferenceEquals(info.Target, this) ||
                 (Team != Faction.Neutral && Team == info.SourceTeam))
                 return new DamageResult(info, false, 0);
-            var result = DamageCalculator.Calculate(info, EffectiveDefense, TotalTakenIncrease);
+            var result = DamageCalculator.Calculate(info, EffectiveDefense, DamageTakenIncrease + StatTakenIncrease, Effects.TakenIncrease);
             if (Mitigation != null && !info.IsStatusDamage)
                 result = new DamageResult(info, result.IsCritical, result.FinalDamage * Mathf.Clamp01(Mitigation(info)));
             if (FinalDamageScale != 1)
                 result = new DamageResult(info, result.IsCritical, result.FinalDamage * Mathf.Max(0, FinalDamageScale));
+            result = new DamageResult(info, result.IsCritical, CombatRulesData.Load().Round(result.FinalDamage, Team));
             Current = Mathf.Max(0, Current - result.FinalDamage);
             bool lethal = IsDead;
             Changed?.Invoke(Current, maximum);
             Damaged?.Invoke(result);
+            if (info.Cause == DamageCause.Weapon && info.Depth == 0 && result.FinalDamage > 0) Effects.OnBasicAttack();
             if (lethal)
             {
                 Effects.Clear();

@@ -22,3 +22,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 715601a7855adf5f7db47acc5c47b9fe, type: 2}
   - {fileID: 11400000, guid: b44467edc3c37da605c58730f7f23020, type: 2}
   - {fileID: 11400000, guid: 4f7fe57089d6c03c20784645dbfad876, type: 2}
+  foeEffects:
+  - {fileID: 11400000, guid: 3b9b6acc3041e9d46b14e2dccdf227ed, type: 2}
+  - {fileID: 11400000, guid: 2238adbd344eda04a89114cbd81d731c, type: 2}
+  - {fileID: 11400000, guid: 867aebb9d5da44c4888721824fe48b8d, type: 2}
+  - {fileID: 11400000, guid: 77e1065c52f482d4e82fbb943eba2613, type: 2}
+  - {fileID: 11400000, guid: 0de1acf7aaab3002f0ac315ad0e62784, type: 2}
+  - {fileID: 11400000, guid: 44ec2ded4b29ad142ad8541dc97bdeff, type: 2}
+  - {fileID: 11400000, guid: ceef7b10aadffda41b06603279f0f3f4, type: 2}

@@ -136,7 +136,7 @@ namespace DarkFantasy.Tests
                         if(!origin) continue;
                         bool elite=origin.rank==EnemyRank.Elite;
                         var row=rules.ranks[m.Run.Tier];
-                        float once=Mathf.Round((float)Math.Round(origin.maxHealth*Math.Pow(rules.healthGrowth,floor-1)*row.health,MidpointRounding.AwayFromZero)*(elite?5:3));
+                        float once=Mathf.Round((float)Math.Round(origin.maxHealth*Math.Pow(rules.healthGrowth,floor-1)*row.health,MidpointRounding.AwayFromZero)*(elite?25:7.5f));
                         if(u.Health.Maximum!=once || u.Size!=(elite?2:1) || elite!=(room.Type==RoomType.Elite && u==units.OrderByDescending(x=>x.Size).First())) throw new Exception($"{u.Data.id} health {u.Health.Maximum} expected {once} size {u.Size}");
                         met[origin.name]=met.GetValueOrDefault(origin.name)+1;
                     }

@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40f016cc6e1e504b9fa070e287399cf3, type: 3}
+  m_Name: RuneRanged
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.RelicData
+  displayName: "\uC6D0\uAC70\uB9AC\uC758 \uB8EC"
+  tags:
+    attackTags: 
+    elementTags: 
+  id: RuneRanged
+  description: "\uC6D0\uAC70\uB9AC \uC2DC\uB108\uC9C0 \uB2E8\uACC4\uAC00 1 \uC99D\uAC00\uD569\uB2C8\uB2E4."
+  icon: {fileID: 21300000, guid: 2366c22295a858a4f8b18e87d20c7373, type: 3}
+  rarity: 2
+  effects: []
+  synergyTiers:
+  - synergy: {fileID: 11400000, guid: 68bde04426e42204d858653b6a9097b2, type: 2}
+    tiers: 1
+  allSynergyTiers: 0

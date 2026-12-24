@@ -81,9 +81,9 @@ namespace DarkFantasy
             var text=new System.Text.StringBuilder();
             text.Append("등급   ").Append(ItemStyleData.NameOf(data.rarity));
             text.Append("\n효과   ").Append(data.description);
-            var numbers=data.effects.Select(Number).Where(s=>s.Length>0).ToArray();
+            var numbers=NumberLines(data).ToArray();
             if(numbers.Length>0) text.Append("\n수치   ").Append(string.Join("\n          ",numbers));
-            text.Append("\n시너지   ").Append(Tags(data));
+            if(TagCounter.Mask(data.tags)!=0) text.Append("\n시너지   ").Append(Tags(data));
             if(stored) text.Append("\n상태   보관 중\n효과 및 시너지 비활성");
             else if(relic!=null) text.Append("\n상태   장착 중   ·   ").Append(State(relic));
             text.Append('\n');
@@ -94,7 +94,11 @@ namespace DarkFantasy
             return text.ToString();
         }
 
-        internal static string Numbers(RelicData data) => string.Join("   ·   ",data.effects.Select(Number).Where(s=>s.Length>0));
+        internal static string Numbers(RelicData data) => string.Join("   ·   ",NumberLines(data));
+
+        static System.Collections.Generic.IEnumerable<string> NumberLines(RelicData data) => data.effects.Select(Number).Where(s=>s.Length>0)
+            .Concat(data.synergyTiers.Where(b=>b.synergy).Select(b=>$"{b.synergy.displayName} 시너지 +{b.tiers}단계"))
+            .Concat(data.allSynergyTiers>0?new[]{$"모든 시너지 +{data.allSynergyTiers}단계"}:System.Array.Empty<string>());
 
         static string Number(RelicEffect fx)
         {

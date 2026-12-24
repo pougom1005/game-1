@@ -1,3 +1,4 @@
+using DarkFantasy.Data;
 using UnityEngine;
 
 namespace DarkFantasy
@@ -21,6 +22,8 @@ namespace DarkFantasy
         float fraction;
         float hitAt = -10;
         string label, damage;
+        // 연속 피해 숫자를 서로 다른 자리에 띄우기 위한 순번
+        int shown;
         GUIStyle style;
 
         protected virtual void Awake()
@@ -56,8 +59,16 @@ namespace DarkFantasy
         protected void OnHit(DamageResult result)
         {
             if (result.FinalDamage <= 0) return;
+            float since = Time.time - hitAt;
             hitAt = Time.time;
-            damage = (result.IsCritical ? "CRIT " : "") + result.FinalDamage.ToString("0.##");
+            if (health.Team == Faction.Player)
+                damage = (result.IsCritical ? "CRIT " : "") + result.FinalDamage.ToString("0.##");
+            else if (DamageNumberData.Load() is { } numbers)
+            {
+                shown = since < numbers.burst ? shown + 1 : 0;
+                DamageNumberPool.Show(healthAnchor ? healthAnchor.position : transform.position + Vector3.up*.83f,
+                    result.FinalDamage,result.IsCritical,shown);
+            }
             if (result.Info.IsStatusDamage || result.Info.Depth > 0) return;
             flash.Play(result.IsCritical);
             // 몬스터의 공격이 플레이어에게 닿은 순간에도 같은 타격 불꽃을 쓴다.
@@ -113,12 +124,13 @@ namespace DarkFantasy
             if (!visual.isVisible) return;
             impact.Draw(view);
             float elapsed = Time.time - hitAt;
-            if ((owner || HideOverhead) && elapsed >= .75f) return;
+            bool number = health.Team == Faction.Player && elapsed < .75f;
+            if ((owner || HideOverhead) && !number) return;
             style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             Vector3 p = view.WorldToScreenPoint(healthAnchor ? healthAnchor.position : transform.position + Vector3.up * .83f);
             float y = Screen.height - p.y;
             var old = GUI.color;
-            // 몬스터는 피해 숫자만 표시한다. 플레이어와 훈련용 더미의 표시를 유지한다.
+            // 몬스터의 피해 숫자는 DamageNumberPool이 띄운다. 플레이어와 훈련용 더미의 체력 표시를 유지한다.
             if (!owner && !HideOverhead)
             {
                 GUI.color = new Color(.07f,.05f,.1f,.95f);
@@ -128,7 +140,7 @@ namespace DarkFantasy
                 GUI.color = Color.white;
                 GUI.Label(new Rect(p.x-50,y-23,100,20),label,style);
             }
-            if (elapsed < .75f)
+            if (number)
             {
                 GUI.color = new Color(1,.8f,.3f);
                 GUI.Label(new Rect(p.x-50,y-44-30*elapsed,100,20),damage,style);

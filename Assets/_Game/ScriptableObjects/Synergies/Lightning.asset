@@ -14,12 +14,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.SynergyData
   id: Lightning
   displayName: "\uBC88\uAC1C"
-  description: "\uAC10\uC804 \uC2A4\uD0DD\uB2F9 \uC5F0\uC1C4 \uB300\uC0C1\uACFC \uAC10\uC804 \uD53C\uD574 \uC99D\uAC00"
+  description: "\uAC10\uC804 \uCD5C\uB300 \uC911\uCCA9\uACFC \uC5F0\uC1C4 \uB300\uC0C1 \uC99D\uAC00"
   icon: {fileID: 21300000, guid: 55ab4c9daa6a4ed48b5c750f692f3bed, type: 3}
   elemental: 1
   attack: 0
   element: 4
   tiers:
+  - tier: 0
+    required: 0
+    effects:
+    - effect: 15
+      scope: 4
+      condition: 0
+      unit: 2
+      value: 0
   - tier: 1
     required: 2
     effects:
@@ -28,11 +36,6 @@ MonoBehaviour:
       condition: 0
       unit: 2
       value: 1
-    - effect: 16
-      scope: 4
-      condition: 0
-      unit: 0
-      value: 0.1
   - tier: 2
     required: 4
     effects:
@@ -41,11 +44,6 @@ MonoBehaviour:
       condition: 0
       unit: 2
       value: 2
-    - effect: 16
-      scope: 4
-      condition: 0
-      unit: 0
-      value: 0.2
   - tier: 3
     required: 6
     effects:
@@ -54,8 +52,59 @@ MonoBehaviour:
       condition: 0
       unit: 2
       value: 3
-    - effect: 16
+  - tier: 4
+    required: 8
+    effects:
+    - effect: 15
       scope: 4
       condition: 0
-      unit: 0
-      value: 0.35
+      unit: 2
+      value: 3
+  - tier: 5
+    required: 10
+    effects:
+    - effect: 15
+      scope: 4
+      condition: 0
+      unit: 2
+      value: 3
+  - tier: 6
+    required: 12
+    effects:
+    - effect: 15
+      scope: 4
+      condition: 0
+      unit: 2
+      value: 3
+  - tier: 7
+    required: 14
+    effects:
+    - effect: 15
+      scope: 4
+      condition: 0
+      unit: 2
+      value: 3
+  - tier: 8
+    required: 16
+    effects:
+    - effect: 15
+      scope: 4
+      condition: 0
+      unit: 2
+      value: 3
+  - tier: 9
+    required: 18
+    effects:
+    - effect: 15
+      scope: 4
+      condition: 0
+      unit: 2
+      value: 3
+  - tier: 10
+    required: 20
+    effects:
+    - effect: 15
+      scope: 4
+      condition: 0
+      unit: 2
+      value: 3

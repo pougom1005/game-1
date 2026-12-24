@@ -19,7 +19,7 @@ namespace DarkFantasy
 
     public sealed class SkillTargetingSystem
     {
-        readonly ContactFilter2D targetFilter, travelFilter;
+        readonly ContactFilter2D targetFilter, travelFilter, wallFilter;
         readonly int wallBits;
         readonly List<Collider2D> parts = new(32);
         readonly List<RaycastHit2D> hits = new(16);
@@ -35,6 +35,9 @@ namespace DarkFantasy
             targetFilter = filter;
             filter.SetLayerMask(targets.value | walls.value);
             travelFilter = filter;
+            filter.SetLayerMask(walls);
+            filter.useTriggers = false;
+            wallFilter = filter;
         }
 
         public void BeginFrame() => cachedRadius = -1;
@@ -152,6 +155,41 @@ namespace DarkFantasy
             {
                 float distance = unit.DistanceTo(center);
                 if (distance > best) continue;
+                best = distance;
+                chosen = unit;
+            }
+            return chosen;
+        }
+
+        internal static bool Attackable(Health unit) => Valid(unit) && !unit.Untouchable;
+        // 벽까지의 거리. 막힌 곳이 없으면 -1이다. 벽과 플레이어가 같은 레이어를 쓰므로 체력이 있는 대상은 벽으로 보지 않는다.
+        float WallDistance(Vector2 from, Vector2 to)
+        {
+            float nearest = -1;
+            Physics2D.Linecast(from, to, wallFilter, hits);
+            foreach (var hit in hits)
+                if ((nearest < 0 || hit.distance < nearest) && !hit.collider.GetComponentInParent<Health>()) nearest = hit.distance;
+            return nearest;
+        }
+        internal bool Blocked(Vector2 from, Vector2 to) => WallDistance(from, to) >= 0;
+
+        // 도착점까지 가는 길에 벽이 있으면 벽 앞 여유 거리에서 멈춘 위치를 돌려준다.
+        internal Vector2 Reach(Vector2 from, Vector2 to, float margin)
+        {
+            float distance = WallDistance(from, to);
+            return distance < 0 ? to : Vector2.MoveTowards(from, to, Mathf.Max(0, distance - margin));
+        }
+
+        // 벽에 가리지 않은 가장 가까운 적
+        internal Health ClosestVisible(Vector2 center, float range, List<Health> buffer)
+        {
+            Query(center, range, buffer);
+            Health chosen = null;
+            float best = range;
+            foreach (var unit in buffer)
+            {
+                float distance = unit.DistanceTo(center);
+                if (distance > best || !Attackable(unit) || Blocked(center, unit.transform.position)) continue;
                 best = distance;
                 chosen = unit;
             }

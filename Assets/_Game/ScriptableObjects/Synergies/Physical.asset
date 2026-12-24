@@ -27,7 +27,7 @@ MonoBehaviour:
       scope: 3
       condition: 1
       unit: 0
-      value: 0.1
+      value: 0.2
     - effect: 1
       scope: 3
       condition: 1
@@ -40,7 +40,7 @@ MonoBehaviour:
       scope: 3
       condition: 1
       unit: 0
-      value: 0.25
+      value: 0.4
     - effect: 1
       scope: 3
       condition: 1
@@ -53,9 +53,100 @@ MonoBehaviour:
       scope: 3
       condition: 1
       unit: 0
-      value: 0.45
+      value: 0.6
+    - effect: 1
+      scope: 3
+      condition: 1
+      unit: 1
+      value: 0.15
+  - tier: 4
+    required: 8
+    effects:
+    - effect: 0
+      scope: 3
+      condition: 1
+      unit: 0
+      value: 0.8
     - effect: 1
       scope: 3
       condition: 1
       unit: 1
       value: 0.2
+  - tier: 5
+    required: 10
+    effects:
+    - effect: 0
+      scope: 3
+      condition: 1
+      unit: 0
+      value: 1
+    - effect: 1
+      scope: 3
+      condition: 1
+      unit: 1
+      value: 0.25
+  - tier: 6
+    required: 12
+    effects:
+    - effect: 0
+      scope: 3
+      condition: 1
+      unit: 0
+      value: 1.2
+    - effect: 1
+      scope: 3
+      condition: 1
+      unit: 1
+      value: 0.3
+  - tier: 7
+    required: 14
+    effects:
+    - effect: 0
+      scope: 3
+      condition: 1
+      unit: 0
+      value: 1.4
+    - effect: 1
+      scope: 3
+      condition: 1
+      unit: 1
+      value: 0.35
+  - tier: 8
+    required: 16
+    effects:
+    - effect: 0
+      scope: 3
+      condition: 1
+      unit: 0
+      value: 1.6
+    - effect: 1
+      scope: 3
+      condition: 1
+      unit: 1
+      value: 0.4
+  - tier: 9
+    required: 18
+    effects:
+    - effect: 0
+      scope: 3
+      condition: 1
+      unit: 0
+      value: 1.8
+    - effect: 1
+      scope: 3
+      condition: 1
+      unit: 1
+      value: 0.45
+  - tier: 10
+    required: 20
+    effects:
+    - effect: 0
+      scope: 3
+      condition: 1
+      unit: 0
+      value: 2
+    - effect: 1
+      scope: 3
+      condition: 1
+      unit: 1
+      value: 0.5

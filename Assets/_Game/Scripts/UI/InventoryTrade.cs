@@ -84,7 +84,7 @@ namespace DarkFantasy
             worn=SharedSlots.IsEquipped(selected);
             if(worn) items[selected]=candidate;
             var count=new TagCounter();
-            count.Recount(items.Where(x=>x).Cast<ItemData>().Prepend(gear.Equipped).Where(x=>x));
+            count.Recount(items.Where(x=>x).Cast<ItemData>().Prepend(gear.Equipped).Append(inventory.Pet.Equipped).Where(x=>x));
             return count;
         }
 
@@ -103,19 +103,19 @@ namespace DarkFantasy
                 int old=synergy.Tags.Count(key),now=after.Count(key);
                 var data=synergy.Definition(key);
                 var from=synergy.Current(key);
-                var to=data?data.At(now):null;
-                if(old==now)
+                var to=data?data.At(now,after.Raised(key)):null;
+                if(old==now && from==to)
                 {
-                    if(from!=null) kept.Append("\n").Append(data.displayName).Append("   ").Append(Tier(from));
+                    if(SynergyController.Shown(from,now)) kept.Append("\n").Append(data.displayName).Append("   ").Append(Tier(from));
                     continue;
                 }
                 any=true;
-                text.Append(now>old?"<color=#86E08A>▲ ":"<color=#F08070>▼ ").Append(data?data.displayName:names[key])
+                text.Append(now>old || now==old && (to?.tier??0)>(from?.tier??0)?"<color=#86E08A>▲ ":"<color=#F08070>▼ ").Append(data?data.displayName:names[key])
                     .Append($"   {old} → {now}개</color>\n");
                 if(from==to) { text.Append("    ").Append(Tier(to)).Append(" 유지\n\n");continue; }
                 text.Append("    ").Append(Tier(from)).Append(" → ").Append(Tier(to)).Append('\n');
-                if(from!=null) text.Append("    전   ").Append(SynergyDebugPanel.Describe(from)).Append('\n');
-                if(to!=null) text.Append("    후   ").Append(SynergyDebugPanel.Describe(to)).Append('\n');
+                if(from!=null) text.Append("    전   ").Append(SynergyDebugPanel.Describe(data,from)).Append('\n');
+                if(to!=null) text.Append("    후   ").Append(SynergyDebugPanel.Describe(data,to)).Append('\n');
                 text.Append('\n');
             }
             if(!any) text.Append("변화가 없습니다.\n\n");

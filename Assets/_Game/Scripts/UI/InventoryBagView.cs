@@ -218,6 +218,7 @@ namespace DarkFantasy
         static string State(RelicInstance relic)
         {
             if (!relic.Active) return "정지";
+            if (relic.Effects.Length==0) return "적용 중";
             bool conditional=false, applied=false;
             float left=0, cooldown=0;
             foreach (var e in relic.Effects)
@@ -355,7 +356,7 @@ namespace DarkFantasy
                 row.gameObject.SetActive(offset+i<count);
                 if (offset+i>=count) continue;
                 var s=active[offset+i];
-                row.Paint(s.icon,s.displayName,$"{inventory.Synergies.Tags.Count(s.Key)}개   {inventory.Synergies.Current(s.Key).tier}단계",gold,i==pinned);
+                row.Paint(s.icon,s.displayName,$"{inventory.Synergies.Tags.Count(s.Key)}개  {inventory.Synergies.Current(s.Key).tier}단계"+(inventory.Synergies.Tags.Raised(s.Key)>0?$"(+{inventory.Synergies.Tags.Raised(s.Key)})":""),gold,i==pinned);
             }
             Describe(pinned);
         }
@@ -366,7 +367,7 @@ namespace DarkFantasy
             int i=page*synergies.Length+Mathf.Max(0,index);
             if (i>=count) return;
             var data=active[i];
-            string effects=SynergyDebugPanel.Describe(inventory.Synergies.Current(data.Key));
+            string effects=SynergyDebugPanel.Describe(data,inventory.Synergies.Current(data.Key));
             effect.text=data.displayName+"\n"+effects.Replace("   ","\n");
         }
     }

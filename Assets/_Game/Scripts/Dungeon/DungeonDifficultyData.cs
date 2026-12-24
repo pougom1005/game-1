@@ -27,7 +27,7 @@ namespace DarkFantasy.Data
             new("악몽",1.5,1.2,1.7,2),new("지옥",1.8,1.35,2.2,3),new("심연",2.3,1.5,3,4)
         };
         [Tooltip("층과 난이도 보정 뒤에 곱하는 최대 체력 배율 · 일반, 엘리트, 중간, 층, 최종 보스")]
-        public float[] healthMultiplier={3,5,10,10,10};
+        public float[] healthMultiplier={7.5f,25,50,50,50};
         [Tooltip("일반 몬스터를 1로 본 크기 배율 · 일반, 엘리트, 중간, 층, 최종 보스")]
         public float[] sizeMultiplier={1,2,2.5f,3,3};
         public float SizeOf(EnemyData enemy)

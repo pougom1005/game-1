@@ -8,14 +8,24 @@ namespace DarkFantasy
     public sealed partial class ElementEffectResolver : ScriptableObject
     {
         public StatusEffectData[] effects;
+        [Tooltip("몬스터와 장판이 거는 상태이상. 여기 없는 원소는 effects를 쓴다")]
+        public StatusEffectData[] foeEffects;
         static ElementEffectResolver instance;
         public static ElementEffectResolver Catalog => instance ? instance :
             instance = Resources.Load<ElementEffectResolver>("ElementEffects");
 
-        public StatusEffectData Find(ElementTag element)
+        public StatusEffectData Find(ElementTag element) => Search(effects, element);
+        // 플레이어의 체력은 몬스터보다 훨씬 적으므로 몬스터와 장판은 약한 값을 따로 쓴다.
+        public StatusEffectData FindFoe(ElementTag element)
         {
-            if (element != ElementTag.NonElemental)
-                foreach (var effect in effects)
+            var own = Search(foeEffects, element);
+            return own ? own : Find(element);
+        }
+
+        static StatusEffectData Search(StatusEffectData[] list, ElementTag element)
+        {
+            if (element != ElementTag.NonElemental && list != null)
+                foreach (var effect in list)
                     if (effect && effect.element == element) return effect;
             return null;
         }
@@ -31,11 +41,11 @@ namespace DarkFantasy
                     target.Effects.Apply(source.additionalEffect, new StatusEffectContext(hit));
                 return;
             }
-            // 스킬은 타격마다의 부여 확률을 따로 가질 수 있다.
-            float chance = hit.Item is CommonSkillData skill ? skill.statusChance : 1;
+            // 스킬과 펫은 타격마다의 부여 확률을 따로 가질 수 있다.
+            float chance = hit.Item is CommonSkillData skill ? skill.statusChance : hit.Item is PetData pet ? pet.statusChance : 1;
             foreach (var element in hit.Tags.elementTags)
             {
-                var effect = Find(element);
+                var effect = hit.SourceTeam == Faction.Enemy ? FindFoe(element) : Find(element);
                 if (hit.Attacker && hit.Attacker.TryGetComponent<EnemyController>(out var enemy))
                 {
                     // 몬스터가 거는 상태이상은 플레이어의 것과 세기가 다를 수 있다.

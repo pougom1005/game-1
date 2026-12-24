@@ -15,21 +15,27 @@ MonoBehaviour:
   element: 3
   effectType: 2
   displayName: "\uBE59\uACB0"
-  description: "\uC77C\uC815 \uC2DC\uAC04 \uC801\uC758 \uD589\uB3D9\uC744 \uC815\uC9C0\uC2DC\uD0A8\uB2E4."
+  description: "\uC6C0\uC9C1\uC784\uC744 \uBA48\uCD94\uACE0, \uD480\uB9B4 \uB54C \uC911\uCCA9 1\uAC1C\uB2F9 100\uC758 \uD53C\uD574\uB97C \uC900\uB2E4. \uBCF4\uC2A4\uB294 \uBA48\uCD94\uC9C0 \uC54A\uB294\uB2E4."
   id: freeze
-  icon: {fileID: 0}
+  icon: {fileID: 1742704875642068155, guid: 39aa2f280290ebc438329755e17bc2eb, type: 3}
+  color: {r: 0.43137255, g: 0.8509804, b: 0.9607843, a: 1}
   visualEffect: {fileID: 0}
   duration: 1
   interval: 0
-  maxStacks: 1
-  amount: 0
+  firstTick: 0
+  consumeRate: 0
+  sharedCap: 1
+  maxStacks: 50
+  stackCooldown: 0
+  amount: 100
   chance: 1
   stacking: 0
-  refresh: 0
-  consume: 0
-  trigger: 0
+  refresh: 2
+  consume: 2
+  trigger: 3
   dispellable: 1
   spreadable: 0
+  bonuses: 24
   allowCritical: 0
   ignoreDefense: 0
   allowFurtherEffects: 0
@@ -37,8 +43,12 @@ MonoBehaviour:
   percentage: 0
   buffStat: 0
   radius: 0
+  chainAmount: 0
+  chainShare: 0
   targetsPerStack: 1
   chainFalloff: 0
   spreadStacks: 1
   reactionRadiusMultiplier: 1
   bossResistance: 0
+  affectsBoss: 1
+  stunsBoss: 0

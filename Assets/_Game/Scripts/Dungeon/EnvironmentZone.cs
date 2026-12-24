@@ -93,8 +93,14 @@ namespace DarkFantasy
             var hit=new DamageInfo(gameObject,h,Faction.Neutral,empty,direct?h.Maximum*Rule.strength*scale:0,1,0,1,environment:true);
             if(direct) h.TakeDamage(hit);
             if(Rule.status!=ElementTag.NonElemental && !h.IsDead && ElementEffectResolver.Catalog)
-                h.Effects.Apply(ElementEffectResolver.Catalog.Find(Rule.status),new StatusEffectContext(hit),
-                    Rule.kind==HazardKind.Spores?Mathf.Max(1,Mathf.RoundToInt(Rule.strength)):1);
+            {
+                var status=ElementEffectResolver.Catalog.FindFoe(Rule.status);
+                var current=status?h.Effects.Get(status.effectType):null;
+                // 플레이어가 쌓아 둔 더 강한 상태이상을 장판의 약한 값으로 덮어쓰지 않는다.
+                if(current==null || current.Data==status)
+                    h.Effects.Apply(status,new StatusEffectContext(hit),
+                        Rule.kind==HazardKind.Spores?Mathf.Max(1,Mathf.RoundToInt(Rule.strength)):1);
+            }
         }
 
         void Change(Health h,bool enter)

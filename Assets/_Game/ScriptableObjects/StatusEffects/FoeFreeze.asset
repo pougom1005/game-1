@@ -17,11 +17,13 @@ MonoBehaviour:
   displayName: "\uBE59\uACB0"
   description: "\uC7A0\uC2DC \uC6C0\uC9C1\uC77C \uC218 \uC5C6\uB2E4. \uD480\uB824\uB09C \uC9C1\uD6C4\uC5D0\uB294 \uB2E4\uC2DC \uC5BC\uC9C0 \uC54A\uB294\uB2E4."
   id: foe_freeze
-  icon: {fileID: 0}
+  icon: {fileID: 1742704875642068155, guid: 39aa2f280290ebc438329755e17bc2eb, type: 3}
+  color: {r: 0.43137255, g: 0.8509804, b: 0.9607843, a: 1}
   visualEffect: {fileID: 0}
   duration: 0.9
   interval: 0
   maxStacks: 1
+  stackCooldown: 0
   amount: 0
   chance: 0.7
   stacking: 0
@@ -37,6 +39,7 @@ MonoBehaviour:
   percentage: 0
   buffStat: 0
   radius: 0
+  hitsOrigin: 0
   targetsPerStack: 1
   chainFalloff: 0
   spreadStacks: 1

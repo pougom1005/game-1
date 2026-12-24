@@ -221,7 +221,7 @@ namespace DarkFantasy.Tests
                 foreach(var u in all) Object.Destroy(u.gameObject);
                 yield return Pace(id);
             }
-            Require(Near(damage["shield_sword"]/damage["iron_sword"],.75f,.01f) && Near(damage["greatsword"]/damage["iron_sword"],1.5f,.01f),"damage "+string.Join(", ",damage));
+            Require(Near(damage["shield_sword"]/damage["iron_sword"],.75f,.03f) && Near(damage["greatsword"]/damage["iron_sword"],1.5f,.03f),"damage "+string.Join(", ",damage));
             Require(Near(pace["iron_sword"],.8f,.03f) && Near(pace["shield_sword"],.8f,.03f) && Near(pace["greatsword"],.8f/.65f,.03f),"attack interval "+string.Join(", ",pace));
             Require(length["greatsword"]>length["iron_sword"]*1.5f,"swing length "+string.Join(", ",length));
             Require(width["greatsword"]>width["iron_sword"] && width["iron_sword"]>=width["shield_sword"],"targets in one swing "+string.Join(", ",width));
@@ -340,11 +340,13 @@ namespace DarkFantasy.Tests
             float lasted=Time.time-since;
             Require(Near(lasted,3,.05f) && !Aura() && skill.Remaining>4.9f,$"lasts {lasted:0.00}s, cooldown continues {skill.Remaining:0.0}s");
             float expected=stats.Final.TotalAttack(20)*data.attackCoefficient;
+            // 빛 0단계의 주는 피해 증가가 늘 적용된다.
+            float dealt=expected*(1+m.player.Synergies.Bonuses.Value(SynergyEffect.Outgoing));
             foreach(var u in close)
             {
                 var list=log[u];
                 var gaps=list.Zip(list.Skip(1),(a,b)=>b.time-a.time).ToArray();
-                if(list.Count!=6 || gaps.Any(g=>g<data.tickInterval-.002f || g>data.tickInterval+.03f) || list.Any(h=>!Near(h.damage,expected,.05f)))
+                if(list.Count!=6 || gaps.Any(g=>g<data.tickInterval-.002f || g>data.tickInterval+.03f) || list.Any(h=>!Near(h.damage,dealt,.5f)))
                     throw new Exception($"hits {list.Count} gaps {string.Join(" ",gaps)} damage {string.Join(" ",list.Select(h=>h.damage))} expected {expected}");
             }
             Require(log[away].Count==0 && Near(expected,60*.6f,.01f),$"4 enemies hit 6 times each every {data.tickInterval}s for {expected:0.0}, outside radius {data.radius} untouched");

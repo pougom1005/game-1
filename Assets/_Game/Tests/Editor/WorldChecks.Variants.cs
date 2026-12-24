@@ -190,7 +190,7 @@ namespace DarkFantasy.Tests
                         if(u.Data.Element!=0 && race.variantType!=VariantType.Element) throw new Exception("element on "+u.Data.id);
                         var row=rules.ranks[m.Run.Tier];
                         double grown=Math.Round(form.maxHealth*Math.Pow(rules.healthGrowth,floor-1)*row.health,MidpointRounding.AwayFromZero);
-                        float hp=Mathf.Round((float)grown*(elite?5:3));
+                        float hp=Mathf.Round((float)grown*(elite?25:7.5f));
                         if(u.Health.Maximum!=hp || u.Size!=(elite?2:1)) throw new Exception($"{u.Data.id} hp {u.Health.Maximum} expected {hp} size {u.Size}");
                         float power=form.rank==EnemyRank.Normal && elite?Mathf.Round(form.attackPower*1.4f):form.attackPower;
                         float attack=(float)Math.Round(power*Math.Pow(rules.attackGrowth,floor-1)*row.attack,MidpointRounding.AwayFromZero);

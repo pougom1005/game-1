@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 780328e9356667b43ac3c37cb490468b, type: 3}
+  m_Name: ShadeBat
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.PetData
+  displayName: "\uADF8\uB9BC\uC790 \uBC15\uC950"
+  tags:
+    attackTags: 
+    elementTags: 09000000i
+  id: ShadeBat
+  description: "\uAC00\uAE4C\uC6B4 \uC801\uC744 \uACF5\uACA9\uD574 \uC800\uC8FC \uD6A8\uACFC\uB97C \uAC81\uB2C8\uB2E4."
+  icon: {fileID: 21300000, guid: 882b3c921a470bd429bd338249cd44f6, type: 3}
+  unlockPrice: 0
+  attackCoefficient: 0.5
+  interval: 1
+  range: 6
+  statusChance: 1
+  boltSprite: {fileID: 21300000, guid: 49374543a0fbe2b4ebbf0e23e945203c, type: 3}
+  boltColor: {r: 0.627451, g: 0.3764706, b: 0.9411765, a: 1}
+  boltSpeed: 10

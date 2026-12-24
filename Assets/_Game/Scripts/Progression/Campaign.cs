@@ -81,6 +81,7 @@ namespace DarkFantasy
             Rules = null;
             Job = null;
             Weapon = null;
+            Pet = null;
             Loading = Running = Returning = settled = busy = false;
             Changed = null;
             transactions.Clear();
@@ -121,6 +122,7 @@ namespace DarkFantasy
             bool replaced = !string.IsNullOrEmpty(Record.weaponId) && Record.weaponId != gear;
             Record.weaponId = gear;
             if (replaced) Flush();
+            RestorePet();
             RefreshGuild();
             Time.timeScale = 1;
         }

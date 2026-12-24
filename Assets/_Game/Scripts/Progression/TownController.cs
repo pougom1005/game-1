@@ -17,6 +17,8 @@ namespace DarkFantasy
         TownView ui;
         float previousScale;
         bool account;
+        bool pets;
+        PetController companion;
         float nextResetCheck;
         internal void OpenAccount()
         {
@@ -34,6 +36,7 @@ namespace DarkFantasy
             player.GetComponent<Health>().ProtectedInTown=true;
             weapon=player.GetComponent<WeaponController>();
             weapon.InTown=true;
+            companion=player.GetComponent<SkillController>().Pet;
 
             if(player.TryGetComponent(out InventoryDebugPanel bag)) bag.enabled=true;
         }
@@ -54,8 +57,10 @@ namespace DarkFantasy
         {
             player.ApplyProgress();
             if (weapon.Equipped!=Campaign.Weapon) weapon.SetWeapon(Campaign.Weapon);
+            companion.SetPet(Campaign.Pet);
             ui.Wallet();
-            if(account) ui.Account(this);
+            if(pets) ui.Pets(this);
+            else if(account) ui.Account(this);
             else if (Opened) ui.Show(this,Opened);
         }
 
@@ -113,6 +118,29 @@ namespace DarkFantasy
             else ui.OpenPass(this);
         }
 
+        // 마을 화면의 버튼이나 미궁 입구에서 연다. 입구에서 열면 돌아갈 수 있다.
+        internal void OpenPets()
+        {
+            if(pets || account || Campaign.Loading) return;
+            if(!Opened)
+            {
+                if(Time.timeScale==0) return;
+                previousScale=Time.timeScale;
+                Time.timeScale=0;
+                ui.Prompt(null);
+                account=true;
+            }
+            pets=true;
+            ui.Pets(this);
+        }
+
+        internal void ClosePets()
+        {
+            if(!pets || !Opened) return;
+            pets=false;
+            ui.Show(this,Opened);
+        }
+
         void Visit(TownFacility facility)
         {
             if (Time.timeScale==0 || Campaign.Loading || Opened || account || !facility || !facility.isActiveAndEnabled) return;
@@ -136,6 +164,7 @@ namespace DarkFantasy
         {
             if ((!Opened && !account) || Campaign.Loading) return;
             account=false;
+            pets=false;
             Opened=null;
             Nearest=null;
             ui.Hide();

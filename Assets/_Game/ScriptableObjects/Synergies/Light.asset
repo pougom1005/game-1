@@ -14,12 +14,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.SynergyData
   id: Light
   displayName: "\uBE5B"
-  description: "\uD50C\uB808\uC774\uC5B4\uAC00 \uC8FC\uB294 \uD53C\uD574 \uC99D\uAC00"
+  description: "\uD50C\uB808\uC774\uC5B4\uAC00 \uC8FC\uB294 \uD53C\uD574 \uC99D\uAC00. \uC800\uC8FC\uC758 \uC99D\uAC00\uC728\uACFC \uB354\uD55C\uB2E4"
   icon: {fileID: 21300000, guid: 7804958b1b1d3cf4197f344eb02b8cd5, type: 3}
   elemental: 1
   attack: 0
   element: 8
   tiers:
+  - tier: 0
+    required: 0
+    effects:
+    - effect: 22
+      scope: 15
+      condition: 0
+      unit: 0
+      value: 0.1
   - tier: 1
     required: 2
     effects:
@@ -27,7 +35,7 @@ MonoBehaviour:
       scope: 15
       condition: 0
       unit: 0
-      value: 0.1
+      value: 0.2
   - tier: 2
     required: 4
     effects:
@@ -35,7 +43,7 @@ MonoBehaviour:
       scope: 15
       condition: 0
       unit: 0
-      value: 0.2
+      value: 0.3
   - tier: 3
     required: 6
     effects:
@@ -43,4 +51,60 @@ MonoBehaviour:
       scope: 15
       condition: 0
       unit: 0
-      value: 0.35
+      value: 0.4
+  - tier: 4
+    required: 8
+    effects:
+    - effect: 22
+      scope: 15
+      condition: 0
+      unit: 0
+      value: 0.5
+  - tier: 5
+    required: 10
+    effects:
+    - effect: 22
+      scope: 15
+      condition: 0
+      unit: 0
+      value: 0.6
+  - tier: 6
+    required: 12
+    effects:
+    - effect: 22
+      scope: 15
+      condition: 0
+      unit: 0
+      value: 0.7
+  - tier: 7
+    required: 14
+    effects:
+    - effect: 22
+      scope: 15
+      condition: 0
+      unit: 0
+      value: 0.8
+  - tier: 8
+    required: 16
+    effects:
+    - effect: 22
+      scope: 15
+      condition: 0
+      unit: 0
+      value: 0.9
+  - tier: 9
+    required: 18
+    effects:
+    - effect: 22
+      scope: 15
+      condition: 0
+      unit: 0
+      value: 1
+  - tier: 10
+    required: 20
+    effects:
+    - effect: 22
+      scope: 15
+      condition: 0
+      unit: 0
+      value: 2

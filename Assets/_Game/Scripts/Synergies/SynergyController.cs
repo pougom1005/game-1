@@ -9,14 +9,19 @@ namespace DarkFantasy
     public sealed class SynergyModifiers
     {
         readonly Dictionary<SynergyEffect, StatModifier> effects;
+        // 상태이상의 최대 중첩은 효과가 아니라 단계로 정하므로 함께 보관한다.
+        readonly int[] tiers = new int[TagCounter.Kinds];
+        public int Tier(ElementTag element) => tiers[TagCounter.Key(element)];
         public int Count => effects.Count;
         internal SynergyModifiers(SynergyModifiers previous = null)
         {
             effects = previous == null ? new() : new(previous.effects);
+            if (previous != null) Array.Copy(previous.tiers, tiers, tiers.Length);
         }
 
         internal void Replace(SynergyData source, SynergyTierData oldTier, SynergyTierData tier)
         {
+            tiers[source.Key] = tier?.tier ?? 0;
             if (oldTier != null)
                 foreach (var e in oldTier.effects) effects.Remove(e.effect);
             if (tier != null)
@@ -43,7 +48,6 @@ namespace DarkFantasy
         [SerializeField] SynergyData[] definitions = Array.Empty<SynergyData>();
         [Header("상태이상 및 피해 계산")]
         public bool liveStatuses;
-        public bool multiplyDamageBonuses;
         [Min(.01f)] public float minimumPoisonInterval = .05f;
         [Header("추가 투사체 테스트 설정")]
         public float spreadDegrees = 12;
@@ -58,6 +62,7 @@ namespace DarkFantasy
         public event Action Changed;
         SkillController inventory;
         WeaponController weapon;
+        PetController pet;
         public bool Blessed => inventory.Stats.Health.Effects.Get(StatusEffectType.Blessing) != null;
         public SynergyData Definition(int key) => byKey[key];
         public SynergyTierData Current(int key) => tiers[key];
@@ -65,8 +70,12 @@ namespace DarkFantasy
         public int Needed(int key) => Next(key) is SynergyTierData next ? next.required - Tags.Count(key) : 0;
         public IEnumerable<SynergyData> Active
         {
-            get { for (int i=0; i<tiers.Length; i++) if (tiers[i] != null) yield return byKey[i]; }
+            get { for (int i=0; i<tiers.Length; i++) if (Shown(tiers[i],Tags.Count(i))) yield return byKey[i]; }
         }
+
+        // 태그가 하나도 없는 속성의 0단계 효과는 늘 적용되지만 목록에는 설정에 따라 보여준다.
+        public static bool Shown(SynergyTierData tier,int count) =>
+            tier != null && (tier.tier > 0 || count > 0 || CombatRulesData.Load().listBaseTiers);
 
         void Awake()
         {
@@ -81,6 +90,8 @@ namespace DarkFantasy
             inventory.Slots.TagsChanged += Tags.Change;
             inventory.Slots.TagsReplaced += Tags.Replace;
             weapon.EquipmentChanged += Recount;
+            pet = inventory.Pet;
+            pet.Changed += Recount;
             Recount();
         }
 
@@ -89,6 +100,7 @@ namespace DarkFantasy
             inventory.Slots.TagsChanged -= Tags.Change;
             inventory.Slots.TagsReplaced -= Tags.Replace;
             weapon.EquipmentChanged -= Recount;
+            if (pet) pet.Changed -= Recount;
             Tags.Recount(null);
             Tags.Changed -= Refresh;
         }
@@ -101,7 +113,7 @@ namespace DarkFantasy
             for (int i=0; i<tiers.Length; i++)
             {
                 if ((changedMask & (1 << i)) == 0 || !byKey[i]) continue;
-                var tier = byKey[i].At(Tags.Count(i));
+                var tier = byKey[i].At(Tags.Count(i),Tags.Raised(i));
                 if (tier == tiers[i]) continue;
                 next ??= new SynergyModifiers(Bonuses);
                 next.Replace(byKey[i],tiers[i],tier);

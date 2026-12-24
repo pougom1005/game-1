@@ -17,11 +17,13 @@ MonoBehaviour:
   displayName: "\uC218\uC555"
   description: "\uB124 \uBC88 \uC313\uC774\uBA74 \uC555\uB825\uC774 \uD130\uC838 \uD53C\uD574\uB97C \uC900\uB2E4."
   id: foe_pressure
-  icon: {fileID: 0}
+  icon: {fileID: -6404932916074872356, guid: 39aa2f280290ebc438329755e17bc2eb, type: 3}
+  color: {r: 0.14509805, g: 0.54901963, b: 1, a: 1}
   visualEffect: {fileID: 0}
   duration: 8
   interval: 0
   maxStacks: 4
+  stackCooldown: 0
   amount: 18
   chance: 1
   stacking: 0
@@ -37,6 +39,7 @@ MonoBehaviour:
   percentage: 0
   buffStat: 0
   radius: 0
+  hitsOrigin: 0
   targetsPerStack: 1
   chainFalloff: 0
   spreadStacks: 1

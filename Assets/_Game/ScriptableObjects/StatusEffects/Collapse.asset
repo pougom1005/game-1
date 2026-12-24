@@ -17,12 +17,16 @@ MonoBehaviour:
   displayName: "\uBD95\uAD34"
   description: "\uC801\uC758 \uBC29\uC5B4\uB825\uC744 \uAC10\uC18C\uC2DC\uD0A8\uB2E4."
   id: collapse
-  icon: {fileID: 0}
+  icon: {fileID: 1393127740187134237, guid: 39aa2f280290ebc438329755e17bc2eb, type: 3}
+  color: {r: 0.7058824, g: 0.5411765, b: 0.34901962, a: 1}
   visualEffect: {fileID: 0}
   duration: 5
   interval: 0
+  firstTick: 0
+  consumeRate: 0
   maxStacks: 1
-  amount: 0.2
+  stackCooldown: 0
+  amount: 0.05
   chance: 1
   stacking: 0
   refresh: 0
@@ -30,6 +34,7 @@ MonoBehaviour:
   trigger: 0
   dispellable: 1
   spreadable: 0
+  bonuses: 24
   allowCritical: 0
   ignoreDefense: 0
   allowFurtherEffects: 0
@@ -37,8 +42,12 @@ MonoBehaviour:
   percentage: 1
   buffStat: 0
   radius: 0
+  chainAmount: 0
+  chainShare: 0
   targetsPerStack: 1
   chainFalloff: 0
   spreadStacks: 1
   reactionRadiusMultiplier: 1
   bossResistance: 0
+  affectsBoss: 1
+  stunsBoss: 0

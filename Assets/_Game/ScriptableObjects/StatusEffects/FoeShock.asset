@@ -17,11 +17,13 @@ MonoBehaviour:
   displayName: "\uAC10\uC804"
   description: "\uC138 \uBC88 \uC313\uC774\uBA74 \uD55C\uAEBC\uBC88\uC5D0 \uBC29\uC804\uB418\uC5B4 \uD53C\uD574\uB97C \uC900\uB2E4."
   id: foe_shock
-  icon: {fileID: 0}
+  icon: {fileID: 2093081969723175189, guid: 39aa2f280290ebc438329755e17bc2eb, type: 3}
+  color: {r: 0.9607843, g: 0.7882353, b: 0.15686275, a: 1}
   visualEffect: {fileID: 0}
   duration: 6
   interval: 0
   maxStacks: 3
+  stackCooldown: 0
   amount: 12
   chance: 1
   stacking: 0
@@ -37,6 +39,7 @@ MonoBehaviour:
   percentage: 0
   buffStat: 0
   radius: 0
+  hitsOrigin: 0
   targetsPerStack: 1
   chainFalloff: 0
   spreadStacks: 1

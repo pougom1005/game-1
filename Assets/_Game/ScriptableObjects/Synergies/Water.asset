@@ -14,48 +14,42 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.SynergyData
   id: Water
   displayName: "\uBB3C"
-  description: "\uC218\uC555 \uD68D\uB4DD \uC911\uCCA9\uACFC \uBC1C\uB3D9 \uD53C\uD574 \uC99D\uAC00"
+  description: "\uC218\uC555 \uCD5C\uB300 \uC911\uCCA9 \uC99D\uAC00"
   icon: {fileID: 21300000, guid: bf9e4ccdb262bc0458d229362350b3f4, type: 3}
   elemental: 1
   attack: 0
   element: 2
   tiers:
+  - tier: 0
+    required: 0
+    effects: []
   - tier: 1
     required: 2
-    effects:
-    - effect: 11
-      scope: 4
-      condition: 0
-      unit: 2
-      value: 1
-    - effect: 12
-      scope: 4
-      condition: 0
-      unit: 0
-      value: 0.15
+    effects: []
   - tier: 2
     required: 4
-    effects:
-    - effect: 11
-      scope: 4
-      condition: 0
-      unit: 2
-      value: 2
-    - effect: 12
-      scope: 4
-      condition: 0
-      unit: 0
-      value: 0.3
+    effects: []
   - tier: 3
     required: 6
-    effects:
-    - effect: 11
-      scope: 4
-      condition: 0
-      unit: 2
-      value: 3
-    - effect: 12
-      scope: 4
-      condition: 0
-      unit: 0
-      value: 0.5
+    effects: []
+  - tier: 4
+    required: 8
+    effects: []
+  - tier: 5
+    required: 10
+    effects: []
+  - tier: 6
+    required: 12
+    effects: []
+  - tier: 7
+    required: 14
+    effects: []
+  - tier: 8
+    required: 16
+    effects: []
+  - tier: 9
+    required: 18
+    effects: []
+  - tier: 10
+    required: 20
+    effects: []

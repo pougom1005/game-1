@@ -14,48 +14,42 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.SynergyData
   id: Fire
   displayName: "\uBD88"
-  description: "\uD654\uC0C1 \uCD5C\uB300 \uC911\uCCA9 \uBC0F \uD53C\uD574 \uC99D\uAC00"
+  description: "\uD654\uC0C1 \uCD5C\uB300 \uC911\uCCA9 \uC99D\uAC00"
   icon: {fileID: 21300000, guid: 4ec090c2335d0d74184537a49a0e5454, type: 3}
   elemental: 1
   attack: 0
   element: 1
   tiers:
+  - tier: 0
+    required: 0
+    effects: []
   - tier: 1
     required: 2
-    effects:
-    - effect: 9
-      scope: 4
-      condition: 0
-      unit: 2
-      value: 3
-    - effect: 10
-      scope: 4
-      condition: 0
-      unit: 0
-      value: 0.15
+    effects: []
   - tier: 2
     required: 4
-    effects:
-    - effect: 9
-      scope: 4
-      condition: 0
-      unit: 2
-      value: 6
-    - effect: 10
-      scope: 4
-      condition: 0
-      unit: 0
-      value: 0.3
+    effects: []
   - tier: 3
     required: 6
-    effects:
-    - effect: 9
-      scope: 4
-      condition: 0
-      unit: 2
-      value: 10
-    - effect: 10
-      scope: 4
-      condition: 0
-      unit: 0
-      value: 0.5
+    effects: []
+  - tier: 4
+    required: 8
+    effects: []
+  - tier: 5
+    required: 10
+    effects: []
+  - tier: 6
+    required: 12
+    effects: []
+  - tier: 7
+    required: 14
+    effects: []
+  - tier: 8
+    required: 16
+    effects: []
+  - tier: 9
+    required: 18
+    effects: []
+  - tier: 10
+    required: 20
+    effects: []

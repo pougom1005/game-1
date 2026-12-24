@@ -15,21 +15,27 @@ MonoBehaviour:
   element: 7
   effectType: 6
   displayName: "\uC911\uB3C5"
-  description: "\uC7A5\uAE30\uAC04 \uB204\uC801\uB418\uB294 \uC9C0\uC18D \uD53C\uD574\uB97C \uC900\uB2E4."
+  description: "1\uCD08 \uB4A4\uBD80\uD130 \uC77C\uC815 \uAC04\uACA9\uB9C8\uB2E4 \uC911\uCCA9\uC758 10%\uB97C \uC18C\uBAA8\uD574, \uC18C\uBAA8\uD55C \uC911\uCCA9 1\uAC1C\uB2F9 100\uC758 \uD53C\uD574\uB97C \uC900\uB2E4."
   id: poison
-  icon: {fileID: 0}
+  icon: {fileID: 1384516022968702648, guid: 39aa2f280290ebc438329755e17bc2eb, type: 3}
+  color: {r: 0.27058825, g: 0.78431374, b: 0.3529412, a: 1}
   visualEffect: {fileID: 0}
-  duration: 10
+  duration: 0
   interval: 1
-  maxStacks: 30
-  amount: 1
+  firstTick: 1
+  consumeRate: 0.1
+  sharedCap: 1
+  maxStacks: 50
+  stackCooldown: 0
+  amount: 100
   chance: 1
   stacking: 0
-  refresh: 0
+  refresh: 2
   consume: 0
   trigger: 0
   dispellable: 1
   spreadable: 1
+  bonuses: 24
   allowCritical: 0
   ignoreDefense: 0
   allowFurtherEffects: 0
@@ -37,8 +43,12 @@ MonoBehaviour:
   percentage: 0
   buffStat: 0
   radius: 0
+  chainAmount: 0
+  chainShare: 0
   targetsPerStack: 1
   chainFalloff: 0
   spreadStacks: 1
   reactionRadiusMultiplier: 1
   bossResistance: 0
+  affectsBoss: 1
+  stunsBoss: 0

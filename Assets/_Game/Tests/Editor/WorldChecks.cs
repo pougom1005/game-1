@@ -405,9 +405,9 @@ namespace DarkFantasy.Tests
         {
             var balance=DungeonDifficultyData.Load();
             var real=balance.healthMultiplier;
-            Require(real.SequenceEqual(new float[]{3,5,10,10,10}),"health multipliers");
+            Require(real.SequenceEqual(new float[]{7.5f,25,50,50,50}),"health multipliers");
             var sprites=new HashSet<Sprite>();
-            foreach(var (floor,stage,type,first) in new[]{(1,1,RoomType.Combat,3f),(2,2,RoomType.Elite,5f),(1,3,RoomType.MiniBoss,10f),(3,5,RoomType.Boss,10f),(5,5,RoomType.Boss,10f)})
+            foreach(var (floor,stage,type,first) in new[]{(1,1,RoomType.Combat,7.5f),(2,2,RoomType.Elite,25f),(1,3,RoomType.MiniBoss,50f),(3,5,RoomType.Boss,50f),(5,5,RoomType.Boss,50f)})
             {
                 int seed=300;
                 while(!StageGenerator.Generate(m.trial,seed,floor,stage).Rooms.Any(r=>r.Type==type)) seed++;
@@ -437,7 +437,7 @@ namespace DarkFantasy.Tests
                     }
                 }
                 var ratios=seen[0].Zip(seen[1],(a,b)=>b.health/a.health).ToArray();
-                Require(seen[0].Count==seen[1].Count && ratios.Count(v=>Mathf.Abs(v-first)<.01f)>=1 && ratios.All(v=>Mathf.Abs(v-first)<.01f || type==RoomType.Elite && Mathf.Abs(v-3)<.01f) &&
+                Require(seen[0].Count==seen[1].Count && ratios.Count(v=>Mathf.Abs(v-first)<.01f)>=1 && ratios.All(v=>Mathf.Abs(v-first)<.01f || type==RoomType.Elite && Mathf.Abs(v-7.5f)<.01f) &&
                     seen[0].Zip(seen[1],(a,b)=>a.attack==b.attack && a.speed==b.speed && a.defense==b.defense).All(v=>v),
                     $"{type} floor {floor} health x {string.Join(" ",ratios)}, attack, defense and speed unchanged");
             }

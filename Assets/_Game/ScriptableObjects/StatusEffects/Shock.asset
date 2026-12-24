@@ -15,21 +15,27 @@ MonoBehaviour:
   element: 4
   effectType: 3
   displayName: "\uAC10\uC804"
-  description: "\uC911\uCCA9\uC5D0 \uB530\uB77C \uC5F0\uC1C4 \uB300\uC0C1 \uC218\uAC00 \uC99D\uAC00\uD55C\uB2E4. \uAC19\uC740 \uC5F0\uC1C4\uC5D0\uC11C \uB3D9\uC77C\uD55C \uB300\uC0C1\uC740 \uD55C \uBC88\uB9CC \uC801\uC911\uD55C\uB2E4."
+  description: "\uC313\uC778 \uB4A4 \uC77C\uBC18 \uACF5\uACA9\uC5D0 \uB9DE\uC73C\uBA74 \uBAA8\uB450 \uD130\uC838 \uC911\uCCA9 1\uAC1C\uB2F9 150\uC758 \uD53C\uD574\uB97C \uC8FC\uACE0 \uC8FC\uBCC0 \uC801\uC5D0\uAC8C \uC774\uC5B4\uC9C4\uB2E4."
   id: shock
-  icon: {fileID: 0}
+  icon: {fileID: 2093081969723175189, guid: 39aa2f280290ebc438329755e17bc2eb, type: 3}
+  color: {r: 0.9607843, g: 0.7882353, b: 0.15686275, a: 1}
   visualEffect: {fileID: 0}
   duration: 0
   interval: 0
-  maxStacks: 5
-  amount: 10
+  firstTick: 0
+  consumeRate: 0
+  sharedCap: 1
+  maxStacks: 50
+  stackCooldown: 0
+  amount: 150
   chance: 1
   stacking: 0
   refresh: 0
-  consume: 0
-  trigger: 0
+  consume: 2
+  trigger: 4
   dispellable: 1
   spreadable: 0
+  bonuses: 24
   allowCritical: 0
   ignoreDefense: 0
   allowFurtherEffects: 0
@@ -37,8 +43,12 @@ MonoBehaviour:
   percentage: 0
   buffStat: 0
   radius: 3
+  chainAmount: 150
+  chainShare: 0
   targetsPerStack: 1
   chainFalloff: 0
   spreadStacks: 1
   reactionRadiusMultiplier: 1
   bossResistance: 0
+  affectsBoss: 1
+  stunsBoss: 0

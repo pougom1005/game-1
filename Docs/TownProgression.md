@@ -20,7 +20,7 @@
 | 마을과 광장 크기, 길 폭 | Town 씬의 TownController | District Scale 2, Square Scale 2.5, Road Width 4.4, Lane Width 2.8. 건물 원화의 해상도와 캐릭터 크기는 그대로 두고 위치와 지면만 실행 시 다시 배치한다. |
 | 방 크기와 통로 | LabyrinthTest 씬의 LabyrinthManager | Combat 2, Elite 2.5, Boss 3, Utility 2, Passage Width 4, Entry Depth 3, Portal Fade 0.2 |
 | 방 사이 통로 | LabyrinthManager의 Passage | (4, 4). 방 벽에서 접합면까지의 거리이며 두 방의 값을 더하면 통로 길이다. 열과 행마다 가장 큰 방에 맞춰 간격을 정한다. 최솟값은 (4, 3)이다. |
-| 몬스터 체력 배율 | `Resources/Difficulty.asset`의 Health Multiplier | 일반 3, 엘리트 5, 중간·층·최종 보스 10. 층과 난이도 보정을 적용한 뒤 최대 체력에만 곱한다. |
+| 몬스터 체력 배율 | `Resources/Difficulty.asset`의 Health Multiplier | 일반 7.5, 엘리트 25, 중간·층·최종 보스 50. 층과 난이도 보정을 적용한 뒤 최대 체력에만 곱한다. |
 | 몬스터 등급별 크기 | `Resources/Difficulty.asset`의 Size Multiplier | 순서대로 일반 1, 엘리트 2, 중간 보스 2.5, 보스 3, 최종 보스 3. 일반 몬스터 그림의 평균 높이를 1로 본다. 그림, 충돌 반지름, 피해 숫자 위치, 공격 거리가 함께 바뀌고 이동·공격 속도는 그대로다. |
 | 몬스터 변이 확률 | `Resources/Difficulty.asset`의 Variant Chance, Favored Share | 기본형 대신 변이가 나올 확률(모든 던전에서 0.3)과, 속성 변이가 정해졌을 때 테마 속성일 확률(0.7)이다. |
 | 종족별 변이 | `ScriptableObjects/Races/*.asset` | Variant Type은 그 종족에 허용된 단 하나의 변이 종류(Race 또는 Element)다. Variants의 Weight는 등장 비중이며 0이면 나오지 않는다. Squad는 방 전체가 그 종족의 무리가 될 확률(고블린 0.4)이다. |
@@ -34,6 +34,7 @@
 | 몬스터 공격 | `ScriptableObjects/Enemies/*.asset`, `ScriptableObjects/Labyrinths/{Scout,Elite,MiniBoss,Boss}.asset`의 공격 동작 | Motion, Weapon, Projectile, 자세 그림, Attack Angle, Shot Width, Strike Seconds, Hit Point, Attack Cooldown. 사거리, 준비, 후딜은 기존 값을 쓴다. 예고 범위와 판정 범위는 같은 값이다. 방향은 준비 동작의 60%에서 고정된다. |
 | 중간보스 고유 공격 | `MiniBoss.asset`의 Specials | 회전 베기(원형 2.4, 피해 1.2배, 대기 6초), 돌진 찌르기(직선 4.5 × 1.3, 피해 1.3배, 대기 5초). 수치는 임시값이다. |
 | 유물 | `ScriptableObjects/Relics/*.asset`, 보상 풀은 `TestRelicPool.asset` | 새 유물은 에셋을 만들고 보상 풀과 Town 씬의 TownController Relics에 등록한다. 스페셜 등급은 Event, RelicExchange, ImpMerchant 경로에서만 획득할 수 있다. |
+| 펫 | `ScriptableObjects/Pets/*.asset`, 등록은 `ScriptableObjects/TestGrowth.asset`의 Pets | 속성마다 한 마리, 10종. Unlock Price가 0이면 처음부터 데려갈 수 있다. 공격력 계수(0.5), 간격(1초), 사거리(6), 상태이상 확률(1)은 임시값이다. |
 | 환경 장판 | `Resources/Difficulty.asset`의 Environment Hazards | 꺼져 있으면 생성하지 않는다. 코드와 데이터는 보존했다. |
 
 ## 단계별 변경과 Inspector 설정
@@ -59,7 +60,7 @@
 - 층 클리어는 해당 층 5번째 스테이지 수호자 또는 출구에서 한 번만 집계한다. 처치 보상은 초기 편성의 적마다 한 번만 집계한다. 사망과 귀환을 포함해 종료 시 층 보상과 처치 보상을 합산한 뒤 난이도 배율을 적용한다. 기존 정산의 `Math.Round` 방식으로 마지막에 한 번 반올림한다.
 - 길드 기간은 기기 UTC 기준 한국 시간 오전 6시에 바뀐다. 주간은 월요일, 월간은 1일이다. 접속하지 않은 동안 지난 기간의 완료 보상은 다음 접속 때 정산한다. 서버 시각 검증은 없다.
 - 패스는 50레벨 × 1,000 XP다. 무료 목표는 다이아 500, 마석 10,000, 각성석 100,000과 레어 선택권 1장이다. 프리미엄 추가 목표는 다이아 2,000, 마석 50,000, 각성석 300,000과 전용 스킨 1개다. 기존 50레벨 선택권과 스킨은 유지하며 미배정 재화는 지급하지 않는다. 3개월은 출시 목표 간격이며 만료 기한이 아니다.
-- 기존 전투 설정에서는 기본 공격과 근거리 등 같은 계산 단계의 피해 증가분을 더하고 전체 피해는 별도 배율로 곱한다. 예를 들어 최대 단계의 근거리 기본 공격은 다른 보정이 없으면 `(1 + 0.25 + 0.30) × 1.25 = 1.9375`배다. 시너지의 Multiply Damage Bonuses 설정은 유지했다. 별도의 최종 합연산·곱연산 정책은 미확정이다.
+- 피해는 `DamageCalculator` 한 곳에서 `(기본 피해 + 공격력 보너스) × 스킬 × 근접 × 원거리 × 평타 × 바람 × 유물 태그 × 치명타 × 방어력 × (1 + 빛 + 저주) × 그 밖의 받는 피해` 순서로 계산한다. 같은 종류끼리만 더하고 종류끼리는 곱한다. 정수 변환은 `Resources/CombatRules`의 Rounding으로 마지막에 한 번 하며, 플레이어가 받는 피해는 기본적으로 소수점을 유지한다.
 
 ## 전투 표시와 획득 흐름
 
@@ -75,6 +76,11 @@
 - **같은 스킬의 연속 발동**: 같은 스킬을 여러 개 장착하면 `SkillController`의 Repeat Delay(0.1초) 간격으로 하나씩 발동한다. 쿨타임은 각자 발동한 순간부터 세며, 다른 스킬끼리는 기다리지 않는다.
 - **지속 범위와 낙하 스킬**: `CommonSkillData`의 Follow Owner는 지속 범위가 시전자를 따라다니게 하고, Auto Aim을 켜면 지속하는 동안 Radius 안의 가장 가까운 적을 겨눈다(화염 브래스). 대상이 쓰러지거나 벗어나면 다시 찾고, 겨눌 적이 없으면 그 타격은 피해 없이 지나간다. Impact Delay는 Area의 피해를 늦추며 위치는 발동할 때 고정된다(메테오). 끝난 이펙트는 `SkillInstance`가 보관했다가 다시 쓰고, 장착을 해제하면 지운다. Owner State 스킬은 다시 쓰지 않는다.
 - **스킬의 상태이상 확률**: 태그의 속성 상태이상은 타격과 적마다 따로 판정하며, 확률은 상태이상 데이터의 Chance × 스킬의 Status Chance다. 불 스킬과 물 스킬 6종은 0.2, 이전 속성 스킬은 1이다. 피해, 지속시간, 중첩은 상태이상 데이터와 시너지만 정한다.
+- **시너지 단계**: `ScriptableObjects/Synergies`의 에셋 14개가 0~10단계 값을 모두 갖는다. N단계는 태그 2N개다. 속성은 0단계부터, 공격 유형은 1단계부터 효과가 있다. 표의 배율은 증가량으로 적는다(500%는 4). 불·물·얼음·번개·자연의 단계는 상태이상의 피해가 아니라 최대 중첩만 올린다. 가방에는 1단계 이상이거나 태그가 있는 시너지만 보이며, `Resources/CombatRules`의 List Base Tiers를 켜면 0단계도 모두 보인다. 장착 15칸과 무기로 모을 수 있는 같은 태그는 최대 16개라 실제로는 8단계가 한계다. 그 위는 유물 에셋의 Synergy Tiers(고른 시너지)나 All Synergy Tiers(모든 시너지)로 올린다. 전설 유물 ‘유물의 심장’이 모든 시너지를 2단계 올린다. 레어 유물 ‘○○의 룬’ 14종(`Rune*.asset`)은 각자 한 시너지를 1단계 올린다. 태그 수는 그대로 두고 장착 중에만 단계를 더하며 10단계를 넘지 않는다.
+- **상태이상 피해**: 중첩당 피해는 `ScriptableObjects/StatusEffects`의 고정값(화상·중독·빙결 100, 감전·수압 150)이고 단계 배율은 없다. 최대 중첩은 `Resources/CombatRules`의 Stack Caps(0~10단계: 50, 100, 200 … 1000)를 다섯 상태이상이 함께 쓴다. 상태이상 에셋의 Shared Cap을 끄면 그 에셋의 Max Stacks를 쓴다. 화상과 중독은 First Tick 뒤부터 Interval마다 중첩의 Consume Rate만큼 태운 중첩으로 피해를 준다. 수압은 첫 중첩 5초 뒤, 빙결은 풀릴 때, 감전은 일반 공격에 맞을 때 모든 중첩을 소모해 터진다. 감전 연쇄는 폭발과 따로 Chain Amount(고정)와 Chain Share(폭발 피해의 비율)로 정한다. 빛, 바람, 무속성 같은 일반 보너스는 각 에셋의 Bonuses에서 고른 것만 받으며 기본은 저주와 유물이다. 단계는 처음 걸린 순간의 값으로 고정되고, Synergy Controller의 Live Statuses를 켜면 실시간으로 바뀐다. 몬스터와 장판이 거는 값은 `Resources/ElementEffects`의 Foe Effects에 따로 있다. 10·30·60초 평균 DPS는 메뉴 `Tools > Dark Fantasy > Measure Status DPS`로 잰다.
+- **펫**: 마을의 펫 버튼이나 미궁 입구에서 한 마리를 고르며, 고른 펫은 진행 기록(`petId`)에 저장된다. `SkillController.Pet`이 플레이어에 `PetController`를 처음 쓸 때 붙인다. 핵심 컴포넌트가 씬에서 붙으므로 Player 프리팹에는 넣지 않는다. 펫의 태그는 장비처럼 시너지에 더해지고, 펫의 피해는 플레이어를 소유자로 하여 같은 피해 공식을 거친다. 일반 공격이나 스킬로 치지 않으므로 감전을 터뜨리지 않고, 무속성 시너지(평타 피해)와 일반 공격·스킬 적중 유물의 영향을 받지 않는다.
+- **피해 숫자와 상태이상 아이콘**: 숫자의 색, 크기, 시간, 간격은 `Resources/DamageNumbers`, 아이콘과 색은 각 상태이상 에셋의 Icon과 Color에서 바꾼다. 숫자는 `DamageNumberPool`이 재사용하고, 아이콘 줄(`Prefabs/StatusIconBar`)은 `EnemyBase`의 HealthAnchor 아래에 있어 머리를 따라다닌다. 플레이어의 피해 표시는 그대로다.
+- **보스 규칙**: 등급이 Boss인 몬스터(중간·보스·최종)는 일반 공격에 밀려나지 않고(`EnemyData.Unmovable`), 빙결로 멈추지 않는다. 중첩과 폭발 피해는 받으며, 빙결 에셋의 Affects Boss를 끄면 피해도 받지 않는다.
 - **파동, 물줄기, 폭발**: Wave Speed가 0보다 크면 Area가 중심에서 그 속도로 퍼지며 닿은 적을 한 번씩 때린다(물의 파동). Beam Width가 0보다 크면 범위가 부채꼴 대신 Radius 길이의 줄기가 된다(물대포). Blast Radius가 0보다 크면 투사체가 적에게 부딪힌 자리에서 터져 Blast Damage를 따로 준다(물폭탄). 벽이나 사거리 끝에서는 터지지 않고 사라진다. 물의 파동 속도(7), 물대포 길이(8)와 폭(1), 물폭탄 속도(8)는 미정이라 임시값이다.
 - **무기 고유 스킬**: 세 스킬은 Execution이 Owner State다. 휘두르기 없이 바로 시작하고, `SkillEffect`가 지속시간 동안 시전자에게 효과를 걸었다가 시간 종료, 무기 교체, 사망 때 되돌린다. 다시 쓰면 겹치지 않고 지속시간만 새로 시작한다. 신속의 30%는 유물과 시너지의 공격 속도 증가와 더해진다. 보호막은 방어력과 다른 피해 감소를 계산한 최종 피해에 한 번 곱하며, 상태이상과 환경 피해에도 적용된다. 회전하는 동안에는 기본 공격 대신 회전 판정만 나간다. 이펙트는 `Prefabs/WeaponSkill.prefab`의 WeaponSkillVisual이 그린다.
 - **상자 개별 수령**: 상자 창에서 유물마다 수령하거나 전부 수령한다. 하나를 받아도 창은 열려 있고, 모두 받거나 포기하면 상자가 끝난다. 상태는 `RewardOffer`의 Sold(처리됨)와 Waived(그중 포기)에 있어 창을 닫아도 남는다. 리롤은 처리하지 않은 자리만 바꾸며, 받거나 버린 유물은 그 상자에 다시 나오지 않는다.

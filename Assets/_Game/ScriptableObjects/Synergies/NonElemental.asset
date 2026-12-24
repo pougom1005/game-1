@@ -14,33 +14,97 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.SynergyData
   id: NonElemental
   displayName: "\uBB34\uC18D\uC131"
-  description: "\uBB34\uC18D\uC131 \uAE30\uBCF8 \uACF5\uACA9 \uD53C\uD574 \uC99D\uAC00"
+  description: "\uC77C\uBC18 \uACF5\uACA9\uC774 \uC9C1\uC811 \uC8FC\uB294 \uD53C\uD574 \uC99D\uAC00"
   icon: {fileID: 21300000, guid: 729fa5327897d924e8584cd6f379e6ac, type: 3}
   elemental: 1
   attack: 0
   element: 0
   tiers:
+  - tier: 0
+    required: 0
+    effects:
+    - effect: 8
+      scope: 1
+      condition: 0
+      unit: 0
+      value: 0.1
   - tier: 1
     required: 2
     effects:
     - effect: 8
       scope: 1
-      condition: 1
+      condition: 0
       unit: 0
-      value: 0.15
+      value: 0.25
   - tier: 2
     required: 4
     effects:
     - effect: 8
       scope: 1
-      condition: 1
+      condition: 0
       unit: 0
-      value: 0.35
+      value: 0.45
   - tier: 3
     required: 6
     effects:
     - effect: 8
       scope: 1
-      condition: 1
+      condition: 0
       unit: 0
-      value: 0.6
+      value: 0.7
+  - tier: 4
+    required: 8
+    effects:
+    - effect: 8
+      scope: 1
+      condition: 0
+      unit: 0
+      value: 1
+  - tier: 5
+    required: 10
+    effects:
+    - effect: 8
+      scope: 1
+      condition: 0
+      unit: 0
+      value: 1.5
+  - tier: 6
+    required: 12
+    effects:
+    - effect: 8
+      scope: 1
+      condition: 0
+      unit: 0
+      value: 2
+  - tier: 7
+    required: 14
+    effects:
+    - effect: 8
+      scope: 1
+      condition: 0
+      unit: 0
+      value: 2.7
+  - tier: 8
+    required: 16
+    effects:
+    - effect: 8
+      scope: 1
+      condition: 0
+      unit: 0
+      value: 3.5
+  - tier: 9
+    required: 18
+    effects:
+    - effect: 8
+      scope: 1
+      condition: 0
+      unit: 0
+      value: 4.2
+  - tier: 10
+    required: 20
+    effects:
+    - effect: 8
+      scope: 1
+      condition: 0
+      unit: 0
+      value: 5

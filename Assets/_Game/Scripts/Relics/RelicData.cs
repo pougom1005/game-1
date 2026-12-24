@@ -12,6 +12,17 @@ namespace DarkFantasy.Data
         [Tooltip("표시용 등급입니다. 미지정 에셋은 노말 색상을 사용합니다.")]
         public RelicRarity rarity;
         public RelicEffect[] effects = System.Array.Empty<RelicEffect>();
+        [Tooltip("장착하는 동안 시너지 단계를 바로 올린다. 태그 개수는 바꾸지 않으며 마지막 단계를 넘지 않는다.")]
+        public SynergyTierBonus[] synergyTiers = System.Array.Empty<SynergyTierBonus>();
+        [Min(0), Tooltip("장착하는 동안 모든 시너지 단계를 함께 올린다. 0이면 사용하지 않는다.")]
+        public int allSynergyTiers;
+    }
+
+    [System.Serializable]
+    public sealed class SynergyTierBonus
+    {
+        public SynergyData synergy;
+        [Min(1)] public int tiers = 1;
     }
 
     public enum RelicAction { Modify, Heal, Damage, ApplyStatus }

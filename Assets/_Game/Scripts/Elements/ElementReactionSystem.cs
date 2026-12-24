@@ -42,15 +42,13 @@ namespace DarkFantasy
             return nearest;
         }
 
-        internal static void Chain(StatusEffectInstance effect, int stacks)
+        internal static void Chain(StatusEffectInstance effect, int limit, float damage)
         {
             var data = effect.Data;
             var current = effect.Target;
             if (current.Team == Faction.Player) return;
             var visited = new HashSet<Health> { current };
             var buffer = new List<Collider2D>();
-            float damage = data.amount;
-            int limit = stacks * (data.targetsPerStack + Mathf.RoundToInt(effect.Bonus(SynergyEffect.ChainTargets)));
             for (int i = 0; i < limit; i++)
             {
                 var next = Nearest(current, data.radius, visited, buffer);

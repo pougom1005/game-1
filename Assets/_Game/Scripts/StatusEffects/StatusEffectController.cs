@@ -10,12 +10,16 @@ namespace DarkFantasy
     {
         readonly Dictionary<StatusEffectType, StatusEffectInstance> active = new();
         readonly List<StatusEffectInstance> pending = new();
+        // 중첩 획득 제한이 풀리는 시각. 효과가 터지거나 사라진 뒤에도 이어진다.
+        readonly Dictionary<StatusEffectType, float> nextGain = new();
         Health health;
         CharacterStats stats;
         EnemyController enemy;
         public event Action Changed;
         public IEnumerable<StatusEffectInstance> Active => active.Values;
-        public bool Frozen => active.ContainsKey(StatusEffectType.Freeze);
+        bool IsBoss => enemy && enemy.Data && enemy.Data.rank == EnemyRank.Boss;
+        // 행동 불능 여부. 보스는 빙결이 쌓여도 움직일 수 있다.
+        public bool Frozen => Get(StatusEffectType.Freeze) is { } ice && (ice.Data.stunsBoss || !IsBoss);
         // 이동 속도를 줄이는 비율
         public float SlowRate => Get(StatusEffectType.Slow) is StatusEffectInstance slow ? Mathf.Clamp(slow.Data.amount * slow.Stacks, 0, .8f) : 0;
         // 마지막으로 빙결이 풀린 시각. 여러 몬스터가 쉬지 않고 얼리는 것을 막는 데 쓴다.
@@ -61,9 +65,17 @@ namespace DarkFantasy
             var type = data.effectType;
             if (type == StatusEffectType.Blessing && !stats) return false;
             float chance = data.chance * chanceScale;
-            if (type == StatusEffectType.Freeze && enemy && enemy.Data.rank == EnemyRank.Boss)
+            if (!data.affectsBoss && IsBoss) return false;
+            if (type == StatusEffectType.Freeze && IsBoss)
                 chance *= 1 - data.bossResistance;
             if (chance <= 0 || (chance < 1 && UnityEngine.Random.value >= chance)) return false;
+            // 여러 스킬이 동시에 맞아도 정해진 시간마다 한 번만 부여한다.
+            if (data.stackCooldown > 0)
+            {
+                if (nextGain.TryGetValue(type, out float next) && Time.time < next - .0001f) return false;
+                nextGain[type] = Time.time + data.stackCooldown;
+                count = 1;
+            }
 
             var effect = Get(type);
             if (effect == null || effect.Data != data)
@@ -98,17 +110,36 @@ namespace DarkFantasy
             switch (type)
             {
                 case StatusEffectType.Pressure:
-                    Deal(effect, health, data.amount);
+                    // 시간이 다 되어 터지는 수압은 쌓인 만큼 강해진다.
+                    Deal(effect, health, data.amount * (data.trigger == EffectTrigger.OnExpire ? stacks : 1));
+                    break;
+                case StatusEffectType.Freeze:
+                    if (data.trigger == EffectTrigger.OnExpire) Deal(effect, health, data.amount * stacks);
                     break;
                 case StatusEffectType.Shock:
                     // 최대 중첩에서 터지는 감전은 대상에게 직접 방전하고, 그 외에는 주변으로 이어진다.
                     if (data.trigger == EffectTrigger.AtMaximum) Deal(effect, health, data.amount);
-                    else ElementReactionSystem.Chain(effect, stacks);
+                    else ElementReactionSystem.Chain(effect,
+                        stacks * (data.targetsPerStack + Mathf.RoundToInt(effect.Bonus(SynergyEffect.ChainTargets))), data.amount);
                     break;
                 case StatusEffectType.Spread:
                     ElementReactionSystem.Spread(effect);
                     break;
             }
+        }
+
+        // 일반 공격에 맞으면 쌓인 감전을 모두 소모해 터뜨린다. 그 공격에 쓰러졌어도 연쇄는 이어진다.
+        internal void OnBasicAttack()
+        {
+            var effect = Get(StatusEffectType.Shock);
+            if (effect == null || effect.Data.trigger != EffectTrigger.OnBasicAttack) return;
+            var data = effect.Data;
+            float blast = data.amount * effect.Stacks;
+            Reduce(StatusEffectType.Shock, effect.Stacks);
+            Deal(effect, health, blast);
+            // 연쇄 대상 수와 피해는 쌓인 중첩이 아니라 단계와 아래 두 값으로 정한다.
+            ElementReactionSystem.Chain(effect, data.targetsPerStack + Mathf.RoundToInt(effect.Bonus(SynergyEffect.ChainTargets)),
+                data.chainAmount + blast * data.chainShare);
         }
 
         internal static void Deal(StatusEffectInstance effect, Health target, float amount)
@@ -156,6 +187,7 @@ namespace DarkFantasy
             bool blessed = active.ContainsKey(StatusEffectType.Blessing);
             foreach (var effect in active.Values) effect.ForgetSources();
             active.Clear();
+            nextGain.Clear();
             enabled = false;
             if (blessed && stats) stats.RefreshStats();
             Changed?.Invoke();
@@ -177,10 +209,21 @@ namespace DarkFantasy
                     // 만료와 마지막 틱이 같은 시각이면 피해부터 처리한다.
                     if (effect.NextTick <= now && effect.NextTick <= expiry + .0001f)
                     {
-                        effect.NextTick += Mathf.Max(.001f, effect.Interval);
-                        Deal(effect, health, effect.TickDamage);
+                        effect.Ticked();
+                        float damage = effect.TickDamage;
+                        // 소모한 뒤에 피해를 주어, 이 피해로 생긴 변화가 이번 계산에 섞이지 않게 한다.
+                        if (data.consumeRate > 0) Reduce(data.effectType, effect.TickStacks);
+                        Deal(effect, health, damage);
                     }
-                    else if (expiry <= now) Reduce(data.effectType);
+                    else if (expiry <= now)
+                    {
+                        if (data.trigger == EffectTrigger.OnExpire)
+                        {
+                            Trigger(data.effectType);
+                            if (Get(data.effectType) == effect) Reduce(data.effectType, effect.Stacks);
+                        }
+                        else Reduce(data.effectType);
+                    }
                     else break;
                 }
             }
