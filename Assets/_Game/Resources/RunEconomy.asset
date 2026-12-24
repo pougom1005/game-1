@@ -19,6 +19,10 @@ MonoBehaviour:
   eliteChest: {fileID: 21300000, guid: d2eb8ed72d412b2f49a1ba6905cc786c, type: 3}
   miniBossChest: {fileID: 21300000, guid: 5543fef0325350da07afd38ec436984d, type: 3}
   bossChest: {fileID: 21300000, guid: e0a0e1634ff263d6ed1eb0a3bfac0089, type: 3}
+  impChance: 5
+  impStock: 6
+  impSprite: {fileID: 21300000, guid: 3ce370af29ca5b94da6e5a86ad9143b3, type: 3}
+  impCage: {fileID: 21300000, guid: efec72c6d1b7eea458cf2e4584a59408, type: 3}
   floorGrowth: 0.3
   firstLevel: 100
   levelGrowth: 0.2

@@ -97,12 +97,12 @@ namespace DarkFantasy.Tests
             var plain=m.Run.Balance.monsters[0];
             for(int i=0;i<4000;i++)
             {
-                int count=RoomController.Count(RoomType.Combat,rng);
+                int count=RoomController.Count(RoomType.Combat,rng.Next(88,105),rules,rng);
                 var roster=new EnemyData[count];
                 var squad=(EnemyRaceData)Call(host,"Squad",rng);
                 for(int k=0;k<count;k++) roster[k]=(EnemyData)Call(host,"Pick",plain,rng,roster,squad,false);
                 int ranged=roster.Count(r=>r.Ranged);
-                if(count<3 || count>6 || ranged>rules.RangedLimit(count) || ranged>2) throw new Exception($"roster {count} ranged {ranged}");
+                if(count<4 || count>9 || ranged>rules.RangedLimit(count) || ranged>3) throw new Exception($"roster {count} ranged {ranged}");
                 most=Mathf.Max(most,ranged);
                 var kinds=roster.Where(r=>r.id.StartsWith("goblin")).Select(r=>r.name).ToArray();
                 seen.UnionWith(kinds);
@@ -112,7 +112,7 @@ namespace DarkFantasy.Tests
                 if(kinds.Distinct().Count()>1) mixed++;
             }
             Require(jobs.All(j=>seen.Contains("Goblin"+j)) && Mathf.Abs(squads/4000f-race.squad)<.04f && mixed>squads*.6f,
-                $"4000 rosters of 3-6: {squads} goblin squads, {mixed} with mixed jobs, never more than {most} ranged");
+                $"4000 rosters of 4-9: {squads} goblin squads, {mixed} with mixed jobs, never more than {most} ranged");
 
             // 실제 방에 생성된 개체의 체력 배율, 크기, 위치를 확인한다.
             var met=new Dictionary<string,int>();

@@ -221,11 +221,10 @@ MonoBehaviour:
       elites: 1
       healthScale: 1
       attackScale: 1
-  combat: 80
+  combat: 85
   events: 5
   rest: 5
   shop: 5
-  elite: 5
   allowCycles: 0
   maximumJunctions: 3
   attempts: 24

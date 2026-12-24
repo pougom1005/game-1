@@ -15,7 +15,9 @@ namespace DarkFantasy
         public readonly string Title;
         public readonly int Level;
         public bool Merchant=>Source==ItemSource.SkillMerchant;
-        public bool IsShop => Source==ItemSource.Shop;
+        public bool IsImp => Source==ItemSource.ImpMerchant;
+        // 골드로 사는 목록. 임프 상인은 스페셜 유물만 팔고 리롤이 없다.
+        public bool IsShop => Source==ItemSource.Shop || IsImp;
         public bool IsLevel => Source==ItemSource.LevelUp;
         // 장착과 보관 칸이 모두 찼을 때 가방의 획득 대기 영역에서 끌어 놓기로 처리하는 보상
         public bool OnBag => IsLevel || Source==ItemSource.Chest;
@@ -33,13 +35,13 @@ namespace DarkFantasy
         public bool Waived(int i) => waived.Contains(i);
         public int Remaining => Items.Count-sold.Count;
 
-        internal RewardOffer(ItemSource source,OfferRules rules,string title,int level=0)
+        internal RewardOffer(ItemSource source,OfferRules rules,string title,int level=0,int count=0)
         {
             Source=source;
             Rules=rules;
             Title=title;
             Level=level;
-            Count=source==ItemSource.Shop ? 6 : 3;
+            Count=count>0 ? count : source==ItemSource.Shop ? 6 : 3;
         }
     }
 
@@ -109,6 +111,15 @@ namespace DarkFantasy
             room.Chest=new RewardOffer(ItemSource.Chest,rule,title);
         }
 
+        // 상자 추첨과 섞이지 않게 방의 시드로 따로 정한다. 팔 유물이 하나도 없으면 나타나지 않는다.
+        internal void CheckImp(RoomRuntimeData room,int seed)
+        {
+            if (room.Type!=RoomType.Elite || !room.Cleared || room.Imp!=null || run.Ended || !Data.ImpAppears(seed) || Specials().Count==0) return;
+            room.Imp=new RewardOffer(ItemSource.ImpMerchant,null,"임프 상인",0,Data.impStock);
+        }
+
+        List<RelicData> Specials() => Data.relics.Candidates(player.Slots,ItemSource.ImpMerchant).FindAll(x=>x.rarity==RelicRarity.Special);
+
         internal RewardOffer NextLevel()
         {
             if (Choice!=null) return Choice;
@@ -171,6 +182,8 @@ namespace DarkFantasy
             if (offer.Source==ItemSource.Chest) Campaign.Report(Goal.Chest);
             offer.Requested=offer.IsShop || offer.IsLevel ? offer.Count : offer.Rules.DrawCount(rng);
             offer.Items=Generate(offer);
+            // 있는 스페셜 유물만 파는 것이 정상이므로 부족분으로 알리지 않는다.
+            if (offer.IsImp) offer.Requested=offer.Items.Count;
             if (offer.Source==ItemSource.Chest && offer.Items.Count>0) outstanding.Add(offer);
             Report(offer);
         }
@@ -219,6 +232,16 @@ namespace DarkFantasy
         {
             var result=new List<SharedItemData>();
             var slots=player.Slots;
+            if (offer.IsImp)
+            {
+                var stock=Specials();
+                while (result.Count<offer.Count && Weighted(stock,RelicWeight) is { } special)
+                {
+                    result.Add(special);
+                    stock.Remove(special);
+                }
+                return result;
+            }
             if (offer.IsLevel || offer.IsShop)
             {
                 var skills=Data.skills.Candidates(player.Stats.Class).GroupBy(x=>x.id).Select(g=>g.First()).ToList();
@@ -283,7 +306,7 @@ namespace DarkFantasy
         }
 
         public bool CanRefresh(RewardOffer offer) => !busy && !run.Ended && offer!=null && offer.Opened &&
-            !offer.IsLevel && !offer.Complete &&
+            !offer.IsLevel && !offer.IsImp && !offer.Complete &&
             offer.Refreshes<Data.maxRefreshes && run.Gold>=offer.Rules.refreshCost &&
             (offer.IsShop || Data.relics.Candidates(player.Slots,offer.Source).Any(x=>
                 !Reserved(x,offer) && !offer.Items.Any(item=>item.id==x.id)));

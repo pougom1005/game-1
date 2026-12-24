@@ -15,10 +15,4 @@ namespace DarkFantasy
     {
         bool TryExchange(SharedSlots.Entry owned, RelicData sameGradeReplacement);
     }
-
-    public interface IImpMerchant
-    {
-        IReadOnlyList<RelicData> SpecialStock { get; }
-        bool TryPurchase(RelicData relic);
-    }
 }

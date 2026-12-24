@@ -17,8 +17,13 @@ namespace DarkFantasy
         readonly System.Collections.Generic.List<EnemyData> copies=new();
         public int Seed => unchecked(Owner.Run.Seed ^ Owner.Run.Floor*71023 ^ Owner.Run.StageNumber*421 ^
             Room.Cell.x*73856093 ^ Room.Cell.y*19349663);
-        public static int Count(RoomType type,System.Random rng) =>
-            type is RoomType.Combat or RoomType.Elite ? rng.Next(3,7) : 1;
+        // 방이 클수록 많이 나온다. 구간별 수는 난이도 데이터에서 정하고, 보스는 항상 하나다.
+        public static int Count(RoomType type,int percent,DungeonDifficultyData rules,System.Random rng)
+        {
+            if(type is not (RoomType.Combat or RoomType.Elite)) return 1;
+            var row=rules.CountsFor(percent);
+            return rng.Next(row.minimum,row.maximum+1);
+        }
         EnemyData[] Residents
         {
             get
@@ -153,6 +158,9 @@ namespace DarkFantasy
         public bool NearChest => ChestMarker && !Room.Chest.Complete &&
             (Owner.Body.position-(Vector2)ChestMarker.position).sqrMagnitude<=1.44f;
 
+        public Transform ImpMarker { get; private set; }
+        public bool NearImp => ImpMarker && (Owner.Body.position-(Vector2)ImpMarker.position).sqrMagnitude<=1.44f;
+
         public RoomDoor Door(Vector2Int direction)
         {
             foreach (var door in doors) if (door.direction == direction) return door;
@@ -196,7 +204,7 @@ namespace DarkFantasy
                 RefreshDoors();
                 var level = owner.Run.Difficulty;
                 var rng=new System.Random(Seed);
-                int count=Count(room.Type,rng);
+                int count=Count(room.Type,room.Cave.SizePercent,owner.Run.Balance,rng);
                 var points=Positions(count,owner.Body.position,rng);
                 if(points.Length<count)
                 {
@@ -231,6 +239,7 @@ namespace DarkFantasy
             else RefreshDoors();
             if (room.HasExit) SpawnPortal();
             RestoreChest();
+            RestoreImp();
         }
 
         // 재방문 시에도 방 중앙의 안전한 지점에 포탈 하나만 복원한다.
@@ -274,10 +283,14 @@ namespace DarkFantasy
             RefreshDoors();
             if (Room.HasExit) SpawnPortal();
             Owner.Run.Economy.CheckChest(Room);
+            Owner.Run.Economy.CheckImp(Room,Seed);
             RestoreChest();
+            RestoreImp();
             Campaign.RoomCompleted();
             Owner.Victory(Room);
         }
+
+        static bool Beside(Transform marker,Vector2 spot)=>marker && (spot-(Vector2)marker.position).sqrMagnitude<9;
 
         // 포탈, 상인, 캐릭터, 벽, 문을 잇는 통로를 모두 피한 가장 가까운 지점을 찾는다.
         internal bool FindChestSpot(out Vector2 spot)
@@ -298,7 +311,7 @@ namespace DarkFantasy
             {
                 spot=(Vector2)transform.position+local;
                 if ((spot-Owner.Body.position).sqrMagnitude<2.25f || (spot-(Vector2)spawnPoint.position).sqrMagnitude<5 ||
-                    (Room.SkillMerchant && (spot-MerchantPoint).sqrMagnitude<4)) continue;
+                    (Room.SkillMerchant && (spot-MerchantPoint).sqrMagnitude<4) || Beside(ChestMarker,spot) || Beside(ImpMarker,spot)) continue;
                 bool blocked=false;
                 foreach(var hit in Physics2D.OverlapCircleAll(spot,.85f))
                     if(!hit.isTrigger || hit.GetComponentInParent<Health>()) {blocked=true;break;}
@@ -343,6 +356,37 @@ namespace DarkFantasy
             sprite.sprite=Owner.economyData.ChestSprite(Room.Type);
             sprite.sharedMaterial=portalPrefab.sharedMaterial;
             sprite.sortingOrder=1;
+        }
+
+        // 갇힌 임프 상인을 상자와 겹치지 않는 자리에 세운다. 자리가 없으면 재입장할 때 다시 찾는다.
+        void RestoreImp()
+        {
+            if (Room.Imp==null || ImpMarker) return;
+            if(!FindChestSpot(out var point))
+            {
+                Debug.LogWarning("임프 상인을 놓을 빈 자리를 찾지 못했습니다.",this);
+                return;
+            }
+            SpriteRenderer Show(string label,Sprite sprite,Transform parent,int order)
+            {
+                var view=new GameObject(label).AddComponent<SpriteRenderer>();
+                view.transform.SetParent(parent,false);
+                view.sprite=sprite;
+                view.sharedMaterial=portalPrefab.sharedMaterial;
+                view.sortingOrder=order;
+                return view;
+            }
+            ImpMarker=Show("Imp merchant",Owner.economyData.impSprite,transform,1).transform;
+            ImpMarker.position=point;
+            if (!Room.ImpRescued) cage=Show("Cage",Owner.economyData.impCage,ImpMarker,2).gameObject;
+        }
+
+        GameObject cage;
+        internal void FreeImp()
+        {
+            if (!ImpMarker || Room.ImpRescued) return;
+            Room.ImpRescued=true;
+            if (cage) Destroy(cage);
         }
 
         internal void RetireChest()

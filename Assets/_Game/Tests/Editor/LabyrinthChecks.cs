@@ -65,6 +65,7 @@ namespace DarkFantasy.Tests
                     g.Rooms.Count(r=>r.Type==RoomType.Exit)==(stage is 3 or 5 ? 0 : 1),"입구 및 출구");
                 Check(g.Rooms.Count(r=>r.Type==RoomType.MiniBoss)==(stage==3?1:0) &&
                     g.Rooms.Count(r=>r.Type==RoomType.Boss)==(stage==5?1:0),"보스");
+                Check(g.Rooms.Count(r=>r.Type==RoomType.Elite)==1,"엘리트 방");
                 Check(g.Rooms.Count(r=>r.Links.Count>2)<=data.maximumJunctions,"분기");
                 if (g.Rooms.Sum(r=>r.Links.Count)>2*n-2)
                 {

@@ -25,6 +25,9 @@ namespace DarkFantasy
         internal bool chestChecked;
         public RewardOffer Chest { get; internal set; }
         public RewardOffer Shop { get; internal set; }
+        // 엘리트 방에서 만난 임프 상인. 우리에서 풀어 준 뒤 거래할 수 있다.
+        public RewardOffer Imp { get; internal set; }
+        public bool ImpRescued { get; internal set; }
         public bool Visited => State != RoomState.Unvisited;
         public bool Cleared => State == RoomState.Cleared;
         public bool Combat => Type is RoomType.Combat or RoomType.Elite or RoomType.MiniBoss or RoomType.Boss;
@@ -72,15 +75,16 @@ namespace DarkFantasy
                     graph.Guardian.Type = stage == 3 ? RoomType.MiniBoss : RoomType.Boss;
                 }
                 else graph.Destination.Type = RoomType.Exit;
-                foreach (var room in graph.Rooms)
-                    if (room != graph.Entrance && room != graph.Destination)
-                        room.Type = Roll(data,random.Next(100));
+                // 엘리트 방은 확률과 관계없이 스테이지마다 정확히 하나다.
+                var middle=graph.Rooms.FindAll(x=>x!=graph.Entrance && x!=graph.Destination);
+                var elite=middle[random.Next(middle.Count)];
+                foreach (var room in middle)
+                    room.Type = room == elite ? RoomType.Elite : Roll(data,random.Next(100));
                 // 상인은 방 유형 추첨과 별도로 배치하며 미니맵에는 표시하지 않는다.
                 var merchant=new Random(unchecked(seed+floor*599));
                 if (stage==merchant.Next(1,6))
                 {
-                    var options=graph.Rooms.FindAll(x=>x!=graph.Entrance && x!=graph.Destination);
-                    options[merchant.Next(options.Count)].SkillMerchant=true;
+                    middle[merchant.Next(middle.Count)].SkillMerchant=true;
                 }
                 return graph;
             }
@@ -91,9 +95,8 @@ namespace DarkFantasy
         {
             if (n < d.combat) return RoomType.Combat;
             if ((n -= d.combat) < d.events) return RoomType.Event;
-            if ((n -= d.events) < d.rest) return RoomType.Rest;
-            if ((n -= d.rest) < d.shop) return RoomType.Shop;
-            return RoomType.Elite;
+            if (n - d.events < d.rest) return RoomType.Rest;
+            return RoomType.Shop;
         }
 
         // 미개척 이웃 하나를 기존 방에 연결하므로 고립된 방이 생기지 않는다.

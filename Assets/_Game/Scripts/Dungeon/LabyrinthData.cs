@@ -35,8 +35,8 @@ namespace DarkFantasy.Data
         public CurrencyType Reward => kind == LabyrinthKind.TrialLabyrinth ? CurrencyType.ManaStone : CurrencyType.AwakeningStone;
         public RoomController template;
         public FloorData[] floors = new FloorData[5];
-        [Header("일반 방 확률 (%)")]
-        [Range(0,100)] public int combat = 80, events = 5, rest = 5, shop = 5, elite = 5;
+        [Header("일반 방 확률 (%) · 엘리트 방은 스테이지마다 하나씩 따로 배치")]
+        [Range(0,100)] public int combat = 85, events = 5, rest = 5, shop = 5;
         [Header("연결 구조")]
         public bool allowCycles;
         [Range(0,9)] public int maximumJunctions = 3;
@@ -44,8 +44,8 @@ namespace DarkFantasy.Data
         [Tooltip("입구에서 보스방까지의 최소 통로 수"),Min(2)] public int minimumBossDistance = 3;
         [Tooltip("이전 버전 호환용 값. 미니맵은 항상 방문한 영역만 표시한다."),HideInInspector] public bool revealLayout = true;
 
-        public bool ValidWeights => combat >= 0 && events >= 0 && rest >= 0 && shop >= 0 && elite >= 0 &&
-            combat + events + rest + shop + elite == 100;
+        public bool ValidWeights => combat >= 0 && events >= 0 && rest >= 0 && shop >= 0 &&
+            combat + events + rest + shop == 100;
 
         void OnValidate()
         {

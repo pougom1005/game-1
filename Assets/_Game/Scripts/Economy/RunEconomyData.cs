@@ -59,6 +59,12 @@ namespace DarkFantasy.Data
             var sprite=type switch { RoomType.Elite=>eliteChest, RoomType.MiniBoss=>miniBossChest, RoomType.Boss=>bossChest, _=>chestSprite };
             return sprite?sprite:chestSprite;
         }
+        [Header("임프 상인 구출 · 엘리트 방 클리어")]
+        [Tooltip("엘리트 방을 클리어했을 때 갇힌 임프 상인이 나타날 확률(%)"),Range(0,100)] public int impChance=5;
+        [Tooltip("임프 상인이 파는 스페셜 유물의 최대 수. 등록된 유물이 모자라거나 이미 가졌으면 그만큼 줄어든다."),Range(1,6)] public int impStock=6;
+        public Sprite impSprite, impCage;
+        public bool ImpAppears(int seed)=>new Random(seed^0x2F6E2B1).Next(100)<impChance;
+        [Header("성장과 가격")]
         [Min(0)] public double floorGrowth=.30;
         [Min(1)] public int firstLevel=100;
         [Min(0)] public double levelGrowth=.20;

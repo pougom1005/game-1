@@ -170,10 +170,22 @@ namespace DarkFantasy
                 usable=true;
                 near=current.NearMerchant;
             }
+            else if (current.ImpMarker && !near)
+            {
+                position=current.ImpMarker.position;
+                landmark=true;
+                usable=true;
+                near=current.NearImp;
+            }
             if(current.NearMerchant) {position=current.MerchantPoint; near=usable=true;}
             else if (current.NearChest)
             {
                 position=current.ChestMarker.position;
+                near=usable=true;
+            }
+            else if (current.NearImp)
+            {
+                position=current.ImpMarker.position;
                 near=usable=true;
             }
             bool prompt = !inventoryOpen && usable && near;
@@ -187,7 +199,7 @@ namespace DarkFantasy
             if (prompt) view.Prompt.anchoredPosition = local + Vector2.up*130;
             if (marker)
             {
-                var markerType=current.MerchantReady?RoomType.Shop:room.Type;
+                var markerType=current.MerchantReady || current.ImpMarker?RoomType.Shop:room.Type;
                 if (view.Marker.marker != markerType)
                 {
                     view.Marker.marker = markerType;

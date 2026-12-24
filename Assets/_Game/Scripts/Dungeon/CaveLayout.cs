@@ -43,6 +43,8 @@ namespace DarkFantasy
         // 문이 놓이는 벽 고리까지의 거리. 내부 바닥은 half-1 안쪽이다.
         public readonly Vector2Int half;
         public readonly int width;
+        // 최대 크기 대비 본체의 크기(%). 가로와 세로 비율의 평균이며 88~104 사이다.
+        public int SizePercent { get; private set; }
         readonly List<Vector2Int> exits=new();
         static readonly Vector2Int[] dirs={Vector2Int.left,Vector2Int.right,Vector2Int.up,Vector2Int.down};
         public Vector2 Center(int x,int y)=>new(x+.5f-W/2,y+.5f-H/2);
@@ -113,6 +115,7 @@ namespace DarkFantasy
             int hw=half.x-1,hh=half.y-1;
             double phase=rng.NextDouble()*6.28,skew=rng.NextDouble()*6.28;
             double rx=hw*(.88+rng.NextDouble()*.16),ry=hh*(.88+rng.NextDouble()*.16);
+            SizePercent=Mathf.RoundToInt((float)(rx/hw+ry/hh)*50);
             float rough=simple?0:shape.roughness;
             // 본체 외곽에 겹치는 곁굴로 방마다 윤곽을 바꾼다.
             var pockets=new Vector3[simple?0:shape.alcoves];

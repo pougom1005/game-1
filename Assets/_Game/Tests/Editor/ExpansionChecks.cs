@@ -53,9 +53,17 @@ namespace DarkFantasy.Tests
                 EnemyAI.PhaseMask(LabyrinthKind.AwakeningLabyrinth,RoomType.Boss)==7 &&
                 EnemyAI.PhaseMask(LabyrinthKind.TrialLabyrinth,RoomType.Boss)==0,"페이즈");
             var rng=new System.Random(753);
-            int[] counts=new int[4];
-            for(int i=0;i<100000;i++) counts[RoomController.Count(RoomType.Combat,rng)-3]++;
-            Require(counts.All(x=>Mathf.Abs(x-25000)<600),"생성 수 분포");
+            for(int percent=88;percent<=104;percent++)
+            {
+                int low=percent<=92?4:percent<=96?5:percent<=100?6:7;
+                foreach(var type in new[]{RoomType.Combat,RoomType.Elite})
+                {
+                    var counts=new int[3];
+                    for(int i=0;i<30000;i++) counts[RoomController.Count(type,percent,balance,rng)-low]++;
+                    Require(counts.All(x=>Mathf.Abs(x-10000)<500),"크기별 생성 수 "+percent);
+                }
+            }
+            Require(RoomController.Count(RoomType.Boss,104,balance,rng)==1 && RoomController.Count(RoomType.MiniBoss,104,balance,rng)==1,"보스 생성 수");
             var themes=Resources.LoadAll<DungeonThemeData>("Themes");
             Require(themes.Length==11 && themes.Select(x=>x.id).Distinct().Count()==11,"테마 수");
             foreach(var theme in themes)
@@ -99,7 +107,7 @@ namespace DarkFantasy.Tests
             File.WriteAllText(Path.Combine(dir,"journey-preview.json"),"{}");
             var restored=store.Load();
             Require(restored.diamonds==7 && restored.level==30 && restored.trialTier==4 && restored.awakeningTier==2,"백업");
-            return $"PASS 200 stat combinations, 1000 graphs, 200 caves, 154 tags, save recovery, counts {string.Join(",",counts)}";
+            return $"PASS 200 stat combinations, 1000 graphs, 200 caves, 154 tags, save recovery, enemy count by room size";
         }
     }
 }

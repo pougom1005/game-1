@@ -25,7 +25,7 @@
 | 몬스터 변이 확률 | `Resources/Difficulty.asset`의 Variant Chance, Favored Share | 기본형 대신 변이가 나올 확률(모든 던전에서 0.3)과, 속성 변이가 정해졌을 때 테마 속성일 확률(0.7)이다. |
 | 종족별 변이 | `ScriptableObjects/Races/*.asset` | Variant Type은 그 종족에 허용된 단 하나의 변이 종류(Race 또는 Element)다. Variants의 Weight는 등장 비중이며 0이면 나오지 않는다. Squad는 방 전체가 그 종족의 무리가 될 확률(고블린 0.4)이다. |
 | 테마 속성 | `Resources/Themes/*.asset`의 Kind, Favored | Elemental이면 Favored 속성이 우대되고, General과 Balanced는 종족이 가진 속성이 고르게 나온다. 특정 종족을 더 자주 나오게 하려면 Monsters 목록에 여러 번 넣는다. |
-| 방 구성과 정예 | `Resources/Difficulty.asset`의 Ranged Limit, Elite Attack/Experience/Gold | 한 방의 원거리 비율(0.34, 최소 1마리)과, 전용 정예 데이터가 없는 몬스터를 정예로 올릴 때의 공격력 배율과 보상이다. |
+| 방 구성과 정예 | `Resources/Difficulty.asset`의 Enemy Counts, Ranged Limit, Elite Attack/Experience/Gold | 일반·엘리트 방의 크기별 몬스터 수(88~92% 4~6, 93~96% 5~7, 97~100% 6~8, 101~104% 7~9마리), 한 방의 원거리 비율(0.34, 최소 1마리)과, 전용 정예 데이터가 없는 몬스터를 정예로 올릴 때의 공격력 배율과 보상이다. |
 | 등급별 상자 외형 | `Resources/RunEconomy.asset`의 Chest Sprite, Elite Chest, Mini Boss Chest, Boss Chest | 나무, 은, 보라색 마법, 금 장식. 비워 두면 기본 상자를 쓴다. |
 | 전사 무기 | `ScriptableObjects/Weapons/{IronSword,ShieldSword,Greatsword}.asset` | Attack Scale, Attack Speed Scale, Defense Scale은 철검 1/1/1, 방패검 0.75/1/1.2, 대검 1.5/0.65/1이다. 성장, 유물, 시너지, 축복을 합산한 값에 마지막으로 곱한다. 기본 공격은 Range와 Angle이 철검 2·120도, 방패검 1.7·100도, 대검 2.6·170도이고 동작 시간은 Windup, Swing, Recovery다. 범위와 동작 수치는 임시값이다. |
 | 신속, 보호막 | `ScriptableObjects/Weapons/{Swiftness,Barrier}.asset` | 신속은 Attack Speed Bonus 0.3, 지속 6초, 재사용 12초. 보호막은 Damage Taken Scale 0.7, 지속 4초, 재사용 10초. |
@@ -76,6 +76,7 @@
 - **슬롯 수**: `EquipmentRules`에서 장착 15칸, 보관 10칸으로 정한다. 가방은 한 줄에 5칸씩 그린다.
 - **유물 상세 창**: 슬롯을 누르면 오른쪽에 열린다. 수치 줄은 `RelicEffect` 값에서 만든다. `StatKind`를 추가하면 `InventoryList`의 StatName에도 이름을 넣는다.
 - **최대 체력 유물**: 장착하면 늘어난 만큼 현재 체력도 오르고, 해제하면 현재 체력이 최대 체력을 넘지 않게 줄어든다. 같은 유물을 보관함에 넣었다 빼도 추가로 회복되지 않는다.
+- **임프 상인 구출**: 엘리트 방을 클리어하면 5% 확률로 우리에 갇힌 임프 상인이 나타난다. E로 풀어 주면 스페셜 유물을 최대 6개까지 1,000골드에 판다. 이미 가진 유물은 빼고 등록된 스페셜 유물만 팔며 리롤은 없다. 확률과 수, 그림은 `Resources/RunEconomy.asset`의 Imp Chance, Imp Stock, Imp Sprite, Imp Cage에서 정한다.
 - **상점과 이벤트의 획득·교체**: 빈 장착 칸이 있으면 바로 장착하고, 없으면 빈 보관 칸에 넣는다. 25칸이 모두 찼으면 소지품이 자동으로 열리고 기존 아이템과 바꾼다. 취소하면 획득하지 않는다. 이벤트 보상은 `InventoryDebugPanel.Acquire(item, source, done)`으로 연결한다.
 
 ## 몬스터 소환 연출

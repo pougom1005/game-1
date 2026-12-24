@@ -42,6 +42,11 @@ namespace DarkFantasy.Tests
             }
             finally { UnityEngine.Object.DestroyImmediate(relic); }
 
+            Require(data.impChance==5 && data.impStock==6 && data.impSprite && data.impCage,"임프 상인 설정");
+            Require(Math.Abs(Enumerable.Range(0,100000).Count(i=>data.ImpAppears(i*7919))-5000)<400,"임프 상인 등장률");
+            var specials=data.relics.Candidates(slots,ItemSource.ImpMerchant).Count(x=>x.rarity==RelicRarity.Special);
+            Require(specials>0 && specials==data.relics.Registered.Count(x=>x.rarity==RelicRarity.Special),"임프 상인 판매 후보");
+
             // 실제 후보 부족에 따른 하위 등급 대체 전에 원래 추첨 분포를 검사한다.
             var rng=new System.Random(1107);
             var rules=new[]{data.combat,data.elite,data.miniBoss,data.boss};

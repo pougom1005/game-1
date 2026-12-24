@@ -377,6 +377,11 @@ namespace DarkFantasy
             if (!k.eKey.wasPressedThisFrame) return;
             if(Current.NearMerchant) Rewards.VisitMerchant();
             else if (Current.NearChest) Rewards.Show(Current.Room.Chest);
+            else if (Current.NearImp)
+            {
+                Current.FreeImp();
+                Rewards.Show(Current.Room.Imp);
+            }
             else if (Current.Room.Type==RoomType.Rest) RestRequested?.Invoke(Hero);
             else if (Current.Room.Type==RoomType.Shop && (Body.position-(Vector2)Current.spawnPoint.position).sqrMagnitude<=1.44f)
             {

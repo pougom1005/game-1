@@ -40,7 +40,8 @@ namespace DarkFantasy
                 return;
             }
             string subtitle=offer.IsLevel ? $"미궁 Lv. {offer.Level-1}    →    Lv. {offer.Level}       스킬 하나를 선택하세요" :
-                chest ? $"유물 {offer.Items.Count}개     ·     미수령 {offer.Remaining}개" : "여행자의 물품";
+                chest ? $"유물 {offer.Items.Count}개     ·     미수령 {offer.Remaining}개" :
+                offer.IsImp ? "구해 준 보답으로 스페셜 유물을 보여 줄게!" : "여행자의 물품";
             Label(panel,subtitle,52,119,760,47,24,paper);
             if (!offer.IsLevel) Label(panel,$"{manager.Run.Gold:N0} 골드",787,119,274,47,25,gold,TextAnchor.MiddleRight);
             int count=offer.Items.Count;
@@ -112,7 +113,7 @@ namespace DarkFantasy
                 return;
             }
             string action=chest ? "전부 수령" : "구매";
-            Button($"리롤   {offer.Rules.refreshCost} 골드    ·    남은 횟수 {rules.maxRefreshes-offer.Refreshes}",53,663,454,controller.Refresh,economy.CanRefresh(offer));
+            if (!offer.IsImp) Button($"리롤   {offer.Rules.refreshCost} 골드    ·    남은 횟수 {rules.maxRefreshes-offer.Refreshes}",53,663,454,controller.Refresh,economy.CanRefresh(offer));
             Button(action,749,663,316,controller.Confirm,chest ? count>0 : economy.CanReceive(offer,selection),true);
         }
     }

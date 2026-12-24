@@ -10,6 +10,14 @@ namespace DarkFantasy.Data
         { title=name; attack=a; defense=d; health=h; reward=r; }
     }
 
+    [System.Serializable]
+    public struct EnemyCountRow
+    {
+        [Tooltip("이 크기(%)까지 적용")] public int upTo;
+        [Min(1)] public int minimum,maximum;
+        public EnemyCountRow(int percent,int low,int high) { upTo=percent; minimum=low; maximum=high; }
+    }
+
     [CreateAssetMenu(menuName="Dark Fantasy/Dungeon difficulty")]
     public sealed class DungeonDifficultyData:ScriptableObject
     {
@@ -48,6 +56,13 @@ namespace DarkFantasy.Data
         [Min(1)] public float eliteAttack=1.4f;
         [Min(0)] public int eliteExperience=100, eliteGold=100;
         [Header("방 구성")]
+        [Tooltip("일반·엘리트 방의 크기(%)별 몬스터 수. 작은 크기부터 적고, 마지막 줄은 그보다 큰 방에도 쓴다.")]
+        public EnemyCountRow[] enemyCounts={new(92,4,6),new(96,5,7),new(100,6,8),new(104,7,9)};
+        public EnemyCountRow CountsFor(int percent)
+        {
+            foreach(var row in enemyCounts) if(percent<=row.upTo) return row;
+            return enemyCounts[^1];
+        }
         [Tooltip("한 방에서 원거리 몬스터가 차지할 수 있는 비율. 최소 한 마리는 허용한다."),Range(0,1)] public float rangedLimit=.34f;
 
         public int RangedLimit(int count)=>Mathf.Max(1,Mathf.FloorToInt(count*rangedLimit+.001f));
