@@ -95,6 +95,7 @@ namespace DarkFantasy.Data
             copy.sprite=Large(copy.sprite);
             copy.windupPose=Large(copy.windupPose);
             copy.strikePose=Large(copy.strikePose);
+            if(copy.frames && copy.frames.elite) copy.frames=copy.frames.elite;
             copy.weapon=Large(copy.weapon);
             copy.offhand=Large(copy.offhand);
             if(copy.armed) copy.projectile=Large(copy.projectile);

@@ -38,7 +38,7 @@ namespace DarkFantasy
         };
 
         const int Unit=26;
-        const float SwingSeconds=.18f;
+        const float SwingSeconds=.3f;
         EnemyAI ai;
         EnemyController owner;
         // 갈래 하나의 예고 범위, 궤적, 날아가는 그림
@@ -62,6 +62,12 @@ namespace DarkFantasy
         public int Warnings => branches.FindAll(b=>b.area.enabled).Count;
         public bool Holding => weapon && weapon.enabled;
         public bool Shielded => offhand && offhand.enabled;
+        // 날아가고 있는 투사체
+        internal IEnumerable<SpriteRenderer> Shots { get { foreach (var branch in branches) if (branch.shot.enabled) yield return branch.shot; } }
+        // 번쩍임을 그릴 자리. 무기를 들었으면 무기 끝, 맨몸이면 몸의 위쪽이다.
+        internal Vector2 Tip => Holding
+            ?(Vector2)weapon.transform.position+(Vector2)weapon.transform.right*(weapon.sprite.bounds.extents.x*weapon.transform.localScale.x*.8f)
+            :(Vector2)body.transform.position+new Vector2((body.flipX?-1:1)*.15f,.2f)*owner.VisualScale;
         static readonly Color warning=new(1,.12f,.1f,.42f), urgent=new(1,0,0,.95f);
 
         void Awake()
@@ -199,7 +205,8 @@ namespace DarkFantasy
                     if (strike.Harmless) continue;
                     branch.area.sprite=branch.fill.sprite=Shapes.Area(strike);
                     branch.edge.sprite=Shapes.Edge(strike);
-                    branch.swing.sprite=Shapes.Swing(strike);
+                    branch.swing.sprite=EnemySparks.Quad;
+                    branch.swing.sharedMaterial=EnemySparks.Slash;
                     branch.shot.sprite=owner.Data.projectile;
                 }
                 swingAt=-10;
@@ -394,11 +401,28 @@ namespace DarkFantasy
                 swing.enabled=ai.Struck && t<1 && i<strike.Spread;
                 if (!swing.enabled) continue;
                 Aim(swing,strike,i);
-                swing.transform.localScale=strike.shape==StrikeShape.Line?new Vector3(1,1-t*.6f,1):Vector3.one*Mathf.Lerp(.8f,1.02f,t);
-                var color=owner.Data.swing;
-                color.a=1-t*t;
-                swing.color=color;
+                Slash(swing,strike,t);
+                swing.color=owner.Data.swing;
             }
+        }
+
+        static readonly int slashId=Shader.PropertyToID("_Slash"),gridId=Shader.PropertyToID("_Grid");
+        static MaterialPropertyBlock block;
+        // 판정 범위와 같은 크기의 사각형에 휩쓰는 검광, 뻗는 섬광, 충격파를 그린다.
+        void Slash(SpriteRenderer part,EnemyStrike strike,float t)
+        {
+            bool line=strike.shape==StrikeShape.Line;
+            // 몸을 돌려 휘두르는 원형 공격은 충격파 대신 한 바퀴 도는 검광이다.
+            bool sweep=strike.shape==StrikeShape.Arc || strike.shape==StrikeShape.Circle && strike.motion is AttackMotion.Spin or AttackMotion.Reap or AttackMotion.Slash;
+            var size=line?new Vector2(strike.range,strike.size):Vector2.one*(strike.range*2);
+            part.transform.localScale=new Vector3(size.x,size.y,1);
+            if (line) part.transform.position+=part.transform.right*(size.x*.5f);
+            float half=strike.shape==StrikeShape.Arc?Mathf.Min(180,strike.size*.5f)*Mathf.Deg2Rad:Mathf.PI;
+            block??=new MaterialPropertyBlock();
+            part.GetPropertyBlock(block);
+            block.SetVector(slashId,new Vector4(sweep?0:line?1:strike.shape==StrikeShape.Ground?3:2,half,ai.Aim.x<0?-1:1,t));
+            block.SetVector(gridId,new Vector4(Mathf.Round(size.x*Unit*2),Mathf.Round(size.y*Unit*2),strike.motion==AttackMotion.Claw?3:1,seed+ai.Blow*3));
+            part.SetPropertyBlock(block);
         }
 
         static float Snap(float value)=>Mathf.Round(value*Unit)/Unit;

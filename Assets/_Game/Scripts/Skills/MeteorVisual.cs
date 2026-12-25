@@ -28,7 +28,7 @@ namespace DarkFantasy
             {
                 // 안쪽 원이 바깥 원에 닿는 순간 떨어진다.
                 float t = Mathf.Clamp01(Effect.Age/delay);
-                EdgeColor(data.tint,.65f+.35f*Mathf.PingPong(Effect.Age*6,1),.09f);
+                EdgeColor(data.tint,Mathf.Lerp(.55f,1,t),.09f);
                 Ring(gauge,data.radius*t,.06f,data.tint,.8f);
                 float drop = Mathf.Clamp01((Effect.Age-(delay-fall))/fall);
                 Vector2 at = from*(1-drop*drop);

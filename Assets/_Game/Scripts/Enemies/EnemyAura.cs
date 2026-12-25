@@ -31,7 +31,7 @@ namespace DarkFantasy
             var body=GetComponentInChildren<SpriteRenderer>();
             var part=new GameObject(title).AddComponent<SpriteRenderer>();
             part.transform.SetParent(transform,false);
-            part.sharedMaterial=body.sharedMaterial;
+            part.sharedMaterial=EnemySparks.Glow;
             part.sortingLayerID=body.sortingLayerID;
             part.sortingOrder=order;
             part.sprite=sprite;

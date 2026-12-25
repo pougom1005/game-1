@@ -33,6 +33,7 @@ namespace DarkFantasy.Data
         public Vector2 handOffset = new(.34f,-.18f);
         [Range(-180,180)] public float idleAngle = 62;
         [Min(0)] public float gripToCenter = .54f;
+        [Tooltip("두 손으로 쥐는 무기")] public bool twoHanded;
         [Header("무기별 동작 · 해제하면 컨트롤러 설정 사용")]
         public bool customMotion;
         [Min(0)] public float windup=.12f, swing=.1f, recovery=.18f;

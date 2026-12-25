@@ -58,6 +58,7 @@ namespace DarkFantasy
             if (Landed || Time.time<born+strike.windup-.0001f) return;
             landed=Time.time;
             attack.Execute(target,owner.Data,strike,transform.position,Vector2.right);
+            EnemySparks.Burst(wave,boss.Lift,transform.position,Mathf.Clamp(strike.range,.7f,2),owner.Data.fenrir.sealColor,16);
         }
 
         void LateUpdate()

@@ -21,7 +21,7 @@ namespace DarkFantasy
     public sealed class EnemyElementFx : MonoBehaviour
     {
         const int Motes=5,Shards=14;
-        const float BurstSeconds=.4f,BoltSeconds=.16f;
+        const float BurstSeconds=.4f,BoltSeconds=.28f,BoltStep=.045f;
         static Sprite dot;
         struct Shard { public Vector2 at,way; }
         EnemyController owner;
@@ -29,7 +29,10 @@ namespace DarkFantasy
         SpriteRenderer body;
         readonly SpriteRenderer[] motes=new SpriteRenderer[Motes],shards=new SpriteRenderer[Shards];
         readonly Shard[] flight=new Shard[Shards];
-        LineRenderer bolt;
+        // 하얀 심지와 그 둘레의 넓은 빛
+        LineRenderer bolt,shine;
+        Vector2 boltFrom,boltEnd;
+        float forkAt;
         float burstAt=-10,boltAt=-10;
         public bool Shown => motes[0] && motes[0].enabled;
         public bool Bursting => Time.time<burstAt+BurstSeconds;
@@ -57,7 +60,7 @@ namespace DarkFantasy
         {
             var part=new GameObject(title).AddComponent<SpriteRenderer>();
             part.transform.SetParent(transform,false);
-            part.sharedMaterial=body.sharedMaterial;
+            part.sharedMaterial=EnemySparks.Glow;
             part.sortingLayerID=body.sortingLayerID;
             part.sortingOrder=5;
             part.sprite=dot;
@@ -81,30 +84,46 @@ namespace DarkFantasy
             if(!strike.bolt) return;
             if(!bolt)
             {
-                bolt=new GameObject("Element bolt").AddComponent<LineRenderer>();
-                bolt.transform.SetParent(transform,false);
-                bolt.sharedMaterial=body.sharedMaterial;
-                bolt.sortingLayerID=body.sortingLayerID;
-                bolt.sortingOrder=6;
-                bolt.useWorldSpace=true;
-                bolt.widthMultiplier=.11f;
-                bolt.startColor=bolt.endColor=ElementColors.Of(owner.Data.Element);
+                var color=ElementColors.Of(owner.Data.Element);
+                shine=Line("Element bolt glow",6,.42f,new Color(color.r,color.g,color.b,.45f));
+                bolt=Line("Element bolt",7,.1f,Color.Lerp(color,Color.white,.75f));
             }
             boltAt=Time.time;
             // 앞선 타격 지점에서 다음 지점으로 이어 연쇄처럼 보이게 한다.
-            Vector2 from=ai.Blow>0?boltEnd:(Vector2)transform.position,to=strike.Placed?ai.Origin:ai.Origin+ai.Aim*strike.range;
-            boltEnd=to;
-            int n=Mathf.Clamp(Mathf.CeilToInt((to-from).magnitude*2.5f),3,24);
-            bolt.positionCount=n+1;
-            var side=Vector2.Perpendicular((to-from).normalized);
+            boltFrom=ai.Blow>0?boltEnd:(Vector2)transform.position;
+            boltEnd=strike.Placed?ai.Origin:ai.Origin+ai.Aim*strike.range;
+            Fork();
+            bolt.enabled=shine.enabled=true;
+        }
+
+        LineRenderer Line(string title,int order,float width,Color color)
+        {
+            var line=new GameObject(title).AddComponent<LineRenderer>();
+            line.transform.SetParent(transform,false);
+            line.sharedMaterial=EnemySparks.Glow;
+            line.sortingLayerID=body.sortingLayerID;
+            line.sortingOrder=order;
+            line.useWorldSpace=true;
+            line.widthMultiplier=width;
+            line.startColor=line.endColor=color;
+            return line;
+        }
+
+        // 번개가 사라질 때까지 줄기를 여러 번 새로 꺾어 지직거리게 한다.
+        void Fork()
+        {
+            forkAt=Time.time;
+            int n=Mathf.Clamp(Mathf.CeilToInt((boltEnd-boltFrom).magnitude*2.5f),3,24);
+            bolt.positionCount=shine.positionCount=n+1;
+            var side=Vector2.Perpendicular((boltEnd-boltFrom).normalized);
             for(int i=0;i<=n;i++)
             {
-                var p=Vector2.Lerp(from,to,i/(float)n)+(i==0 || i==n?Vector2.zero:side*Random.Range(-.28f,.28f));
-                bolt.SetPosition(i,new Vector3(Mathf.Round(p.x*16)/16,Mathf.Round(p.y*16)/16));
+                var p=Vector2.Lerp(boltFrom,boltEnd,i/(float)n)+(i==0 || i==n?Vector2.zero:side*Random.Range(-.28f,.28f));
+                var at=new Vector3(Mathf.Round(p.x*16)/16,Mathf.Round(p.y*16)/16);
+                bolt.SetPosition(i,at);
+                shine.SetPosition(i,at);
             }
-            bolt.enabled=true;
         }
-        Vector2 boltEnd;
 
         void LateUpdate()
         {
@@ -139,12 +158,18 @@ namespace DarkFantasy
                 shards[i].enabled=b<1;
                 if(b>=1) continue;
                 shards[i].transform.position=flight[i].at+flight[i].way*(1-(1-b)*(1-b));
-                shards[i].transform.localScale=Vector3.one*(b<.5f?1.5f:1);
+                shards[i].transform.localScale=Vector3.one*(b<.5f?.75f:.5f);
                 var c=color;
                 c.a=1-b*b;
                 shards[i].color=c;
             }
-            if(bolt) bolt.enabled=Time.time<boltAt+BoltSeconds;
+            if(!bolt) return;
+            bolt.enabled=shine.enabled=Time.time<boltAt+BoltSeconds;
+            if(!bolt.enabled) return;
+            if(Time.time>=forkAt+BoltStep) Fork();
+            float left=1-(Time.time-boltAt)/BoltSeconds;
+            bolt.widthMultiplier=.1f*left+.03f;
+            shine.widthMultiplier=.42f*left;
         }
 
         void OnDestroy() => ai.Landed-=Land;

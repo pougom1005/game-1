@@ -8,6 +8,9 @@ namespace DarkFantasy
         public Sprite source;
         public Rect region;
         public Vector2[] outline;
+        [Tooltip("물체마다 다른 번호를 빨강에 적은 그림. 있으면 윤곽 대신 이 번호의 자리만 남긴다.")] public Texture2D parts;
+        public int part;
+        [Tooltip("조각의 아래 끝에서 물체의 발밑까지(원화 픽셀). 공중에 걸린 깃발처럼 발밑이 더 아래일 때 쓴다.")] public int foot;
         Sprite slice;
         Texture2D masked;
 
@@ -16,7 +19,12 @@ namespace DarkFantasy
         {
             int w=(int)region.width,h=(int)region.height;
             var pixels=source.texture.GetPixels((int)region.x,(int)region.y,w,h);
-            for(int i=0;i<outline.Length-2;i+=2)
+            if(parts)
+            {
+                var ids=parts.GetPixels((int)region.x,(int)region.y,w,h);
+                for(int i=0;i<ids.Length;i++) if(Mathf.RoundToInt(ids[i].r*255)!=part) pixels[i].a=0;
+            }
+            else for(int i=0;i<outline.Length-2;i+=2)
             {
                 int top=(int)outline[i].y,bottom=(int)outline[i+2].y;
                 for(int y=bottom;y<top;y++)

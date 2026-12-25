@@ -125,7 +125,7 @@ MonoBehaviour:
   fenrir: {fileID: 0}
   slimeKing: {fileID: 0}
   goblinBoss: {fileID: 0}
-  frames: {fileID: 0}
+  frames: {fileID: 11400000, guid: 710c7f1473ce4ca5b2901daaf326f06f, type: 2}
   tactic: 0
   basicWeight: 2
   basicTitle: "\uBD88\uD0C0\uB294 \uC774\uBE68"

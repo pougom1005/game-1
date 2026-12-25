@@ -22,8 +22,6 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 43fe6432ba951914fa788aab96c1707a, type: 3}
   - {fileID: 21300000, guid: 26d605c8c8613fb4da01fb606317c7ce, type: 3}
   - {fileID: 21300000, guid: c2ea8765f08edfb40b16735deba06131, type: 3}
-  - {fileID: 21300000, guid: f857f8e81f47f0d41af474d4ec4c56c8, type: 3}
-  - {fileID: 21300000, guid: 3809ba1982d1e3d4e9265aeb457af056, type: 3}
   breath: 1.4
   stride: 2.6
   down: {fileID: 21300000, guid: f755ce98e86ac3d49acdf5014b37daa9, type: 3}

@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3abd636c2a2d034c971a41219a2e765, type: 3}
+  m_Name: WolfShadowMotion
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.EnemyMotionData
+  idle:
+  - {fileID: 21300000, guid: c67a0f9da9cfd86419042ec95f7fe7c0, type: 3}
+  - {fileID: 21300000, guid: dd236b5b26774bc2b30771b51826e89a, type: 3}
+  - {fileID: 21300000, guid: e11b5fcd5e6e49f39f541dd4b1932585, type: 3}
+  - {fileID: 21300000, guid: fe57e05decf0405eae729c68dc7b6944, type: 3}
+  walk:
+  - {fileID: 21300000, guid: f482d9b5a6f9486ebcca0f35abdfe907, type: 3}
+  - {fileID: 21300000, guid: 6a2ea71f3d9e4489b2d2b7f9fdb425a1, type: 3}
+  - {fileID: 21300000, guid: 1ea94cc83e464eeaa6ec5437865e863f, type: 3}
+  - {fileID: 21300000, guid: 285bcb8577e04f7b895a397691cdee7f, type: 3}
+  - {fileID: 21300000, guid: d93562be93c045eb8df26082a55328cb, type: 3}
+  - {fileID: 21300000, guid: 1fffb7f9e9134aa4b3d621be6a1c94a7, type: 3}
+  breath: 1.6
+  stride: 2.2
+  down: {fileID: 21300000, guid: 71829af0240b499e85bf9e350cdd4bab, type: 3}
+  elite: {fileID: 11400000, guid: ebce0307fe6c4680824bee69aff55e9a, type: 2}
+  clips:
+  - title: "\uC800\uC8FC\uC758 \uC774\uBE68"
+    ready:
+    - {fileID: 21300000, guid: 6ece4a76d7a3c774bbdb23ede7098054, type: 3}
+    strike:
+    - {fileID: 21300000, guid: ffdb93e3659145a5b3618f596eff8faa, type: 3}
+    - {fileID: 21300000, guid: d2edcb01b9b99a146a1dd9dedfec8fbc, type: 3}
+    settle:
+    - {fileID: 21300000, guid: 6ece4a76d7a3c774bbdb23ede7098054, type: 3}
+  - title: "\uC5B4\uB460 \uB3C4\uC57D"
+    ready:
+    - {fileID: 21300000, guid: 6ece4a76d7a3c774bbdb23ede7098054, type: 3}
+    - {fileID: 21300000, guid: 59cb4370c84049058058a7742da921d3, type: 3}
+    strike:
+    - {fileID: 21300000, guid: db9249da4d314889beae6e8c5c1a57c9, type: 3}
+    - {fileID: 21300000, guid: 277e6dd82930440d9748285c72208e1f, type: 3}
+    settle:
+    - {fileID: 21300000, guid: d7e2b1bef3764db285d69a01aad450c4, type: 3}
+    - {fileID: 21300000, guid: 6ece4a76d7a3c774bbdb23ede7098054, type: 3}
+  - title: "\uC800\uC8FC\uC758 \uBC1C\uD1B1"
+    ready:
+    - {fileID: 21300000, guid: 6ece4a76d7a3c774bbdb23ede7098054, type: 3}
+    strike:
+    - {fileID: 21300000, guid: ffdb93e3659145a5b3618f596eff8faa, type: 3}
+    - {fileID: 21300000, guid: d2edcb01b9b99a146a1dd9dedfec8fbc, type: 3}
+    settle:
+    - {fileID: 21300000, guid: 6ece4a76d7a3c774bbdb23ede7098054, type: 3}
+  - title: "\uC800\uC8FC\uC758 \uBC1C\uD1B1"
+    ready:
+    - {fileID: 21300000, guid: 6ece4a76d7a3c774bbdb23ede7098054, type: 3}
+    strike:
+    - {fileID: 21300000, guid: 85ab11dcf2034c4ab0dbdc96bd3e11ff, type: 3}
+    - {fileID: 21300000, guid: d7e2b1bef3764db285d69a01aad450c4, type: 3}
+    settle:
+    - {fileID: 21300000, guid: 6ece4a76d7a3c774bbdb23ede7098054, type: 3}
+  - title: "\uADF8\uB9BC\uC790 \uAE30\uC2B5"
+    ready:
+    - {fileID: 21300000, guid: 59cb4370c84049058058a7742da921d3, type: 3}
+    - {fileID: 21300000, guid: c0f38e12fbf14febb8e9e97bdb73f070, type: 3}
+    strike:
+    - {fileID: 21300000, guid: 85ab11dcf2034c4ab0dbdc96bd3e11ff, type: 3}
+    - {fileID: 21300000, guid: d2edcb01b9b99a146a1dd9dedfec8fbc, type: 3}
+    settle:
+    - {fileID: 21300000, guid: 6ece4a76d7a3c774bbdb23ede7098054, type: 3}

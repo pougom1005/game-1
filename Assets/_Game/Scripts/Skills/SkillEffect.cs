@@ -88,6 +88,7 @@ namespace DarkFantasy
                 if (!d.Spins) obj.transform.localScale = Vector3.one * CombatRulesData.Reach;
                 obj.transform.position = source.Owner.transform.position;
                 effect.Apply();
+                SkillGlow.Begin(effect);
                 return;
             }
             source.running.Add(effect);
@@ -97,10 +98,12 @@ namespace DarkFantasy
                 obj.transform.position = cast.Origin + (cast.Direction * d.launchOffset.x +
                     Vector2.Perpendicular(cast.Direction) * d.launchOffset.y) * CombatRulesData.Reach;
                 obj.transform.right = cast.Direction;
+                SkillGlow.Begin(effect);
                 return;
             }
             obj.transform.position = cast.Center;
             effect.Outline();
+            SkillGlow.Begin(effect);
             if (d.execution != SkillExecution.PersistentArea && d.impactDelay <= 0 && d.waveSpeed <= 0) effect.Impact();
         }
 
@@ -263,7 +266,11 @@ namespace DarkFantasy
                     if (victim && (volleyHits == null || volleyHits.Add(victim))) SkillExecutor.Hit(skill, victim, multiplier);
                     if (finished) return;
                     if (victim && d.blastRadius > 0) Blast(point);
-                    else Finish();
+                    else
+                    {
+                        SkillGlow.Impact(this,point);
+                        Finish();
+                    }
                     return;
                 }
                 transform.position += (Vector3)heading * step;
@@ -299,8 +306,9 @@ namespace DarkFantasy
         {
             var d = skill.Data;
             while (skill.Owner.Targeting.Trace(transform.position, heading, step, d.projectileRadius * Size,
-                skill.Owner.transform, out var victim, out _, passed))
+                skill.Owner.transform, out var victim, out var point, passed))
             {
+                SkillGlow.Impact(this,point);
                 if (!victim) return true;
                 passed.Add(victim);
                 if (volleyHits == null || volleyHits.Add(victim))

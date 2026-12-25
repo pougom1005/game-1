@@ -10,11 +10,12 @@ namespace DarkFantasy
     {
         const int Segments = 40;
         [Min(.1f)] public float shieldRadius = .95f, windRadius = .72f;
-        [Tooltip("끝나기 전에 깜박이는 시간")]
+        [Tooltip("끝나기 전에 서서히 옅어지는 시간")]
         [Min(0)] public float warning = .6f;
         SkillEffect effect;
         WeaponController weapon;
         LineRenderer source;
+        Material plain;
         readonly List<LineRenderer> lines = new();
         AnimationCurve taper, trail, flat, disc;
         int used, order;
@@ -25,6 +26,7 @@ namespace DarkFantasy
             weapon = effect.Source.Owner.GetComponent<WeaponController>();
             source = GetComponent<LineRenderer>();
             source.useWorldSpace = false;
+            plain = source.sharedMaterial;
             order = source.sortingOrder;
             lines.Add(source);
             flat = AnimationCurve.Constant(0,1,1);
@@ -64,9 +66,10 @@ namespace DarkFantasy
             return next;
         }
 
-        void Arc(float radius,float from,float sweep,float width,Color color,AnimationCurve shape=null,float squash=1,float height=0)
+        void Arc(float radius,float from,float sweep,float width,Color color,AnimationCurve shape=null,float squash=1,float height=0,bool glow=false)
         {
             var line = Next();
+            line.sharedMaterial = glow ? EnemySparks.Glow : plain;
             line.positionCount = Segments+1;
             line.widthCurve = shape ?? flat;
             line.widthMultiplier = width*transform.lossyScale.x;
@@ -81,6 +84,7 @@ namespace DarkFantasy
         void Disc(float radius,Color color)
         {
             var line = Next();
+            line.sharedMaterial = plain;
             line.positionCount = Segments+1;
             line.widthCurve = disc;
             line.widthMultiplier = radius*2*transform.lossyScale.x;
@@ -98,7 +102,7 @@ namespace DarkFantasy
             if (effect.Source.Owner.InTown) order = TownController.Depth(transform.position.y)+40;
             float age = effect.Age, left = effect.Left;
             float alpha = Mathf.Clamp01(age/.08f);
-            if (left < warning) alpha *= .45f+.55f*Mathf.Abs(Mathf.Cos(left*Mathf.PI*5));
+            if (left < warning) alpha *= Mathf.Lerp(.25f,1,left/warning);
             if (data.Spins) Blade(data,alpha);
             else if (data.damageTakenScale < 1) Shield(data,age,alpha);
             else Wind(data,age,alpha);
@@ -110,10 +114,13 @@ namespace DarkFantasy
             Color ember = new(.42f,.07f,.09f,.6f), edge = new(.97f,.38f,.1f,.95f), core = new(1,.94f,.74f,1);
             // 실제 판정 반경
             Arc(data.radius,0,360,.035f,Fade(edge,.35f*alpha));
+            // 칼날을 감싸고 길게 따라오는 빛
+            Arc(data.radius*.80f,head,back*300,data.radius*.5f,Fade(edge,.22f*alpha),trail,glow:true);
             Arc(data.radius*.80f,head,back*250,data.radius*.36f,Fade(ember,alpha),trail);
             Arc(data.radius*.84f,head,back*200,data.radius*.24f,Fade(edge,alpha),trail);
             Arc(data.radius*.88f,head,back*150,data.radius*.10f,Fade(core,alpha),trail);
             Arc(data.radius*.52f,head+150,back*140,data.radius*.09f,Fade(edge,.55f*alpha),trail);
+            Arc(data.radius*.84f,head+180,back*150,data.radius*.18f,Fade(edge,.35f*alpha),trail,glow:true);
         }
 
         void Shield(Data.CommonSkillData data,float age,float alpha)
@@ -122,6 +129,7 @@ namespace DarkFantasy
             var tint = data.tint;
             // 반투명 원판 위에 테두리와 흐르는 빛을 얹는다.
             Disc(radius,Fade(tint,.06f*alpha));
+            Arc(radius,0,360,.32f,Fade(tint,.22f*alpha),glow:true);
             Arc(radius,0,360,.09f,Fade(tint,.85f*alpha));
             Arc(radius*.93f,age*140,110,.07f,Fade(Color.white,.8f*alpha),taper);
             Arc(radius*.93f,age*140+180,80,.05f,Fade(Color.white,.6f*alpha),taper);
@@ -134,6 +142,7 @@ namespace DarkFantasy
             for (int i=0;i<3;i++)
             {
                 float height = -.38f+i*.3f, radius = windRadius*(1-.14f*i);
+                Arc(radius,-age*620+i*130,190,.26f,Fade(tint,.28f*alpha),taper,.38f,height,true);
                 Arc(radius,-age*620+i*130,150,.085f,Fade(tint,.9f*alpha),taper,.38f,height);
                 Arc(radius,-age*620+i*130+180,110,.05f,Fade(Color.white,.75f*alpha),taper,.38f,height);
             }

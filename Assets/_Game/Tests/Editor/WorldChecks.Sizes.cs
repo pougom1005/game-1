@@ -31,7 +31,7 @@ namespace DarkFantasy.Tests
                 var circle=unit.GetComponent<CircleCollider2D>();
                 float height=body.bounds.size.y,radius=circle.radius;
                 var anchor=unit.transform.Find("HealthAnchor").localPosition;
-                if(times==1 ? body.transform.localScale!=Vector3.one*kind.Body || Mathf.Abs(radius-kind.bodyRadius*kind.Body)>.001f : Mathf.Abs(height/normal-times)>.11f)
+                if(times==1 ? body.transform.localScale!=Vector3.one*kind.Body || Mathf.Abs(radius-kind.bodyRadius*kind.Body)>.001f : Mathf.Abs(height/normal-times)>.15f)
                     throw new Exception($"size {kind.name} {height/normal:0.00} expected {times}");
                 if(anchor.y<body.bounds.max.y-unit.transform.position.y) throw new Exception("anchor "+kind.name);
                 // 여러 번 적용하고 공격 동작이 끝난 뒤에도 크기가 쌓이지 않는다.

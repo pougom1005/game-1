@@ -75,7 +75,7 @@ namespace DarkFantasy
                 if(p && !p.IsChildOf(district.transform)) p.position=center+(p.position-center)*k;
             districtSize=district.sprite.rect.size/PaintDensity;
             foreach(var o in district.GetComponentsInChildren<TownOccluder>())
-                o.GetComponent<SpriteRenderer>().sortingOrder=Depth(o.transform.position.y-o.region.height/(2*PaintDensity));
+                o.GetComponent<SpriteRenderer>().sortingOrder=Depth(o.transform.position.y-(o.region.height/2+o.foot)/PaintDensity);
             Physics2D.SyncTransforms();
         }
 

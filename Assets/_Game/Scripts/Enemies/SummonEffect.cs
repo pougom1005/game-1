@@ -40,6 +40,8 @@ namespace DarkFantasy
             var body=owner.GetComponentInChildren<SpriteRenderer>();
             var data=owner.Data;
             var size=data.sprite?data.sprite.bounds.size*owner.VisualScale:Vector3.one;
+            // 문양과 빛은 바닥 위에서 스스로 빛난다.
+            glyph.sharedMaterial=glow.sharedMaterial=wave.sharedMaterial=EnemySparks.Glow;
             width=size.x*grade.circle;
             height=size.y;
             // 떠 있는 몬스터도 소환진은 그림 아래쪽 바닥에 놓는다.

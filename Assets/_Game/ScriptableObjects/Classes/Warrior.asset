@@ -15,7 +15,7 @@ MonoBehaviour:
   id: warrior
   displayName: "\uC804\uC0AC"
   description: "\uCCA0\uAC80, \uBC29\uD328\uAC80, \uB300\uAC80 \uAC00\uC6B4\uB370 \uD558\uB098\uB97C \uACE8\uB77C \uC2F8\uC6B0\uB294 \uADFC\uC811 \uC804\uC0AC."
-  icon: {fileID: 21300000, guid: 387bbb1c7f8ee3d41adf405ad50ed372, type: 3}
+  icon: {fileID: 21300000, guid: 7072642350cf4cf28c1a8f12d01b0246, type: 3}
   motion: {fileID: 11400000, guid: 9df256bca9f5a0946b6caf9e32c92dfe, type: 2}
   baseStats:
     maxHealth: 100

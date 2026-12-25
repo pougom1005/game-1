@@ -18,6 +18,7 @@ namespace DarkFantasy.Data
         [Tooltip("서 있는 그림을 한 바퀴 돌리는 시간"),Min(.1f)] public float breath=1.2f;
         [Tooltip("걷는 그림을 한 바퀴 돌리는 동안 나아가는 거리"),Min(.1f)] public float stride=2.4f;
         [Tooltip("쓰러진 그림. 비워 두면 기본 그림 그대로 사라진다.")] public Sprite down;
+        [Tooltip("일반 몬스터를 정예로 올릴 때 바꿔 쓰는, 픽셀 크기가 맞는 큰 그림의 모션")] public EnemyMotionData elite;
         public Clip[] clips=Array.Empty<Clip>();
 
         public static Sprite At(Sprite[] frames,float t)=>frames==null || frames.Length==0?null:frames[Mathf.Clamp((int)(t*frames.Length),0,frames.Length-1)];

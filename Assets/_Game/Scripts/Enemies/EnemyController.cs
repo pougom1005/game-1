@@ -93,6 +93,7 @@ namespace DarkFantasy
             }
             if((data.aura.a>0 || data.rageBelow>0) && !GetComponent<EnemyAura>()) gameObject.AddComponent<EnemyAura>();
             if(data.Element!=ElementTag.NonElemental && !GetComponent<EnemyElementFx>()) gameObject.AddComponent<EnemyElementFx>();
+            if(!GetComponent<EnemyFlashFx>()) gameObject.AddComponent<EnemyFlashFx>();
             if(data.fenrir && !GetComponent<FenrirBoss>()) gameObject.AddComponent<FenrirBoss>();
             if(data.slimeKing && !GetComponent<SlimeKingBoss>()) gameObject.AddComponent<SlimeKingBoss>();
             if(data.goblinBoss && !GetComponent<GoblinBoss>()) gameObject.AddComponent<GoblinBoss>();

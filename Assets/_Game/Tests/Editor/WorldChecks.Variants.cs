@@ -35,7 +35,7 @@ namespace DarkFantasy.Tests
             var E=ElementTag.Earth;var N=ElementTag.Nature;var H=ElementTag.Light;var D=ElementTag.Darkness;
             var elements=new Dictionary<string,ElementTag[]>
             {
-                ["Slime"]=new[]{F,N,I,L},["Golem"]=new[]{F,I,L,E,D},["Wolf"]=new[]{F,I,D},["Bat"]=new[]{N,D},["Spirit"]=new[]{F,W,A,L,H,D}
+                ["Slime"]=new[]{F,N,I,L,D},["Golem"]=new[]{F,I,L,E,D},["Wolf"]=new[]{F,I,D},["Bat"]=new[]{N,D},["Spirit"]=new[]{F,W,A,L,H,D}
             };
             var works=new Dictionary<string,string[]>
             {
@@ -69,8 +69,8 @@ namespace DarkFantasy.Tests
                 if(d.Element==ElementTag.NonElemental && d.status || d.status && d.status.element!=d.Element) throw new Exception("status "+d.name);
                 pictures.AddRange(new[]{d.sprite,d.windupPose,d.strikePose});
             }
-            Require(Beasts().Length==31 && pictures.All(p=>p) && pictures.Distinct().Count()==93 && forms.Select(f=>f.id).Distinct().Count()==forms.Length,
-                "8 races with one variant type each, 31 new monsters with 93 own pictures, poison uses the grass element");
+            Require(Beasts().Length==32 && pictures.All(p=>p) && pictures.Distinct().Count()==96 && forms.Select(f=>f.id).Distinct().Count()==forms.Length,
+                "8 races with one variant type each, 32 new monsters with 96 own pictures, poison uses the grass element");
 
             // 잘못 등록한 데이터를 넣어도 허용되지 않은 변이는 나오지 않는다.
             var rng=new System.Random(11);
@@ -224,7 +224,7 @@ namespace DarkFantasy.Tests
             }
             var statuses=new (string who,StatusEffectType type)[]{("SlimeFire",StatusEffectType.Burn),("WolfFire",StatusEffectType.Burn),("SlimePoison",StatusEffectType.Poison),("BatPoison",StatusEffectType.Poison),
                 ("SlimeIce",StatusEffectType.Slow),("GolemIce",StatusEffectType.Slow),("WolfFrost",StatusEffectType.Slow),("SlimeStorm",StatusEffectType.Shock),("GolemStorm",StatusEffectType.Shock),("SpiritWater",StatusEffectType.Pressure),
-                ("GolemEarth",StatusEffectType.Collapse),("GolemDark",StatusEffectType.Curse),("WolfShadow",StatusEffectType.Curse),("SpiritDark",StatusEffectType.Curse)};
+                ("GolemEarth",StatusEffectType.Collapse),("SlimeDark",StatusEffectType.Curse),("GolemDark",StatusEffectType.Curse),("WolfShadow",StatusEffectType.Curse),("SpiritDark",StatusEffectType.Curse)};
             foreach(var (who,type) in statuses)
             {
                 hero.RestoreFull();hero.Effects.Clear();

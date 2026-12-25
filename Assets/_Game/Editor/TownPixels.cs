@@ -8,7 +8,9 @@ namespace DarkFantasy.EditorTools
     internal sealed class TownPixels
     {
         const string Path="Assets/_Game/Art/TownDistrict.png";
+        const string PartsPath="Assets/_Game/Art/TownParts.png", LayoutPath="Assets/_Game/Editor/TownLayout.txt";
         const float Ppu=35;
+        readonly Texture2D parts;
         readonly Sprite art;
         readonly Transform root;
         public TownPixels(TownController town)
@@ -18,7 +20,7 @@ namespace DarkFantasy.EditorTools
             importer.spriteImportMode=SpriteImportMode.Single;
             importer.spritePixelsPerUnit=Ppu;
             importer.maxTextureSize=2048;
-            importer.filterMode=FilterMode.Point;
+            importer.filterMode=FilterMode.Bilinear;
             importer.mipmapEnabled=false;
             importer.isReadable=true;
             importer.textureCompression=TextureImporterCompression.Uncompressed;
@@ -29,6 +31,17 @@ namespace DarkFantasy.EditorTools
             settings.spriteGenerateFallbackPhysicsOutline=false;
             importer.SetTextureSettings(settings);
             importer.SaveAndReimport();
+            var numbers=(TextureImporter)AssetImporter.GetAtPath(PartsPath);
+            numbers.textureType=TextureImporterType.Default;
+            numbers.sRGBTexture=false;
+            numbers.maxTextureSize=2048;
+            numbers.filterMode=FilterMode.Point;
+            numbers.mipmapEnabled=false;
+            numbers.isReadable=true;
+            numbers.textureCompression=TextureImporterCompression.Uncompressed;
+            numbers.npotScale=TextureImporterNPOTScale.None;
+            numbers.SaveAndReimport();
+            parts=AssetDatabase.LoadAssetAtPath<Texture2D>(PartsPath);
             art=AssetDatabase.LoadAssetAtPath<Sprite>(Path);
             if(!art || art.rect.width!=1671 || art.rect.height!=941) throw new Exception("Town artwork dimensions changed");
             root=new GameObject("Town District").transform;
@@ -47,45 +60,35 @@ namespace DarkFantasy.EditorTools
             box.size=new Vector2(right-left,bottom-top)/Ppu;
         }
 
-        // Each row gives y, left and right edge. The last row is the depth baseline.
-        public void Slice(string name,params int[] rows)
+        // 배치표의 물체마다 앞가림 조각과 발밑의 충돌 상자를 만든다.
+        public void Objects()
         {
-            int left=int.MaxValue,right=0,top=rows[0],bottom=rows[^3];
-            for(int i=0;i<rows.Length;i+=3)
+            foreach(var line in System.IO.File.ReadAllLines(LayoutPath))
             {
-                left=Math.Min(left,rows[i+1]);
-                right=Math.Max(right,rows[i+2]);
+                if(line.Length==0 || line[0]=='#') continue;
+                var f=line.Split(' ');
+                int N(int i)=>int.Parse(f[i],System.Globalization.CultureInfo.InvariantCulture);
+                string name=f[0].Replace('_',' ');
+                int left=N(2),top=N(3),right=N(4),bottom=N(5),foot=N(6),depth=N(7),center=N(9),width=N(10);
+                float part=float.Parse(f[8],System.Globalization.CultureInfo.InvariantCulture);
+                // 숲 가장자리의 나무와 바위도 밑동은 막는다.
+                if(depth==0 && name is ("Tree" or "Rock" or "Flowers")) { depth=12;part=.4f; }
+                if(depth>0)
+                {
+                    int half=Mathf.Max(6,(int)(width*part/2));
+                    Box(name,center-half,foot-depth,center+half,foot);
+                }
+                var slice=new GameObject(name+" foreground").AddComponent<TownOccluder>();
+                slice.transform.SetParent(root,false);
+                slice.transform.position=At((left+right)*.5f,(top+bottom)*.5f);
+                slice.source=art;
+                slice.region=new Rect(left,art.rect.height-bottom,right-left,bottom-top);
+                slice.outline=Array.Empty<Vector2>();
+                slice.parts=parts;
+                slice.part=N(1);
+                slice.foot=foot-bottom;
+                slice.GetComponent<SpriteRenderer>().sortingOrder=TownController.Depth(At(0,foot).y);
             }
-            var slice=new GameObject(name+" foreground").AddComponent<TownOccluder>();
-            slice.transform.SetParent(root,false);
-            slice.transform.position=At((left+right)*.5f,(top+bottom)*.5f);
-            slice.source=art;
-            slice.region=new Rect(left,art.rect.height-bottom,right-left,bottom-top);
-            slice.outline=new Vector2[rows.Length/3*2];
-            for(int i=0;i<rows.Length;i+=3)
-            {
-                slice.outline[i/3*2]=new(rows[i+1]-left,bottom-rows[i]);
-                slice.outline[i/3*2+1]=new(rows[i+2]-left,bottom-rows[i]);
-            }
-            slice.GetComponent<SpriteRenderer>().sortingOrder=TownController.Depth(At(0,bottom).y);
-        }
-        public void Prop(string name,int x,int y,int width,int height,int depth)
-        {
-            int half=width/2;
-            Box(name,x-half,y-depth,x+half,y);
-            Slice(name,y-height,x-half+2,x+half-2,y-height+5,x-half,x+half,y,x-half,x+half);
-        }
-        public void House(int l,int t,int r,int b)
-        {
-            int mid=(l+r)/2;
-            Box("House",l+5,b-(b-t)/3,r-5,b);
-            Slice("House",t,mid-9,mid+9,t+12,l+15,r-15,(t+b)/2,l,r,b,l+4,r-4);
-        }
-        public void Tree(int x,int y,int width,int height)
-        {
-            int d=width/2;
-            Box("Tree",x-13,y-16,x+13,y);
-            Slice("Tree",y-height,x-d/3,x+d/3,y-height+17,x-d,x+d,y-30,x-d,x+d,y-16,x-13,x+13,y,x-7,x+7);
         }
     }
 }

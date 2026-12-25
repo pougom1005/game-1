@@ -22,11 +22,9 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 9c7ab44ab53adee428fe4bb7a3037642, type: 3}
   - {fileID: 21300000, guid: 898dd2caf82461f4db3a305c0d26b033, type: 3}
   - {fileID: 21300000, guid: 7ed60144a9343034b9600d76a34ce7ad, type: 3}
-  - {fileID: 21300000, guid: c40cf7b3c71496d43a53ac92dbf2eace, type: 3}
-  - {fileID: 21300000, guid: 00feb42e2c2770a40928578a69b5c7f3, type: 3}
   breath: 1.6
   stride: 2.6
-  down: {fileID: 0}
+  down: {fileID: 21300000, guid: dfa10874d7e14140bb336085e888478f, type: 3}
   clips:
   - title: "\uB3CC\uC9C4"
     ready:

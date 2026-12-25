@@ -53,6 +53,34 @@ namespace DarkFantasy
             weaponHolder.position += Vector3.up*height;
             if (Offhand && stats.Health.FinalDamageScale>=1) Offhand.transform.position += Vector3.up*height;
         }
+        // 칼을 치켜드는 정도. 준비 동작이 끝나면 1이다.
+        internal float Raised => !striking ? 0 : Sweep>=0 ? 1 : Mathf.Clamp01((Time.time-began)*speed/Mathf.Max(.0001f,Windup));
+        // 손잡이를 쥔 자리. 판정과 관계없이 그림만 옮긴다.
+        internal Vector2 Grip
+        {
+            get => weaponHolder.position-weaponHolder.right*Equipped.gripToCenter;
+            set => weaponHolder.position=(Vector3)value+weaponHolder.right*Equipped.gripToCenter;
+        }
+        internal Vector2 BladeWay => weaponHolder.right;
+        // 앞뒤로 벨 때 칼을 눕혀 보인다. way의 길이가 1보다 짧으면 화면 안팎을 향한 만큼 칼이 짧아 보인다.
+        internal void Wield(Vector2 grip,Vector2 way)
+        {
+            float length=way.magnitude;
+            weaponHolder.rotation = Quaternion.Euler(0,0,Mathf.Atan2(way.y,way.x)*Mathf.Rad2Deg);
+            weaponHolder.position = grip+way*Equipped.gripToCenter;
+            if (Blade) Blade.transform.localScale = new Vector3(length,1,1);
+        }
+        // 방패를 팔에 붙인다. 보호막으로 앞을 막는 동안에는 막는 자세를 그대로 둔다.
+        internal void Brace(Vector2 at)
+        {
+            if (Offhand && stats.Health.FinalDamageScale>=1) Offhand.transform.position=at;
+        }
+        // 뒷모습일 때는 앞에 든 무기와 방패가 몸에 가려진다. 칼의 앞뒤 한 자리씩은 팔과 주먹이 쓴다.
+        internal void Tuck(SpriteRenderer body,bool behind)
+        {
+            if (Blade) Blade.sortingOrder = behind ? body.sortingOrder-3 : body.sortingOrder+2;
+            if (Offhand) Offhand.sortingOrder = behind ? body.sortingOrder-1 : body.sortingOrder+4;
+        }
         public Vector2 Heading => heading;
         public float Facing => facing;
         public SpriteRenderer Blade { get; private set; }
@@ -113,7 +141,8 @@ namespace DarkFantasy
                 {
                     Offhand.sharedMaterial = Blade.sharedMaterial;
                     Offhand.sortingLayerID = Blade.sortingLayerID;
-                    Offhand.sortingOrder = Blade.sortingOrder+1;
+                    // 사이의 한 자리는 칼을 쥔 팔이 쓴다.
+                    Offhand.sortingOrder = Blade.sortingOrder+2;
                 }
             }
             ResetPose();
@@ -325,6 +354,7 @@ namespace DarkFantasy
         void Place(float angle,Vector3 hand,float distance)
         {
             weaponHolder.rotation = Quaternion.Euler(0,0,angle);
+            if (Blade) Blade.transform.localScale = Vector3.one;
             weaponHolder.position = transform.position + hand + weaponHolder.right*distance;
         }
 

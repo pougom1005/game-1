@@ -36,6 +36,7 @@ MonoBehaviour:
   handOffset: {x: 0.34, y: -0.18}
   idleAngle: 62
   gripToCenter: 0.63
+  twoHanded: 1
   customMotion: 1
   windup: 0.2
   swing: 0.16

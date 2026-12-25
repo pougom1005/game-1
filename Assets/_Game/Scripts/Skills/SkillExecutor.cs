@@ -13,6 +13,7 @@ namespace DarkFantasy
                 case SkillExecution.Chain:
                     if (!cast.Target) return false;
                     // 첫 적중만 처리하고 연쇄 횟수와 중복 방지는 감전 시스템에 맡긴다.
+                    SkillBolt.Show(skill.Owner.GetComponentInChildren<SpriteRenderer>(), cast.Origin, cast.Target.transform.position, d.tint);
                     Hit(skill, cast.Target);
                     break;
                 case SkillExecution.SelfBuff:
