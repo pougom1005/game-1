@@ -7,7 +7,7 @@ namespace DarkFantasy
     public sealed class CaveSurface:MonoBehaviour
     {
         // 바닥 1픽셀이 화면 2픽셀이 되어 전사 그림과 픽셀 크기가 같다.
-        const int Unit=20,PW=CaveLayout.TileW*Unit,PH=CaveLayout.TileH*Unit;
+        const int Unit=26,PW=CaveLayout.TileW*Unit,PH=CaveLayout.TileH*Unit;
         Texture2D texture;
         Sprite sprite;
         // 상하좌우가 이어지는 암벽 원본. 방과 바깥 영역이 같은 픽셀을 써서 경계가 드러나지 않는다.
@@ -36,13 +36,14 @@ namespace DarkFantasy
         // 길이 없는 바깥 영역 전체를 테마 암벽으로 채운다. 크기는 원본 무늬의 홀수 배로 맞춘다.
         public void FillOutside(DungeonThemeData theme,Material material,Vector2Int cells)
         {
-            const int gx=PW/20,gy=PH/16;
+            const int cell=Unit,gx=PW/cell,gy=CaveLayout.TileH*5/4;
+            static int Line(int j)=>j*PH/gy;
             var rng=new System.Random(theme.id.Length*7717+theme.id[0]*131+theme.id[^1]);
             var points=new Vector2Int[gx,gy];
             var tone=new int[gx,gy];
             for(int j=0;j<gy;j++) for(int i=0;i<gx;i++)
             {
-                points[i,j]=new Vector2Int(i*20+rng.Next(3,17),j*16+rng.Next(3,13));
+                points[i,j]=new Vector2Int(i*cell+rng.Next(4,22),Line(j)+rng.Next(4,17));
                 tone[i,j]=rng.Next(100)<7?-1:rng.Next(52,86);
             }
             rock=new Color32[PW*PH];
@@ -51,7 +52,7 @@ namespace DarkFantasy
             {
                 int best=int.MaxValue,second=int.MaxValue,shade=0;
                 Vector2Int delta=default;
-                int cx=x/20,cy=y/16;
+                int cx=x/cell,cy=y*gy/PH;
                 for(int b=-1;b<=1;b++) for(int a=-1;a<=1;a++)
                 {
                     int i=cx+a,j=cy+b;
@@ -62,11 +63,11 @@ namespace DarkFantasy
                     else if(d<second) second=d;
                 }
                 bool vein=shade<0;
-                float value=(vein?74:shade)+delta.y*2.1f-delta.x*1.05f;
-                if(second-best<24) value*=.45f;
-                else if(second-best<54 && delta.y>0) value+=20;
+                float value=(vein?74:shade)+delta.y*1.6f-delta.x*.8f;
+                if(second-best<40) value*=.45f;
+                else if(second-best<90 && delta.y>0) value+=20;
                 var c=new Color(value/255f,value/258f,value/240f)*light;
-                if(vein && best<7) c=Color.Lerp(c,accent,.65f);
+                if(vein && best<12) c=Color.Lerp(c,accent,.65f);
                 c.a=1;
                 rock[y*PW+x]=c;
             }
@@ -92,20 +93,20 @@ namespace DarkFantasy
         // 크고 낮은 대비의 암반 조각과 균열, 잔돌로 자연 동굴 바닥을 만든다.
         void PaintGround(Color light)
         {
-            const int gx=PW/40,gy=PH/40;
+            const int cell=Unit*2,gx=PW/cell,gy=PH/cell;
             var rng=new System.Random(4021);
             var points=new Vector2Int[gx,gy];
             var tone=new int[gx,gy];
             for(int j=0;j<gy;j++) for(int i=0;i<gx;i++)
             {
-                points[i,j]=new Vector2Int(i*40+rng.Next(3,37),j*40+rng.Next(3,37));
+                points[i,j]=new Vector2Int(i*cell+rng.Next(4,48),j*cell+rng.Next(4,48));
                 tone[i,j]=rng.Next(27,37);
             }
             ground=new Color32[PW*PH];
             for(int y=0;y<PH;y++) for(int x=0;x<PW;x++)
             {
                 int best=int.MaxValue,second=int.MaxValue,value=0;
-                int cx=x/40,cy=y/40;
+                int cx=x/cell,cy=y/cell;
                 for(int b=-1;b<=1;b++) for(int a=-1;a<=1;a++)
                 {
                     int i=cx+a,j=cy+b,wi=(i+gx)%gx,wj=(j+gy)%gy;
@@ -116,8 +117,8 @@ namespace DarkFantasy
                     else if(d<second) second=d;
                 }
                 int speck=rng.Next(100);
-                if(second-best<38) value-=9;
-                else if(second-best<110) value+=3;
+                if(second-best<64) value-=9;
+                else if(second-best<186) value+=3;
                 value+=speck<4?8:speck<10?-6:speck%3-1;
                 ground[y*PW+x]=new Color(value/255f,value/250f,value/232f)*light;
                 ground[y*PW+x].a=255;
@@ -151,12 +152,12 @@ namespace DarkFantasy
                     {
                         int dx=left?x:right?Unit-1-x:99,dy=up?Unit-1-y:down?y:99;
                         int k=(j*Unit+y)*width+i*Unit+x,from=lines[j*Unit+y]+columns[i*Unit+x];
-                        if(dx+dy<4) { pixels[k]=Shade(source.rock[from],up?.55f:.95f);continue; }
-                        int shadow=up?Mathf.Max(0,8-(Unit-1-y)):0;
-                        if(left) shadow=Mathf.Max(shadow,4-x);
-                        if(right) shadow=Mathf.Max(shadow,4-(Unit-1-x));
+                        if(dx+dy<5) { pixels[k]=Shade(source.rock[from],up?.55f:.95f);continue; }
+                        int shadow=up?Mathf.Max(0,10-(Unit-1-y)):0;
+                        if(left) shadow=Mathf.Max(shadow,5-x);
+                        if(right) shadow=Mathf.Max(shadow,5-(Unit-1-x));
                         if(shadow<=0) continue;
-                        pixels[k]=ground!=null?Shade(ground[from],1-shadow*17/255f):new Color32(0,0,0,(byte)(17*shadow));
+                        pixels[k]=ground!=null?Shade(ground[from],1-shadow*14/255f):new Color32(0,0,0,(byte)(14*shadow));
                     }
                     continue;
                 }
@@ -170,11 +171,11 @@ namespace DarkFantasy
                 {
                     int k=(j*Unit+y)*width+i*Unit+x,from=lines[j*Unit+y]+columns[i*Unit+x];
                     int dx=!left?x:!right?Unit-1-x:99,dy=!up?Unit-1-y:!down?y:99;
-                    if(dx+dy<3) continue;
+                    if(dx+dy<4) continue;
                     float value=level;
-                    if(!down && y<11) value*=y<3?.32f:.62f;
-                    else if(!down && y<14) value*=1.5f;
-                    if(!up && y>=Unit-3) value*=1.45f;
+                    if(!down && y<14) value*=y<4?.32f:.62f;
+                    else if(!down && y<18) value*=1.5f;
+                    if(!up && y>=Unit-4) value*=1.45f;
                     if(!left && x<1 || !right && x>=Unit-1) value*=.45f;
                     pixels[k]=Shade(source.rock[from],value);
                 }
@@ -184,7 +185,7 @@ namespace DarkFantasy
             foreach(var prop in map.decor)
             {
                 if(theme.decoration) { Decorate(map,prop,theme,material);continue; }
-                var size=new Vector2Int(rng.Next(7,12),rng.Next(6,11));
+                var size=new Vector2Int(rng.Next(9,16),rng.Next(8,15));
                 Paint(pixels,width,prop.Kind,prop.Cell*Unit+new Vector2Int(rng.Next(0,Unit-size.x),rng.Next(0,Unit-size.y)),size,theme,rng);
             }
             Show(pixels,width,height,"Cave rock",-3,material,Vector2.zero);

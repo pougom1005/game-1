@@ -25,10 +25,10 @@ MonoBehaviour:
   warningSeconds: 0.95
   trait: "\uB3CC\uC9C4 \xB7 2\uC5F0 \uD560\uD034\uAE30 \xB7 \uC810\uD504 \uB0B4\uB824\uCC0D\uAE30 \xB7 \uCCB4\uB825 70/50/30% \uBCC0\uD654"
   id: fenrir
-  displayName: "\uBD09\uC778\uB41C \uD39C\uB9AC\uB974"
-  description: "\uB9C8\uBC95 \uC0AC\uC2AC \uAE00\uB808\uC774\uD504\uB2C8\uB974\uC5D0 \uBB36\uC778 \uAC70\uB300\uD55C \uAC80\uC740 \uB291\uB300. \uBB36\uC778 \uCC44\uB85C\uB3C4 \uD0DC\uC591\uC744 \uC0BC\uD0A4\uB824 \uD55C\uB2E4."
-  icon: {fileID: 21300000, guid: 346e95f1b7cbcc34f8977757c1f50916, type: 3}
-  sprite: {fileID: 21300000, guid: 346e95f1b7cbcc34f8977757c1f50916, type: 3}
+  displayName: "\uBD09\uC778\uB41C \uB291\uB300"
+  description: "\uB9C8\uBC95 \uC0AC\uC2AC\uC5D0 \uBB36\uC778 \uAC70\uB300\uD55C \uAC80\uC740 \uB291\uB300. \uBB36\uC778 \uCC44\uB85C\uB3C4 \uD0DC\uC591\uC744 \uC0BC\uD0A4\uB824 \uD55C\uB2E4."
+  icon: {fileID: 21300000, guid: ca6536b6c07f472408a7a7fe417a7b89, type: 3}
+  sprite: {fileID: 21300000, guid: ca6536b6c07f472408a7a7fe417a7b89, type: 3}
   bodyRadius: 0.7
   prefab: {fileID: 8041143813269201064, guid: 97489277980776d4586a106fae76cedb, type: 3}
   rank: 2
@@ -51,8 +51,8 @@ MonoBehaviour:
   motion: 4
   weapon: {fileID: 0}
   projectile: {fileID: 0}
-  windupPose: {fileID: 21300000, guid: ec09ba44e3d5d8045a112edb45f6f98d, type: 3}
-  strikePose: {fileID: 21300000, guid: 30ec184c7a5b14b4dad7af0b9654806a, type: 3}
+  windupPose: {fileID: 21300000, guid: 6383c8bc7f9779b4fb022978508d23e6, type: 3}
+  strikePose: {fileID: 21300000, guid: e8a813b2630f3c942808a18c9564dd91, type: 3}
   swing: {r: 1, g: 0.42, b: 0.32, a: 1}
   attackAngle: 220
   shotWidth: 1
@@ -153,7 +153,7 @@ MonoBehaviour:
     poolDamage: 0.2
     poolColor: {r: 0, g: 0, b: 0, a: 0}
     bolt: 0
-  - title: "\uAE00\uB808\uC774\uD504\uB2C8\uB974\uC758 \uADE0\uC5F4"
+  - title: "\uC0AC\uC2AC\uC758 \uADE0\uC5F4"
     shape: 2
     motion: 11
     range: 2
@@ -187,7 +187,7 @@ MonoBehaviour:
   fenrir: {fileID: 11400000, guid: 58fad1e4184356a459bf44b6b09fe2c1, type: 2}
   slimeKing: {fileID: 0}
   goblinBoss: {fileID: 0}
-  frames: {fileID: 0}
+  frames: {fileID: 11400000, guid: 792827ca1a1ab6d4ab05a2b224ab8de9, type: 2}
   tactic: 0
   basicWeight: 0
   basicTitle: 

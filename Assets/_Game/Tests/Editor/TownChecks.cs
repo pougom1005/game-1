@@ -148,13 +148,13 @@ namespace DarkFantasy.Tests
             var map=town.district;
             var size=town.DistrictBounds.size;
             Require(Mathf.Abs(size.x-1671f/40)<.01f && Mathf.Abs(size.y-941f/40)<.01f,"district "+size);
-            Require(sprite.sprite.rect.size==new Vector2(64,64) && sprite.sprite.pixelsPerUnit==40 &&
+            Require(sprite.sprite.rect.size==new Vector2(86,84) && sprite.sprite.pixelsPerUnit==52 &&
                 Mathf.Abs(sprite.sprite.bounds.min.y+8.5f/14)<.001f,"hero size "+sprite.bounds.size);
             Require(town.Nearest==null && !TextHas("F - "),"hidden prompt");
             Require(hero.GetComponent<WeaponController>().InTown && hero.GetComponent<SkillController>().InTown && hero.GetComponent<SkillController>().Slots.Used==0,"town combat mode");
             var overlays=Object.FindObjectsByType<TownOccluder>();
             Require(overlays.Length>100 && overlays.All(o=>o.GetComponent<SpriteRenderer>().sprite),"foreground "+overlays.Length);
-            Require(map.sprite.texture.filterMode==FilterMode.Point && map.sprite.texture.mipmapCount==1,"point filtering");
+            Require(map.sprite.texture.filterMode==FilterMode.Bilinear && map.sprite.texture.mipmapCount==1,"smooth filtering for the enlarged painting");
             Require(town.skills.Length>0 && town.monsters.Length>0 && town.relics.Length>0 && town.synergies.Length>0,"catalog references");
             CheckPaths(town);
             var pos=body.position;

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DarkFantasy
 {
-    // 글레이프니르에서 떨어지는 마법 파편 하나. 예고 그림과 피해 판정이 같은 EnemyStrike를 쓴다.
+    // 사슬에서 떨어지는 마법 파편 하나. 예고 그림과 피해 판정이 같은 EnemyStrike를 쓴다.
     // 만든 보스가 쓰러지면 피해를 주지 않고 바로 사라진다.
     [DefaultExecutionOrder(46)]
     public sealed class FallingShard : MonoBehaviour

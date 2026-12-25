@@ -24,10 +24,10 @@ namespace DarkFantasy
                     float t=(top-y-.5f)/(top-bottom);
                     float left=Mathf.Lerp(outline[i].x,outline[i+2].x,t);
                     float right=Mathf.Lerp(outline[i+1].x,outline[i+3].x,t);
-                    for(int x=0;x<w;x++) if(x<left || x>=right) pixels[y*w+x]=Color.clear;
+                    for(int x=0;x<w;x++) if(x<left || x>=right) pixels[y*w+x].a=0;
                 }
             }
-            masked=new Texture2D(w,h,TextureFormat.RGBA32,false){filterMode=FilterMode.Point};
+            masked=new Texture2D(w,h,TextureFormat.RGBA32,false){filterMode=source.texture.filterMode,wrapMode=TextureWrapMode.Clamp};
             masked.SetPixels(pixels);masked.Apply(false,true);
             slice=Sprite.Create(masked,new Rect(0,0,w,h),Vector2.one*.5f,source.pixelsPerUnit,0,SpriteMeshType.FullRect);
             GetComponent<SpriteRenderer>().sprite=slice;

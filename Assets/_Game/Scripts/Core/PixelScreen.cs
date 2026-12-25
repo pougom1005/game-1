@@ -7,21 +7,21 @@ using UnityEngine.Rendering.Universal;
 
 namespace DarkFantasy
 {
-    // 세계를 세로 270픽셀(16:9에서 480×270)로 그린 뒤 창 크기로 또렷하게 확대한다.
+    // 세계를 세로 360픽셀(16:9에서 640×360)로 그린 뒤 창 크기로 또렷하게 확대한다.
     // 카메라의 화면 좌표는 창 크기 그대로라서 마우스 조준과 화면 UI는 영향을 받지 않는다.
     public static class PixelScreen
     {
-        public const int Height=270;
+        public const int Height=360;
         // 캐릭터와 몬스터 원화의 1픽셀이 화면의 1픽셀이 되는 밀도.
-        public const float PixelsPerUnit=40;
-        // 카메라 Size. 16:9에서 보이는 범위는 12×6.75 유닛이다.
+        public const float PixelsPerUnit=52;
+        // 카메라 Size. 16:9에서 보이는 범위는 약 12.3×6.9 유닛이다.
         public const float Lens=Height/(2*PixelsPerUnit);
 
         static UniversalRenderPipelineAsset scaled;
         static float original;
         static SharpPass sharp;
 
-        // 창 높이에 곱해 정확히 270줄이 되는 배율. URP가 소수점 아래를 버리므로 조금 더한다.
+        // 창 높이에 곱해 정확히 360줄이 되는 배율. URP가 소수점 아래를 버리므로 조금 더한다.
         public static float Scale(int windowHeight) => windowHeight<=Height ? 1 : (Height+.01f)/windowHeight;
 
         public static float Snap(float value) => Mathf.Round(value*PixelsPerUnit)/PixelsPerUnit;

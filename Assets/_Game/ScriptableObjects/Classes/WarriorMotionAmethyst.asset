@@ -20,7 +20,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: d345ea0d98efbec43b40dcd4b7d8aa49, type: 3}
   - {fileID: 21300000, guid: fb5cb818221292043bb744eb7826bad1, type: 3}
   - {fileID: 21300000, guid: 8ed48ddeb415a7842930658bc558c9f3, type: 3}
-  lift: 000000000000000002000000000000000000000002000000i
+  lift: 000000000000000003000000000000000000000003000000i
   stride: 2.4
   dash: {fileID: 21300000, guid: aaf5f51474cf61a4dad7cded60e7dcbb, type: 3}
   windup:

@@ -129,6 +129,37 @@ namespace DarkFantasy.Tests
             Require(count.Count==5 && count.Values.All(n=>n>=3),"spawned by grade, clear of walls and each other: "+string.Join(" ",count.Select(c=>c.Key+" "+c.Value)));
         }
 
+        // 보스는 플레이어나 다른 몬스터가 몸으로 밀고 무기로 쳐도 제자리를 지킨다. 일반 몬스터는 그대로 밀린다.
+        static IEnumerator BossStands()
+        {
+            yield return Stand();
+            var kinds=UnityEditor.AssetDatabase.FindAssets("t:EnemyData",new[]{"Assets/_Game/ScriptableObjects"})
+                .Select(g=>UnityEditor.AssetDatabase.LoadAssetAtPath<EnemyData>(UnityEditor.AssetDatabase.GUIDToAssetPath(g)))
+                .Where(k=>k.prefab && (k.Unmovable || k.name=="GoblinWarrior")).ToArray();
+            float worst=0,plain=0;
+            foreach(var kind in kinds)
+            {
+                Place(middle+Vector2.left*(kind.Radius+1));
+                var unit=Foe(kind,middle,m.Hero);
+                unit.GetComponent<EnemyAI>().enabled=false;
+                var move=unit.GetComponent<EnemyMovement>();
+                yield return Frames(2);
+                Vector2 start=unit.transform.position;
+                var walk=m.Body.GetComponent<PlayerMovement>();
+                walk.enabled=false;
+                if(kind.Unmovable) move.Knockback(Vector2.right,2,.1f);
+                for(int i=0;i<60;i++) { move.Stop();m.Body.linearVelocity=Vector2.right*6;m.Hero.RestoreFull();yield return null; }
+                walk.enabled=true;
+                float moved=((Vector2)unit.transform.position-start).magnitude;
+                if(kind.Unmovable) { worst=Mathf.Max(worst,moved);if(moved>.06f) throw new Exception($"{kind.name} pushed {moved:0.00}"); }
+                else plain=moved;
+                Object.Destroy(unit.gameObject);
+                yield return Frames(2);
+            }
+            if(plain<.5f) throw new Exception("normal monsters no longer pushed "+plain);
+            Debug.Log($"WORLD OK {kinds.Length-1} bosses hold their ground: moved at most {worst:0.000}, a normal goblin {plain:0.0}");
+        }
+
         // 여러 방에서 가장 먼 자리의 플레이어까지 벽에 끼이지 않고 다가온다.
         static IEnumerator SizedChase()
         {

@@ -6,7 +6,7 @@ namespace DarkFantasy
     public sealed partial class TownController
     {
         [Header("마을 확장")]
-        [Tooltip("마을의 넓이. 1이면 원화를 화면 픽셀에 맞춰 그대로 쓰고, 2 이상이면 건물 사이를 그만큼 벌려 다시 배치한다."),Range(1,3)] public float districtScale=1;
+        [Tooltip("마을의 넓이. 1이면 원화의 배치를 그대로 쓰고, 2 이상이면 건물 사이를 그만큼 벌려 다시 배치한다."),Range(1,3)] public float districtScale=1;
         [Tooltip("원화 대비 중앙 광장의 가로·세로 배율"),Range(2,2.6f)] public float squareScale=2.5f;
         [Tooltip("광장과 시설을 잇는 큰길의 폭(유닛)"),Range(3,6)] public float roadWidth=4.4f;
         [Tooltip("외곽을 도는 길의 폭(유닛)"),Range(2,5)] public float laneWidth=2.8f;
@@ -60,19 +60,22 @@ namespace DarkFantasy
             }
         }
 
-        // 원화 1픽셀이 화면 1픽셀이 되도록 마을 전체의 크기만 맞춘다.
+        // 원화의 몇 픽셀을 1유닛으로 볼지 정한다. 건물과 전사의 크기 비율이 이 값으로 정해진다.
+        public const float PaintDensity=40;
+
+        // 화면 해상도와 관계없이 마을 전체를 같은 유닛 크기로 맞춘다.
         void FitDistrict(float ppu)
         {
-            float k=ppu/PixelScreen.PixelsPerUnit;
+            float k=ppu/PaintDensity;
             Vector3 center=district.transform.position;
             var points=new List<Transform>{startPoint,returnPoint};
             foreach(var f in facilities) if(f.onMap) points.Add(f.transform);
             district.transform.localScale*=k;
             foreach(var p in points)
                 if(p && !p.IsChildOf(district.transform)) p.position=center+(p.position-center)*k;
-            districtSize=district.sprite.rect.size/PixelScreen.PixelsPerUnit;
+            districtSize=district.sprite.rect.size/PaintDensity;
             foreach(var o in district.GetComponentsInChildren<TownOccluder>())
-                o.GetComponent<SpriteRenderer>().sortingOrder=Depth(o.transform.position.y-o.region.height/(2*PixelScreen.PixelsPerUnit));
+                o.GetComponent<SpriteRenderer>().sortingOrder=Depth(o.transform.position.y-o.region.height/(2*PaintDensity));
             Physics2D.SyncTransforms();
         }
 

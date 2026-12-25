@@ -19,8 +19,8 @@ namespace DarkFantasy
         const float Side=5.9f,Bottom=-2.6f,Wall=.5f,Top=3.7f,Gap=3.7f,Arch=1,Spring=2.1f;
         const float Reach=1.5f;
         // 카메라가 비추는 범위. PixelScreen의 화면 하나에 방 전체가 들어온다.
-        internal static readonly Bounds View=new(new Vector3(0,(Bottom+Top)*.5f),new Vector3(12,6.75f,1));
-        const int Unit=20,Width=40,Height=18,Left=-20,Low=-10;
+        internal static readonly Bounds View=new(new Vector3(0,(Bottom+Top)*.5f),new Vector3(12.3f,6.92f,1));
+        const int Unit=26,Width=40,Height=18,Left=-20,Low=-10;
 
         readonly List<Object> assets=new();
         public IReadOnlyList<Door> Doors { get; private set; }
@@ -98,19 +98,19 @@ namespace DarkFantasy
                 float grain=(Hash(x,y)-.5f)*.02f,value;
                 if(floor)
                 {
-                    int row=y/28,shift=row%2*20,column=(x+shift)/40;
+                    int row=y/36,shift=row%2*26,column=(x+shift)/52;
                     value=.17f+Hash(column,row)*.05f+grain;
-                    if(y%28==0 || (x+shift)%40==0) value*=.5f;
-                    else if(y%28==27) value+=.025f;
+                    if(y%36==0 || (x+shift)%52==0) value*=.5f;
+                    else if(y%36==35) value+=.025f;
                     float edge=Mathf.Min(Mathf.Min(Side-Mathf.Abs(u),v-Bottom),(Wall-v)*.8f);
                     value*=Mathf.Lerp(.45f,1,Mathf.Clamp01(edge/.9f));
                 }
                 else if(face)
                 {
-                    int row=y/14,shift=row%2*14,column=(x+shift)/28;
+                    int row=y/18,shift=row%2*18,column=(x+shift)/36;
                     value=.2f+Hash(column+91,row)*.07f+grain;
-                    if(y%14==0 || (x+shift)%28==0) value*=.45f;
-                    else if(y%14==13) value+=.04f;
+                    if(y%18==0 || (x+shift)%36==0) value*=.45f;
+                    else if(y%18==17) value+=.04f;
                     value*=Mathf.Lerp(.75f,1.1f,(v-Wall)/(Top-Wall));
                     if(v-Wall<.15f) value*=.5f;
                 }
@@ -118,9 +118,9 @@ namespace DarkFantasy
                 {
                     // 벽 위쪽 면. 방에서 멀어질수록 어둠에 잠긴다.
                     float away=Mathf.Max(Mathf.Abs(u)-Side,Mathf.Max(Bottom-v,v-Top));
-                    int row=y/22,shift=row%2*17,column=(x+shift)/34;
+                    int row=y/28,shift=row%2*22,column=(x+shift)/44;
                     value=.13f+Hash(column+17,row+53)*.03f+grain;
-                    if(y%22==0 || (x+shift)%34==0) value*=.6f;
+                    if(y%28==0 || (x+shift)%44==0) value*=.6f;
                     if(away<.16f) value=.3f+grain;
                     value*=Mathf.Clamp01(1-away/3.2f);
                 }
@@ -133,11 +133,11 @@ namespace DarkFantasy
                     {
                         float depth=Mathf.Clamp01((v-Wall)/(Spring+Arch-Wall));
                         c=Color.Lerp(tint*.34f,new Color(.015f,.012f,.025f),depth*.75f)+tint*(Mathf.Clamp01(1+ring*4)*.12f);
-                        if(v<Wall+.5f && y%4==0) c*=.6f;
+                        if(v<Wall+.5f && y%5==0) c*=.6f;
                     }
                     else if(ring<.32f)
                     {
-                        bool joint=v<Spring?y%12==0:Mathf.Repeat(Mathf.Atan2(v-Spring,dx)*6,1)<.12f;
+                        bool joint=v<Spring?y%16==0:Mathf.Repeat(Mathf.Atan2(v-Spring,dx)*6,1)<.12f;
                         c=Color.Lerp(new Color(.36f,.34f,.38f),tint,.45f)*(joint?.4f:ring<.07f || ring>.26f?.6f:.85f+grain*4);
                     }
                     else if(floor)
@@ -196,16 +196,16 @@ namespace DarkFantasy
             {
                 float at=(i-Doors.Count*.5f)*Gap;
                 int cx=Mathf.RoundToInt((at-Left)*Unit),cy=Mathf.RoundToInt((2.2f-Low)*Unit);
-                for(int y=-46;y<=46;y++) for(int x=-46;x<=46;x++)
+                for(int y=-60;y<=60;y++) for(int x=-60;x<=60;x++)
                 {
-                    float fade=1-new Vector2(x,y).magnitude/46;
+                    float fade=1-new Vector2(x,y).magnitude/60;
                     if(fade>0) pixels[(cy+y)*stride+cx+x]+=new Color(1,.52f,.2f)*(Mathf.Floor(fade*5)/5*.13f);
                 }
-                for(int y=-10;y<=9;y++) for(int x=-3;x<=3;x++)
+                for(int y=-13;y<=12;y++) for(int x=-4;x<=4;x++)
                 {
                     int k=(cy+y)*stride+cx+x;
-                    if(y<0) { if(Mathf.Abs(x)<=(y>-4?3:1)) pixels[k]=new Color(.2f,.15f,.12f); }
-                    else if(Mathf.Abs(x)<=3-y/3) pixels[k]=y<4 && Mathf.Abs(x)<2?new Color(1,.86f,.45f):new Color(.95f,.45f,.14f);
+                    if(y<0) { if(Mathf.Abs(x)<=(y>-5?4:1)) pixels[k]=new Color(.2f,.15f,.12f); }
+                    else if(Mathf.Abs(x)<=4-y/3) pixels[k]=y<5 && Mathf.Abs(x)<3?new Color(1,.86f,.45f):new Color(.95f,.45f,.14f);
                 }
             }
         }

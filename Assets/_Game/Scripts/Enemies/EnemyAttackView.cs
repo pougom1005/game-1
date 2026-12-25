@@ -37,7 +37,7 @@ namespace DarkFantasy
             _                  =>(new(0,0,.12f,-16,120,.4f),       new(0,.06f,-.06f,12,-300,.5f)),
         };
 
-        const int Unit=20;
+        const int Unit=26;
         const float SwingSeconds=.18f;
         EnemyAI ai;
         EnemyController owner;

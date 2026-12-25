@@ -28,7 +28,7 @@ namespace DarkFantasy.Data
         };
         [Tooltip("층과 난이도 보정 뒤에 곱하는 최대 체력 배율 · 일반, 엘리트, 중간, 층, 최종 보스")]
         public float[] healthMultiplier={7.5f,25,50,50,50};
-        [Tooltip("모든 몬스터의 그림, 무기, 충돌체에 곱하는 몸집 배율. 화면(480×270)에 맞춘 값이며 공격 거리는 바꾸지 않는다. 그림의 PPU가 이 값에 맞춰져 있다."),Range(.3f,1.5f)]
+        [Tooltip("모든 몬스터의 그림, 무기, 충돌체에 곱하는 몸집 배율. 화면에 맞춘 값이며 공격 거리는 바꾸지 않는다. 그림의 PPU가 이 값에 맞춰져 있다."),Range(.3f,1.5f)]
         public float bodyScale=.7f;
         [Tooltip("모든 몬스터의 선딜레이 속도 배율. 1.2면 준비 시간이 1.2배 빨라진다. 공격 동작, 후딜, 재사용 대기시간은 바꾸지 않는다."),Range(.3f,3)]
         public float windupSpeedScale=1.2f;

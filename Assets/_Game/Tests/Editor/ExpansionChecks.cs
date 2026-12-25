@@ -16,7 +16,7 @@ namespace DarkFantasy.Tests
         }
 
         // 확정된 수치와 태그만 검사한다. 관통 상한처럼 조정 중인 값은 고정하지 않는다.
-        // 봉인된 펜리르의 배치와 확정된 수치
+        // 봉인된 늑대의 배치와 확정된 수치
         static void CheckFenrir(LabyrinthData trial,DungeonDifficultyData balance)
         {
             for(int floor=1;floor<=5;floor++) for(int stage=1;stage<=5;stage++)
@@ -33,7 +33,8 @@ namespace DarkFantasy.Tests
             Require(slam.range==3 && slam.shape==StrikeShape.Burst && slam.damage==1.8f && slam.windup==2.25f && slam.cooldown==10,"펜리르 내려찍기");
             Require(crack.cooldown==15 && rules.shards==5 && rules.shard.range==2 && rules.shard.damage==1 && rules.shard.windup==1 && rules.shardInterval==.6f,"펜리르 균열");
             Require(rules.crackBelow==.7f && rules.resistBelow==.5f && rules.eclipseBelow==.3f && rules.moveBonus==.15f && rules.windupScale==.7f && rules.eclipseSeconds==1.5f,"펜리르 체력 조건");
-            Require(rules.shardSprite && rules.layers.Length==3 && rules.layers.All(l=>l.fur && l.eyes && l.seal),"펜리르 그림");
+            Require(rules.shardSprite && boss.frames && rules.layers.All(l=>l.body && l.fur && l.eyes && l.seal && l.fur.rect.size==l.body.rect.size) &&
+                boss.frames.idle.Concat(boss.frames.walk).Concat(boss.frames.clips.SelectMany(c=>c.ready.Concat(c.strike).Concat(c.settle))).Append(boss.sprite).Append(boss.windupPose).Append(boss.strikePose).All(s=>rules.layers.Any(l=>l.body==s)),"펜리르 그림");
             // 3배로 커진 몸에도 예고와 판정의 거리는 적힌 칸 수에 화면 배율만 곱한 값이다.
             Require(boss.specials.All(s=>Mathf.Approximately(boss.Fit(s).range,s.range*EnemyData.Span) && Mathf.Approximately(boss.Fit(s).travel,s.travel*EnemyData.Span)) && boss.Size==balance.SizeOf(boss) && boss.Size==3,"펜리르 범위");
         }
@@ -123,7 +124,7 @@ namespace DarkFantasy.Tests
             Require(catalog.For(1).Count==3,"1층 문 3개");
             Theme("고블린 부락","고블린","고블린 주술사","고블린 로드");
             Theme("점액 동굴","슬라임","거대 슬라임","슬라임 킹");
-            Theme("늑대 숲","늑대","늑대왕","봉인된 펜리르");
+            Theme("늑대 숲","늑대","늑대왕","봉인된 늑대");
             // 슬라임 킹의 수치는 조정할 수 있으므로 값이 아니라 구성만 확인한다.
             var king=catalog.For(1).Single(x=>x.id=="SlimeCave").bosses.Single();
             var rules=king.slimeKing;
@@ -212,10 +213,10 @@ namespace DarkFantasy.Tests
             foreach(var look in skins.Select(s=>s.motion).Append(warrior))
                 Require(look && look.Valid && look.dash && look.walk.Concat(look.windup.walk).Concat(look.swing.walk).Concat(look.follow.walk)
                     .Append(look.idle).Append(look.dash).Append(look.windup.stand).Append(look.swing.stand).Append(look.follow.stand)
-                    .All(s=>s.rect.size==new Vector2(64,64) && s.pixelsPerUnit==40 && Mathf.Abs(s.bounds.min.y+8.5f/14)<.001f),look?look.name:"전사 모션과 발밑 위치");
+                    .All(s=>s.rect.size==new Vector2(86,84) && s.pixelsPerUnit==52 && Mathf.Abs(s.bounds.min.y+8.5f/14)<.001f),look?look.name:"전사 모션과 발밑 위치");
             // 몬스터 그림의 한 칸은 화면에서 전사의 한 칸과 같은 크기여야 한다.
             foreach(var foe in AssetDatabase.FindAssets("t:EnemyData",new[]{"Assets/_Game/ScriptableObjects"}).Select(g=>AssetDatabase.LoadAssetAtPath<EnemyData>(AssetDatabase.GUIDToAssetPath(g))).Where(d=>d.prefab))
-                Require(new[]{foe.sprite,foe.windupPose,foe.strikePose}.All(s=>s && Mathf.Abs(foe.VisualScale*20/s.pixelsPerUnit-1)<.01f && s.pivot.y>0),"픽셀 크기 "+foe.name);
+                Require(new[]{foe.sprite,foe.windupPose,foe.strikePose}.All(s=>s && Mathf.Abs(foe.VisualScale*26/s.pixelsPerUnit-1)<.01f && s.pivot.y>0),"픽셀 크기 "+foe.name);
             CheckFenrir(trial,balance);
             CheckThemes(themes,trial,balance);
             for(int seed=0;seed<200;seed++)

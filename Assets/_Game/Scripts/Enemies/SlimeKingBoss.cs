@@ -117,7 +117,7 @@ namespace DarkFantasy
                 float beat=Mathf.Sin(Time.time*(walking?8:3)),up=walking?Mathf.Max(0,beat):0;
                 float press=walking?(beat<0?.09f*-beat:-.05f*beat):.025f*beat;
                 body.transform.localRotation=Quaternion.identity;
-                body.transform.localPosition=new Vector3(0,Mathf.Round((up*Rules.bounce*scale-Sink(press,scale))*20)/20);
+                body.transform.localPosition=new Vector3(0,Mathf.Round((up*Rules.bounce*scale-Sink(press,scale))*26)/26);
                 body.transform.localScale=new Vector3(1+press*.8f,1-press,1)*scale;
             }
             else if (ai.Strike.Harmless && ai.State==EnemyState.Windup)

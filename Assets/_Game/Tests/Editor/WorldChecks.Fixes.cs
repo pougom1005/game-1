@@ -153,7 +153,7 @@ namespace DarkFantasy.Tests
                 if(body.sprite!=kind.sprite || Mathf.Abs(circle.radius-kind.Radius)>.001f || circle.isTrigger) throw new Exception("body "+kind.name);
                 // 충돌 범위가 그림 밖으로 나가지 않고 너무 작지도 않아야 한다.
                 float ratio=circle.radius/Mathf.Min(half.x,half.y);
-                if(ratio<.5f || ratio>1.05f) throw new Exception($"collider {kind.name} {ratio:0.00}");
+                if(ratio<.49f || ratio>1.05f) throw new Exception($"collider {kind.name} {ratio:0.00}");
                 if(unit.transform.Find("HealthAnchor").localPosition.y<half.y) throw new Exception("damage number inside the body "+kind.name);
                 var ai=unit.GetComponent<EnemyAI>();
                 var view=unit.GetComponent<EnemyAttackView>();

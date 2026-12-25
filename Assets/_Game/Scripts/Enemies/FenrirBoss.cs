@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace DarkFantasy
 {
-    // 봉인된 펜리르의 체력별 패턴과 외형. EnemyData에 Fenrir 데이터가 있을 때만 EnemyController가 붙인다.
+    // 봉인된 늑대의 체력별 패턴과 외형. EnemyData에 Fenrir 데이터가 있을 때만 EnemyController가 붙인다.
     // 공격의 순서, 재사용 시간, 판정은 EnemyAI가 그대로 맡고 여기서는 무엇을 언제 쓸지만 알려 준다.
     // 코루틴 없이 상태와 시각만으로 움직이므로 도중에 사라져도 남는 동작이 없다.
     [DefaultExecutionOrder(45),RequireComponent(typeof(EnemyAI),typeof(EnemyController))]
@@ -173,17 +173,19 @@ namespace DarkFantasy
         // 원본 그림은 그대로 두고 털, 눈, 사슬을 몸과 같은 자리에 겹쳐 그린다.
         void Dress()
         {
-            var data=owner.Data;
-            int pose=body.sprite==data.strikePose?2:body.sprite==data.windupPose?1:0;
-            var layer=pose<Rules.layers.Length?Rules.layers[pose]:default;
+            // 목록에 없는 그림에는 아무것도 겹치지 않는다.
+            FenrirData.Layer layer=default;
+            foreach (var item in Rules.layers) if (item.body==body.sprite) { layer=item;break; }
             float alpha=body.enabled?body.color.a:0;
             float grown=Resisting?Mathf.Clamp01((Time.time-resistAt)/Rules.furSeconds):0;
             float beat=.5f+.5f*Mathf.Sin(Time.time*5);
             Cover(fur,layer.fur,Rules.furColor,grown*alpha,default);
             Cover(eyes,layer.eyes,Rules.eyeColor,grown*alpha*Mathf.Lerp(.8f,1,beat),default);
+            // 암전 중에는 눈빛만 어둠 위에 남는다. 뛰어올라 몸이 사라지면 눈빛도 함께 사라진다.
+            eyes.sortingOrder=Eclipsed && !health.IsDead?Rules.darknessOrder+1:body.sortingOrder;
             // 봉인은 흔들리기만 하고 끝까지 몸에 남는다.
             bool shaking=ai.Strike!=null && ai.Strike.step==StrikeStep.Barrage && ai.State is EnemyState.Windup or EnemyState.Attack;
-            var jolt=new Vector3(Mathf.Round(Mathf.Sin(Time.time*61)*1.4f),Mathf.Round(Mathf.Sin(Time.time*47)*1.4f))/20;
+            var jolt=new Vector3(Mathf.Round(Mathf.Sin(Time.time*61)*1.4f),Mathf.Round(Mathf.Sin(Time.time*47)*1.4f))/26;
             Cover(seal,layer.seal,Rules.sealColor,shaking?alpha*Mathf.Lerp(.6f,1,beat):0,jolt);
         }
 

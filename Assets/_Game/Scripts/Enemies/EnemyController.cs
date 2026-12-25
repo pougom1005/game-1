@@ -63,6 +63,8 @@ namespace DarkFantasy
             ApplyData(data);
         }
 
+        const float BossMass=1000;
+
         internal void ApplyData(EnemyData source)
         {
             data = source;
@@ -82,6 +84,8 @@ namespace DarkFantasy
             var anchor=transform.Find("HealthAnchor");
             if(anchor && data.sprite) anchor.localPosition=new Vector3(0,visual.transform.localPosition.y+data.sprite.bounds.max.y*VisualScale+.2f,0);
             GetComponent<EnemyMovement>().Clearance=Mathf.Max(.4f,data.Radius+.04f);
+            // 보스는 몸으로 부딪혀도 밀리지 않도록 무겁게 한다. 스스로 움직이는 속도는 그대로다.
+            GetComponent<Rigidbody2D>().mass=data.Unmovable?BossMass:1;
             if(data.variant!=null && TryGetComponent<CombatFeedback>(out var feedback))
             {
                 var room=GetComponentInParent<RoomController>();

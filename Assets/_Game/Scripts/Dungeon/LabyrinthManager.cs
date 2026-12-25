@@ -42,7 +42,7 @@ namespace DarkFantasy
     public sealed class LabyrinthManager : MonoBehaviour
     {
         [Header("동굴 크기와 통로")]
-        [Tooltip("기본 방(14×9 유닛) 대비 배율. 화면은 12×6.75 유닛이다."),Range(1,3)] public float combatScale=1.125f,eliteScale=1.4f,bossScale=1.7f,utilityScale=1.125f;
+        [Tooltip("기본 방(14×9 유닛) 대비 배율. 화면은 약 12.3×6.9 유닛이다."),Range(1,3)] public float combatScale=1.125f,eliteScale=1.4f,bossScale=1.7f,utilityScale=1.125f;
         [Range(3,4)] public int passageWidth=3;
         [Tooltip("방 벽에서 이웃과의 접합면까지의 거리(가로, 세로). 두 방의 값을 더하면 통로 길이가 된다.")]
         public Vector2Int passage=new(4,3);

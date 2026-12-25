@@ -316,7 +316,7 @@ namespace DarkFantasy.Tests
             if(part is "" or "12") yield return SelfDamage(0,6);
             if(part is "" or "13") yield return Replacing();
             if(part is "" or "15") { yield return Sizes();yield return SizedSpawns(); }
-            if(part is "" or "16") yield return SizedChase();
+            if(part is "" or "16") { yield return SizedChase();yield return BossStands(); }
             if(part is "" or "17") { yield return Jobs();yield return JobSpawns(); }
             if(part is "" or "18") yield return JobAttacks(false);
             if(part is "" or "19") yield return JobAttacks(true);
@@ -569,7 +569,7 @@ namespace DarkFantasy.Tests
             var town=Object.FindAnyObjectByType<TownController>();
             var size=town.DistrictBounds.size;
             Require(Mathf.Abs(size.x-1671f/40)<.1f && Mathf.Abs(size.y-941f/40)<.1f,"town fits the screen grid "+size);
-            Require(Mathf.Abs(town.district.sprite.pixelsPerUnit/town.district.transform.lossyScale.x-PixelScreen.PixelsPerUnit)<.01f,"one art pixel is one screen pixel");
+            Require(Mathf.Abs(town.district.sprite.pixelsPerUnit/town.district.transform.lossyScale.x-TownController.PaintDensity)<.01f,"painting density");
             yield return Shot("town_map",12f,Vector2.zero);
             yield return Shot("town_plaza");
             var body=town.player.GetComponent<Rigidbody2D>();

@@ -3,19 +3,20 @@ using UnityEngine;
 
 namespace DarkFantasy.Data
 {
-    // 봉인된 펜리르의 체력별 패턴과 연출 수치. 돌진, 할퀴기, 내려찍기, 균열의 수치는 EnemyData의 Specials에 있다.
+    // 봉인된 늑대의 체력별 패턴과 연출 수치. 돌진, 할퀴기, 내려찍기, 균열의 수치는 EnemyData의 Specials에 있다.
     [CreateAssetMenu(menuName="Dark Fantasy/Fenrir phases",fileName="FenrirPhases")]
     public sealed class FenrirData : ScriptableObject
     {
         // 몸 그림 한 장 위에 겹치는 그림. 몸 그림과 크기와 중심이 같아야 한다.
         [Serializable] public struct Layer
         {
+            [Tooltip("아래 그림들을 겹칠 몸 그림")] public Sprite body;
             [Tooltip("털만 남긴 흰색 계열 그림. Fur Color를 곱해 그린다.")] public Sprite fur;
             [Tooltip("눈과 눈 주위의 빛. Eye Color를 곱해 그린다.")] public Sprite eyes;
-            [Tooltip("글레이프니르 사슬. 봉인이 흔들릴 때 겹쳐 그린다.")] public Sprite seal;
+            [Tooltip("몸에 감긴 사슬. 봉인이 흔들릴 때 겹쳐 그린다.")] public Sprite seal;
         }
 
-        [Header("체력 70% · 글레이프니르의 균열")]
+        [Header("체력 70% · 사슬의 균열")]
         [Range(0,1)] public float crackBelow=.7f;
         [Tooltip("파편 하나의 판정. Windup이 경고 시간, Range가 반경, Damage가 공격력 배율이다.")]
         public EnemyStrike shard=new(){title="마법 파편",shape=StrikeShape.Burst,range=2,windup=1,damage=1};
@@ -47,8 +48,7 @@ namespace DarkFantasy.Data
         [Tooltip("화면 밖으로 나가는 높이"),Min(1)] public float leapHeight=15;
         [Tooltip("판정 직전에 떨어지는 모습을 보여 주는 시간"),Min(.02f)] public float dropSeconds=.16f;
 
-        // TODO(아트 교체): 아래 그림은 모두 임시 도트다. 새 그림을 같은 칸에 넣으면 코드 수정 없이 바뀐다.
-        [Header("교체용 그림 · 기본, 준비, 타격 순서")]
+        [Header("겹치는 그림 · 몸 그림마다 하나씩")]
         public Layer[] layers=Array.Empty<Layer>();
         [Tooltip("떨어지는 마법 파편")] public Sprite shardSprite;
         [Tooltip("파편과 사슬이 빛나는 색")] public Color sealColor=new(.62f,.9f,1,1);

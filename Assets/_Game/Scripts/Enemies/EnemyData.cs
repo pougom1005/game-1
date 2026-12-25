@@ -35,7 +35,7 @@ namespace DarkFantasy.Data
         public EnemyGrade grade;
         [Tooltip("그림을 일반 몬스터 크기로 맞추는 기본 배율. 일반 몬스터 크기로 그린 그림은 1이다. 등급 배율은 이 값에 곱한다."),Range(.1f,3)]
         public float baseScale=1;
-        // 보스는 일반 공격에 밀려나지 않는다.
+        // 보스는 공격에도, 몸으로 부딪혀도 밀려나지 않는다.
         public bool Unmovable => rank==EnemyRank.Boss;
         public EnemyGrade Grade => grade!=EnemyGrade.ByRank ? grade : rank switch
         { EnemyRank.Boss=>EnemyGrade.Boss, EnemyRank.Elite=>EnemyGrade.Elite, _=>EnemyGrade.Normal };
