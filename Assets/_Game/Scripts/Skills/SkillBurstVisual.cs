@@ -52,7 +52,7 @@ namespace DarkFantasy
             float middle = Mathf.Max(0,radius-thick*.5f);
             // 이펙트를 다시 쓸 때 SkillEffect가 점 개수를 바꾸므로 매번 맞춘다.
             ring.positionCount = Segments;
-            ring.widthMultiplier = thick;
+            ring.widthMultiplier = thick*ring.transform.lossyScale.x;
             color.a *= alpha;
             ring.startColor = ring.endColor = color;
             for (int i=0;i<Segments;i++)

@@ -33,21 +33,24 @@ namespace DarkFantasy
             view.Root.gameObject.SetActive(true);
             if (feedback) feedback.HideOverhead = true;
             hero.Changed += LifeChanged;
+            manager.HallEntered += EnterHall;
             manager.RoomEntered += Refresh;
             manager.RoomCleared += Refresh;
             manager.OnLabyrinthEnded += End;
             if (manager.Current) Refresh(manager.Current.Room);
+            else if (manager.Hall) EnterHall();
         }
 
         void Start()
         {
             LifeChanged(hero.Current,hero.Maximum);
-            if (!manager.Current)
+            if (!manager.Current && !manager.Hall && !manager.Waking)
                 view.Result.text = manager.CanEnter(manager.selection) ? "미궁에 입장할 수 없습니다" : "시련의 미궁을 먼저 클리어하세요";
         }
 
         void OnDisable()
         {
+            manager.HallEntered -= EnterHall;
             manager.RoomEntered -= Refresh;
             manager.RoomCleared -= Refresh;
             manager.OnLabyrinthEnded -= End;
@@ -81,7 +84,15 @@ namespace DarkFantasy
 
         void ShowGold(int value) => view.Money.text = value.ToString("N0");
 
-        void Refresh(RoomRuntimeData room)
+        void EnterHall()
+        {
+            Follow();
+            view.Result.text = "";
+            view.Title.text = run.Data.displayName;
+            view.Stage.text = $"{run.Floor}층   ·   테마 선택";
+        }
+
+        void Follow()
         {
             if (manager.Run != run)
             {
@@ -92,6 +103,11 @@ namespace DarkFantasy
                 ShowProgress();
                 ShowGold(run.Gold);
             }
+        }
+
+        void Refresh(RoomRuntimeData room)
+        {
+            Follow();
             view.Result.text = "";
             view.Title.text = run.Data.displayName+" · "+run.Theme.title;
             view.Stage.text = $"{run.Floor}층   ·   {run.StageNumber} 스테이지";
@@ -117,6 +133,24 @@ namespace DarkFantasy
             view.Boss.gameObject.SetActive(false);
             view.Prompt.gameObject.SetActive(false);
             view.Marker.gameObject.SetActive(false);
+            view.Sign.gameObject.SetActive(false);
+        }
+
+        // 문 위쪽 벽에 그 문의 테마 정보를 띄운다. 다른 창이 열려 있거나 멀어지면 숨긴다.
+        void ShowDoor(ThemeHall.Door door)
+        {
+            view.Sign.gameObject.SetActive(door!=null);
+            if (door==null) return;
+            view.SignTitle.text = door.Theme.title;
+            view.SignRim.color = door.Theme.doorColor;
+            view.SignLines[0].text = door.Monsters;
+            view.SignLines[1].text = door.MiniBoss;
+            view.SignLines[2].text = door.Boss;
+            var screen = manager.view.WorldToScreenPoint(door.Point+Vector2.up*3.75f);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(view.Root,screen,null,out var local);
+            var half = view.Root.rect.size*.5f-view.Sign.sizeDelta*.5f-Vector2.one*12;
+            local += Vector2.up*view.Sign.sizeDelta.y*.5f;
+            view.Sign.anchoredPosition = new Vector2(Mathf.Clamp(local.x,-half.x,half.x),Mathf.Clamp(local.y,-half.y,half.y));
         }
 
         void Update()
@@ -146,7 +180,13 @@ namespace DarkFantasy
             view.Boss.gameObject.SetActive(showBoss);
             if (live && dash) LabyrinthHudView.Fill(view.DashFill,dash.Gauge);
             if (showBoss) LabyrinthHudView.Fill(view.BossFill,bossBar.Displayed);
-            if (!live) return;
+            ShowDoor(open ? null : manager.NearDoor);
+            if (!live)
+            {
+                view.Prompt.gameObject.SetActive(false);
+                view.Marker.gameObject.SetActive(false);
+                return;
+            }
 
             Interaction(open,debug);
         }
@@ -196,7 +236,13 @@ namespace DarkFantasy
             // 방 중앙 또는 출구의 월드 위치를 기준으로 카메라 이동을 따라간다.
             var screen = manager.view.WorldToScreenPoint(position);
             RectTransformUtility.ScreenPointToLocalPointInRectangle(view.Root,screen,null,out var local);
-            if (prompt) view.Prompt.anchoredPosition = local + Vector2.up*130;
+            if (prompt)
+            {
+                // 입력을 처리하는 LabyrinthManager.Update와 같은 우선순위로 안내한다.
+                view.Key.text = current.NearMerchant ? "F - 대화" : current.NearChest ? "F - 열기" :
+                    current.NearImp ? "F - 대화" : exit ? "F - 입장" : "F - 이용";
+                view.Prompt.anchoredPosition = local + Vector2.up*130;
+            }
             if (marker)
             {
                 var markerType=current.MerchantReady || current.ImpMarker?RoomType.Shop:room.Type;
@@ -222,7 +268,7 @@ namespace DarkFantasy
             view.Diagnostics.text = $"시드 {run.Seed}    방 {stage.Rooms.Count}개    목적지 {stage.Destination.Distance}칸\n" +
                 $"{room.Room.Type}  ·  {room.Room.State}    남은 적 {remaining}\n" +
                 $"보스 {(stage.Guardian==null?"없음":stage.Guardian.Cleared?"처치":"미처치")}   출구 {(stage.ExitReady?"활성":"잠김")}\n" +
-                "F9 재생성\nV 인벤토리    L 지도    E 상호작용";
+                "F9 재생성\nE 인벤토리    L 지도    F 상호작용";
         }
 #endif
     }

@@ -91,12 +91,25 @@ namespace DarkFantasy
             worn=skin;
             if(TryGetComponent<CombatFeedback>(out var feedback))
             {
-                feedback.BaseTint=skin && skin.id.StartsWith("preview_") && ColorUtility.TryParseHtmlString(skin.ColorHex,out var tint)?tint:Color.white;
+                feedback.BaseTint=skin && !skin.motion && skin.id.StartsWith("preview_") && ColorUtility.TryParseHtmlString(skin.ColorHex,out var tint)?tint:Color.white;
                 visual.color=feedback.BaseTint;
             }
             visual.sprite=skin && skin.sprite?skin.sprite:original;
+            Animate();
             if(skin && skin.effect) skinEffect=Instantiate(skin.effect,visual.transform);
             if(visual.TryGetComponent<Animator>(out var animator)) animator.runtimeAnimatorController=skin?skin.animationController:null;
+        }
+        // 지금 입은 그림에 맞는 모션을 고른다. 다른 그림의 스킨에 직업 기본 그림이 섞여 나오지 않게 한다.
+        void Animate()
+        {
+            if(!visual) return;
+            var data=worn && worn.animationController?null:worn && worn.motion?worn.motion:Class.motion && Class.motion.idle==visual.sprite?Class.motion:null;
+            if(!TryGetComponent<HeroMotion>(out var motion))
+            {
+                if(!data) return;
+                motion=gameObject.AddComponent<HeroMotion>();
+            }
+            motion.Wear(visual,data);
         }
         void Awake()
         {
@@ -114,6 +127,7 @@ namespace DarkFantasy
             Base = Class.baseStats;
             if (Campaign.AppliesTo(gameObject)) ApplyProgress();
             else ApplyBonuses(default);
+            Animate();
             Health.RestoreFull();
         }
 

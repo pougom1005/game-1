@@ -110,6 +110,25 @@ namespace DarkFantasy
             body.linearVelocity=direction*(Mathf.Max(0,Free(direction,step+.04f,target)-.04f)/Time.fixedDeltaTime);
         }
 
+        // 원하는 지점에서 가장 가까우면서 몸이 벽에 끼지 않는 자리
+        public Vector2 Landing(Vector2 spot)
+        {
+            var cave=room?room.Room?.Cave:null;
+            if(cave==null) return spot;
+            Vector2 origin=room.transform.position,local=spot-origin,best=body.position-origin;
+            int margin=Mathf.Max(1,CaveLayout.Margin(Clearance-.04f));
+            if(cave.Roomy(cave.Cell(local),margin)) return spot;
+            float near=float.MaxValue;
+            for(int y=0;y<cave.H;y++) for(int x=0;x<cave.W;x++)
+            {
+                float d=(cave.Center(x,y)-local).sqrMagnitude;
+                if(d>=near || !cave.Roomy(new Vector2Int(x,y),margin)) continue;
+                near=d;
+                best=cave.Center(x,y);
+            }
+            return origin+best;
+        }
+
         // 몸이 들어가고 벽 너머가 아닌 자리로만 순간이동한다.
         public bool Blink(Vector2 center,Vector2 first,float distance)
         {

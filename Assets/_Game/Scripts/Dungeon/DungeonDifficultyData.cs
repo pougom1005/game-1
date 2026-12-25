@@ -28,6 +28,12 @@ namespace DarkFantasy.Data
         };
         [Tooltip("층과 난이도 보정 뒤에 곱하는 최대 체력 배율 · 일반, 엘리트, 중간, 층, 최종 보스")]
         public float[] healthMultiplier={7.5f,25,50,50,50};
+        [Tooltip("모든 몬스터의 그림, 무기, 충돌체에 곱하는 몸집 배율. 화면(480×270)에 맞춘 값이며 공격 거리는 바꾸지 않는다. 그림의 PPU가 이 값에 맞춰져 있다."),Range(.3f,1.5f)]
+        public float bodyScale=.7f;
+        [Tooltip("모든 몬스터의 선딜레이 속도 배율. 1.2면 준비 시간이 1.2배 빨라진다. 공격 동작, 후딜, 재사용 대기시간은 바꾸지 않는다."),Range(.3f,3)]
+        public float windupSpeedScale=1.2f;
+        [Tooltip("모든 몬스터의 공격 범위 배율. 판정, 예고 표시, 돌진 거리, 장판에 함께 적용된다."),Range(.3f,3)]
+        public float attackRangeScale=1.2f;
         [Tooltip("일반 몬스터를 1로 본 크기 배율 · 일반, 엘리트, 중간, 층, 최종 보스")]
         public float[] sizeMultiplier={1,2,2.5f,3,3};
         public float SizeOf(EnemyData enemy)
@@ -46,13 +52,21 @@ namespace DarkFantasy.Data
         [Tooltip("전체 공용 후보 · 테마 목록이 있으면 해당 목록 우선")]
         public EnemyData[] monsters;
         public EnemyData finalBoss;
+        [Tooltip("방의 몬스터가 고른 테마의 몬스터일 확률. 나머지는 위 목록의 다른 몬스터가 나온다."),Range(0,1)] public float themeChance=.7f;
         [Header("몬스터 종족과 변이")]
         [Tooltip("종족마다 허용된 변이와 등장 비중. 여기 없는 몬스터는 변이하지 않는다.")]
         public EnemyRaceData[] races=System.Array.Empty<EnemyRaceData>();
-        [Tooltip("기본형 대신 변이가 나올 확률. 던전 종류와 관계없이 같다."),Range(0,1)] public float variantChance=.3f;
-        [Tooltip("속성 특화 던전에서 속성 변이가 정해졌을 때 테마의 대표 속성일 확률"),Range(0,1)] public float favoredShare=.7f;
+        [Tooltip("기본형 대신 변이가 나올 확률"),Range(0,1)] public float variantChance=.3f;
         public EnemyRaceData RaceOf(EnemyData basic)=>basic?System.Array.Find(races,r=>r && r.basic!=null && r.basic.enemy==basic):null;
         [Header("정예로 올릴 때 · 전용 정예 데이터가 없는 몬스터")]
+        [Tooltip("정예로 올리면 그림이 두 배로 커지므로, 픽셀 크기가 같은 큰 그림으로 바꿔 끼운다.")]
+        public ElitePicture[] elitePictures=System.Array.Empty<ElitePicture>();
+        [System.Serializable] public struct ElitePicture { public Sprite normal,large; }
+        Sprite Large(Sprite normal)
+        {
+            if(normal && elitePictures!=null) foreach(var pair in elitePictures) if(pair.normal==normal && pair.large) return pair.large;
+            return normal;
+        }
         [Min(1)] public float eliteAttack=1.4f;
         [Min(0)] public int eliteExperience=100, eliteGold=100;
         [Header("방 구성")]
@@ -78,6 +92,12 @@ namespace DarkFantasy.Data
             copy.attackPower=Mathf.Round(copy.attackPower*eliteAttack);
             copy.baseExperience=eliteExperience;
             copy.baseGold=eliteGold;
+            copy.sprite=Large(copy.sprite);
+            copy.windupPose=Large(copy.windupPose);
+            copy.strikePose=Large(copy.strikePose);
+            copy.weapon=Large(copy.weapon);
+            copy.offhand=Large(copy.offhand);
+            if(copy.armed) copy.projectile=Large(copy.projectile);
             if(copy.aura.a<=0) { copy.aura=copy.Element==ElementTag.NonElemental?copy.swing:ElementColors.Of(copy.Element);copy.aura.a=1; }
         }
         // 등급별 체력만 늘린다. 공격력, 속도, 패턴, 경험치와 골드는 그대로 둔다.

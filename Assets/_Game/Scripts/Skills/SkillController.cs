@@ -147,6 +147,15 @@ namespace DarkFantasy
             return placed;
         }
 
+        // 저장된 아이템을 원래 칸에 되돌린다. 새로 얻은 것이 아니므로 도감과 과제에는 세지 않는다.
+        internal bool Restore(int index,SharedItemData item)
+        {
+            if (index<0 || index>=Slots.Capacity || Slots[index]!=null) return false;
+            if (item is RelicData && !TryGetComponent<RelicController>(out _))
+                gameObject.AddComponent<RelicController>();
+            return Slots.Equip(item,this,index,item is RelicData?ItemSource.Event:ItemSource.General)>=0;
+        }
+
         // 획득 조건과 기존 아이템 처리 정책은 교체를 요청한 쪽에서 결정한다.
         public bool TryReplace(int slot, SharedItemData item, out SharedItemData previous, ItemSource source=ItemSource.General)
         {

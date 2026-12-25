@@ -17,7 +17,7 @@ namespace DarkFantasy
             Vector2 origin = transform.position;
             var filter = new ContactFilter2D { useTriggers = true };
             filter.SetLayerMask(targets);
-            Physics2D.OverlapCircle(origin, weapon.range, filter, candidates);
+            Physics2D.OverlapCircle(origin, weapon.Reach, filter, candidates);
             hit.Clear();
             float threshold = Mathf.Cos(weapon.angle * 0.5f * Mathf.Deg2Rad);
             foreach (var collider in candidates)
@@ -25,7 +25,7 @@ namespace DarkFantasy
                 // 범위와 각도의 기준점은 각 피격 콜라이더의 중심이다.
                 Vector2 delta = (Vector2)collider.bounds.center - origin;
                 var unit = collider.GetComponentInParent<Health>();
-                float reach = weapon.range + (unit ? unit.Girth : 0);
+                float reach = weapon.Reach + (unit ? unit.Girth : 0);
                 if (delta.sqrMagnitude > reach * reach ||
                     (delta.sqrMagnitude > 0 && Vector2.Dot(direction, delta.normalized) < threshold - 0.00001f)) continue;
                 var target = collider.GetComponentInParent<IDamageable>();

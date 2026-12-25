@@ -65,12 +65,20 @@ namespace DarkFantasy
         // 후속 대체 보상 정책의 연결 지점. 지금은 부족분만 기록한다.
         public event Action<RewardOffer,int> Shortage;
 
-        internal RunEconomy(LabyrinthRunState run,SkillController player,RunEconomyData data)
+        internal RunEconomy(LabyrinthRunState run,SkillController player,RunEconomyData data,int seed)
         {
             this.run=run;
             this.player=player;
             Data=data;
-            rng=new Random(run.Seed);
+            rng=new Random(seed);
+        }
+
+        internal void Restore(int level,long experience,int gold)
+        {
+            Level=Math.Max(1,level);
+            Experience=Math.Max(0,experience);
+            run.Gold=gold;
+            ProgressChanged?.Invoke();
         }
 
         internal void Defeat(EnemyData enemy)
@@ -206,8 +214,7 @@ namespace DarkFantasy
             return false;
         }
 
-        public float SkillWeight(CommonSkillData skill) => Data.skills.Weight(skill,player.Slots)*run.Theme.Weight(skill.tags);
-        public float RelicWeight(RelicData item) => run.Theme.Weight(item.tags);
+        public float SkillWeight(CommonSkillData skill) => Data.skills.Weight(skill,player.Slots);
         T Weighted<T>(List<T> list,Func<T,float> weight) where T : SharedItemData
         {
             double total=0;
@@ -227,7 +234,7 @@ namespace DarkFantasy
             RelicRarity.Legendary=>RelicRarity.Epic, RelicRarity.Epic=>RelicRarity.Rare, _=>RelicRarity.Normal
         };
 
-        // 등급을 먼저 결정하고 같은 등급 안에서만 지역 가중치를 사용한다.
+        // 등급을 먼저 결정하고 같은 등급 안에서는 모두 같은 확률로 뽑는다.
         List<SharedItemData> Generate(RewardOffer offer)
         {
             var result=new List<SharedItemData>();
@@ -235,7 +242,7 @@ namespace DarkFantasy
             if (offer.IsImp)
             {
                 var stock=Specials();
-                while (result.Count<offer.Count && Weighted(stock,RelicWeight) is { } special)
+                while (result.Count<offer.Count && Weighted(stock,_=>1) is { } special)
                 {
                     result.Add(special);
                     stock.Remove(special);
@@ -271,7 +278,7 @@ namespace DarkFantasy
                     for (var grade=rolled;;grade=Lower(grade))
                     {
                         var options=pool.FindAll(x=>x.rarity==grade && (pass==1 || !prior.Contains(x.id)));
-                        pick=Weighted(options,RelicWeight);
+                        pick=Weighted(options,_=>1);
                         if (pick || grade==RelicRarity.Normal) break;
                     }
                 }

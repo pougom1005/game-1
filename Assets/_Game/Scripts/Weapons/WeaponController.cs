@@ -44,6 +44,15 @@ namespace DarkFantasy
         float began, speed, facing, pace;
         bool striking, resolved, casting;
         public float Sweep { get; private set; } = -1;
+        // 휘두른 뒤 자세를 거두는 정도. 0은 막 휘두른 순간, 1은 제자리로 돌아온 순간이다.
+        public float Settled => striking && Sweep>=1 ? Mathf.Clamp01(((Time.time-began)*speed-Windup-Swing)/Mathf.Max(.0001f,Recovery)) : 0;
+        // 걸음에 맞춰 몸이 오르내리는 만큼 들고 있는 무기와 방패의 그림도 옮긴다. 휘두르는 동안에는 쓰지 않는다.
+        internal void Carry(float height)
+        {
+            if (striking || Spinning || !Equipped) return;
+            weaponHolder.position += Vector3.up*height;
+            if (Offhand && stats.Health.FinalDamageScale>=1) Offhand.transform.position += Vector3.up*height;
+        }
         public Vector2 Heading => heading;
         public float Facing => facing;
         public SpriteRenderer Blade { get; private set; }
@@ -64,7 +73,7 @@ namespace DarkFantasy
             aim = GetComponent<PlayerAim>();
             dodge = GetComponent<PlayerDodge>();
             skills = GetComponent<SkillController>();
-            rest = weaponHolder.localPosition;
+            rest = weaponHolder.localPosition*CombatRulesData.Reach;
             if (Camera.main) cameraRig = Camera.main.GetComponent<CameraFollow>();
             // 입장 시 선택한 전용 슬롯을 고정한다. 공용 슬롯에는 영향을 주지 않는다.
             if (Campaign.AppliesTo(gameObject)) selectedWeapon = Campaign.Weapon;
@@ -263,11 +272,11 @@ namespace DarkFantasy
             if (Spinning)
             {
                 if (!stats.Health.Effects.Frozen) SpinAngle = Mathf.Repeat(SpinAngle-facing*spinSpeed*Time.deltaTime,360);
-                Place(SpinAngle,Vector3.zero,rest.magnitude+Equipped.extraReach);
+                Place(SpinAngle,Vector3.zero,rest.magnitude+Equipped.extraReach*CombatRulesData.Reach);
                 aim.Face(Mathf.Cos(SpinAngle*Mathf.Deg2Rad)<0);
                 return;
             }
-            float reach = this.reach+Equipped.extraReach;
+            float reach = (this.reach+Equipped.extraReach)*CombatRulesData.Reach;
             if (!striking) { IdlePose(); return; }
             float elapsed = (Time.time-began)*speed;
             float center = Mathf.Atan2(heading.y,heading.x)*Mathf.Rad2Deg;
@@ -298,7 +307,7 @@ namespace DarkFantasy
             bool left = striking ? facing<0 : aim.Left;
             Vector3 hand = Equipped.offhandOffset;
             if (left) hand.x = -hand.x;
-            if (stats.Health.FinalDamageScale < 1) hand = (Vector3)aim.Direction*.42f+Vector3.down*.08f;
+            if (stats.Health.FinalDamageScale < 1) hand = (Vector3)aim.Direction*.36f+Vector3.down*.08f;
             Offhand.transform.position = transform.position+hand;
             Offhand.transform.rotation = Quaternion.identity;
             Offhand.flipX = left;

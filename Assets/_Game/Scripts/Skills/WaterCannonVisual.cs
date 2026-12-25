@@ -59,7 +59,7 @@ namespace DarkFantasy
         {
             color.a *= alpha;
             line.startColor = line.endColor = color;
-            line.widthMultiplier = width;
+            line.widthMultiplier = width*transform.lossyScale.x;
             for (int i=0;i<Points;i++)
             {
                 float t = i/(Points-1f);

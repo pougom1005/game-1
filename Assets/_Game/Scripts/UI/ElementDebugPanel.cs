@@ -91,7 +91,7 @@ namespace DarkFantasy
                 for (int i = 1; i <= 9; i++)
                     if (keys[(Key)((int)Key.Digit1 + i - 1)].wasPressedThisFrame) Select((ElementTag)i);
                 if (keys.tKey.wasPressedThisFrame) NextTarget();
-                if (keys.eKey.wasPressedThisFrame) ApplySelected();
+                if (keys.vKey.wasPressedThisFrame) ApplySelected();
                 if (keys.rKey.wasPressedThisFrame) ResetEffects();
                 if (keys.gKey.wasPressedThisFrame)
                 {
@@ -109,7 +109,7 @@ namespace DarkFantasy
             report.AppendLine($"ELEMENT TEST   |   {(int)selected}  {InventoryBagView.ElementName(selected)}");
             report.AppendLine("0 무속성  1 불  2 물  3 얼음  4 번개");
             report.AppendLine("5 바람  6 땅  7 풀  8 빛  9 어둠");
-            report.AppendLine("T 대상 변경   E 직접 부여   R 초기화");
+            report.AppendLine("T 대상 변경   V 직접 부여   R 초기화");
             report.AppendLine($"G 고블린 AI  {(running ? "ON" : "OFF")}    좌클릭 무기 공격");
             report.AppendLine($"\n전사 공격력  {player.Final.TotalAttack(weapon.Equipped.attackPower):0.##}");
             Append(player.Health);

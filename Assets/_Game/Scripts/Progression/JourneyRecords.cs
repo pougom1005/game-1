@@ -43,6 +43,7 @@ namespace DarkFantasy
             skins??=new();
             pets??=new();
             petId??="";
+            run??=new();
             passes??=new();
             objectives??=new();
             foreach(var pass in passes)

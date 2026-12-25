@@ -59,7 +59,7 @@ namespace DarkFantasy
         internal readonly System.Collections.Generic.List<SharedSlots.Entry> chosen=new();
         internal void VisitMerchant()
         {
-            if(Active || !manager.Current.NearMerchant) return;
+            if(Active || !manager.Current || !manager.Current.NearMerchant) return;
             chosen.Clear();
             Show(new RewardOffer(ItemSource.SkillMerchant,null,"스킬 교환 상인"));
         }
@@ -282,7 +282,7 @@ namespace DarkFantasy
                 collecting=false;
                 Selected=-1;
                 if (Waiting) ClosePending();
-                manager.Current.RetireChest();
+                if (manager.Current) manager.Current.RetireChest();
                 if (Current.IsLevel && Economy.Waiting>0)
                 {
                     var next=Economy.NextLevel();

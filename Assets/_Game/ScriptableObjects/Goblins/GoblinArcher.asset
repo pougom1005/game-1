@@ -13,12 +13,22 @@ MonoBehaviour:
   m_Name: GoblinArcher
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.EnemyData
   style: 2
+  immune: 
+  patternCooldown:
+  - 6
+  - 7
+  - 8
+  patternRadius:
+  - 1.1
+  - 1.3
+  - 1.5
+  warningSeconds: 0.95
+  trait: "\uC6D0\uAC70\uB9AC \xB7 3\uC5F0\uBC1C, \uBD80\uCC44\uAF34 \uD654\uC0B4"
   id: goblin_archer
   displayName: "\uACE0\uBE14\uB9B0 \uAD81\uC218"
   description: "\uD654\uC0B4\uD1B5\uC744 \uBA58 \uC0AC\uB0E5\uAFBC. \uB2E4\uAC00\uAC00\uBA74 \uBB3C\uB7EC\uC11C\uBA70 \uAC70\uB9AC\uB97C \uC720\uC9C0\uD55C \uCC44 \uD65C\uC744 \uC3DC\uB2E4."
-  trait: "\uC6D0\uAC70\uB9AC \u00B7 3\uC5F0\uBC1C, \uBD80\uCC44\uAF34 \uD654\uC0B4"
-  icon: {fileID: 21300000, guid: a7e14e77b73c5b183ff3d9103b0c5ee1, type: 3}
-  sprite: {fileID: 21300000, guid: a7e14e77b73c5b183ff3d9103b0c5ee1, type: 3}
+  icon: {fileID: 21300000, guid: c4fc48e023ae61f4c920b5f317026dec, type: 3}
+  sprite: {fileID: 21300000, guid: c4fc48e023ae61f4c920b5f317026dec, type: 3}
   bodyRadius: 0.36
   prefab: {fileID: 8041143813269201064, guid: 97489277980776d4586a106fae76cedb, type: 3}
   rank: 0
@@ -38,15 +48,12 @@ MonoBehaviour:
   attackSpeed: 1
   criticalChance: 0
   criticalMultiplier: 1
-  attackTags:
-    attackTags: 0000000002000000i
-    elementTags: 00000000i
   motion: 7
-  weapon: {fileID: 21300000, guid: 3f931196c5517dfddce6b0bec2870040, type: 3}
-  projectile: {fileID: 21300000, guid: 27d0cf6be23d1251ca79280ab89afadb, type: 3}
-  windupPose: {fileID: 21300000, guid: 0763e4ae787a7ce6e70332e73fed47f9, type: 3}
-  strikePose: {fileID: 21300000, guid: 2a7f54773cfafd52f0640f6bdab3fc3c, type: 3}
-  swing: {r: 1, g: .95, b: .8, a: 1}
+  weapon: {fileID: 21300000, guid: 9f6e8a8d7ac992b4ea2186f932111b25, type: 3}
+  projectile: {fileID: 21300000, guid: 3ae5f263d130a954e96d607fcca0e46c, type: 3}
+  windupPose: {fileID: 21300000, guid: 45b6c8e2f865fff44946cd3f40ae5ee2, type: 3}
+  strikePose: {fileID: 21300000, guid: 7c154d7487cfe474ea785009fab013a1, type: 3}
+  swing: {r: 1, g: 0.95, b: 0.8, a: 1}
   attackAngle: 150
   shotWidth: 0.7
   strikeSeconds: 0.3
@@ -73,9 +80,17 @@ MonoBehaviour:
     spread: 1
     fan: 0
     step: 0
+    exact: 0
+    rise: 0.2
     travel: 0
     back: 0
     knock: 0
+    inflict: {fileID: 0}
+    pool: 0
+    poolRadius: 1
+    poolDamage: 0.2
+    poolColor: {r: 0, g: 0, b: 0, a: 0}
+    bolt: 0
   - title: "\uBD80\uCC44\uAF34 \uD654\uC0B4"
     shape: 1
     motion: 7
@@ -96,9 +111,21 @@ MonoBehaviour:
     spread: 5
     fan: 16
     step: 0
+    exact: 0
+    rise: 0.2
     travel: 0
     back: 0
     knock: 0
+    inflict: {fileID: 0}
+    pool: 0
+    poolRadius: 1
+    poolDamage: 0.2
+    poolColor: {r: 0, g: 0, b: 0, a: 0}
+    bolt: 0
+  fenrir: {fileID: 0}
+  slimeKing: {fileID: 0}
+  goblinBoss: {fileID: 0}
+  frames: {fileID: 0}
   tactic: 1
   basicWeight: 2
   basicTitle: "\uC870\uC900 \uC0AC\uACA9"
@@ -114,4 +141,10 @@ MonoBehaviour:
   armed: 1
   offhand: {fileID: 0}
   carryAngle: 20
+  hover: 0
+  flap: 0
   aura: {r: 0, g: 0, b: 0, a: 0}
+  attackTags:
+    attackTags: 0000000002000000i
+    elementTags: 00000000i
+  status: {fileID: 0}

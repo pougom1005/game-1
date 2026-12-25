@@ -28,7 +28,7 @@ namespace DarkFantasy.Tests
         static RewardOffer Box(RoomType type)
         {
             // 상자 규칙만 바꿔 네 종류의 상자를 같은 방에서 연다.
-            var offer=(RewardOffer)Activator.CreateInstance(typeof(RewardOffer),Any,null,new object[]{ItemSource.Chest,m.economyData.Chest(type),type+" 상자",0},null);
+            var offer=(RewardOffer)Activator.CreateInstance(typeof(RewardOffer),Any,null,new object[]{ItemSource.Chest,m.economyData.Chest(type),type+" 상자",0,0},null);
             Set(m.Run.Stage.Rooms.First(r=>r.Combat),"Chest",offer);
             return offer;
         }
@@ -130,7 +130,7 @@ namespace DarkFantasy.Tests
                 if(!ghost.gameObject.activeSelf || (ScreenOf(ghost)-at).magnitude>3 || popup.gameObject.activeSelf) throw new Exception("ghost "+ScreenOf(ghost)+" "+at);
             }
             yield return Tap(Key.Escape);
-            yield return Tap(Key.V);
+            yield return Tap(Key.E);
             bag.Close();
             m.Rewards.Close();
             Waiting("keys while dragging");
@@ -160,9 +160,9 @@ namespace DarkFantasy.Tests
             yield return Sure();
             Resumed("replaced");
             Require(slots[3].Item==item && slots[3].Skill.Active && !before[3].Relic.Active && slots.Used==All && plan.SequenceEqual(Tags()) && offer.Complete && economy.Waiting==0,"replace swaps one item, updates synergies at once and resumes");
-            yield return Tap(Key.V);
+            yield return Tap(Key.E);
             Require(!bag.Hidden && !desk.gameObject.activeSelf && view.close.isActiveAndEnabled,"plain bag has no waiting area");
-            yield return Tap(Key.V);
+            yield return Tap(Key.E);
 
             // ---- 연속 레벨업: 휴지통으로 포기하면 다음 카드로 이어진다.
             var levels=Read<Queue<int>>(economy,"levels");

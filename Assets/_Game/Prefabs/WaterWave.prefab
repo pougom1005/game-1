@@ -166,7 +166,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 945ab547afd45d340bfcadd3d3588062, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.WaterWaveVisual
-  particle: {fileID: 21300000, guid: ef37aae2edb51da4c84be5f56ba4c890, type: 3}
+  particle: {fileID: 21300000, guid: c6302ece43ab6e5469fdd0866336a234, type: 3}
   count: 36
   particleSize: 1
   width: 0.5

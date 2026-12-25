@@ -32,14 +32,18 @@ namespace DarkFantasy
                 return list==null || list.Length==0?Owner.Run.Balance.monsters:list;
             }
         }
+        // 이 테마에 속하지 않는 나머지 몬스터. 모든 몬스터가 나오는 기본 동굴에서는 비어 있다.
+        EnemyData[] Strangers=>System.Array.FindAll(Owner.Run.Balance.monsters,x=>x && System.Array.IndexOf(Residents,x)<0);
         // 전투방 전체를 한 종족으로 채울지 정한다. 그 종족의 기본 몬스터가 나오는 곳에서만 무리를 짓는다.
+        // 주요 몬스터가 정해진 테마에서는 테마와 다른 몬스터의 비율을 지키기 위해 무리를 만들지 않는다.
         EnemyRaceData Squad(System.Random rng)
         {
+            if(Strangers.Length>0) return null;
             foreach(var race in Owner.Run.Balance.races)
                 if(race && race.squad>0 && Residents!=null && System.Array.IndexOf(Residents,race.basic.enemy)>=0 && rng.NextDouble()<race.squad) return race;
             return null;
         }
-        // 테마의 몬스터 목록에서 종족을 고른 뒤, 그 종족에 허용된 변이 안에서만 모습을 정한다.
+        // 동굴의 몬스터 목록에서 종족을 고른 뒤, 그 종족에 허용된 변이 안에서만 모습을 정한다.
         // 등급은 마지막에 따로 적용하므로 어떤 변이도 정예가 될 수 있다.
         EnemyData Pick(EnemyData fallback,System.Random rng,EnemyData[] roster,EnemyRaceData squad,bool elite=false)
         {
@@ -51,18 +55,19 @@ namespace DarkFantasy
             var race=squad;
             if(!race)
             {
-                var list=Residents;
+                var others=Strangers;
+                var list=others.Length>0 && rng.NextDouble()>=rules.themeChance?others:Residents;
                 var options=list==null?null:System.Array.FindAll(list,x=>x && x.prefab && !(full && x.Ranged));
                 if(options==null || options.Length==0) return fallback;
                 var basic=options[rng.Next(options.Length)];
                 race=rules.RaceOf(basic);
                 if(!race) return basic;
             }
-            var form=race.Draw(Owner.Run.Theme,rules,rng,x=>
+            var form=race.Draw(rules,rng,x=>
             {
                 if(full && x.Ranged) return 0;
                 float weight=1;
-                // 같은 직업은 되도록 겹치지 않게 한다. 속성 비율은 테마가 정하므로 건드리지 않는다.
+                // 같은 직업은 되도록 겹치지 않게 한다. 속성 변이의 비율은 건드리지 않는다.
                 if(race.variantType==VariantType.Race)
                     foreach(var member in roster) if(member && member.id==x.id) weight*=.35f;
                 return weight;
@@ -89,20 +94,26 @@ namespace DarkFantasy
             scaled.detectionRange=Mathf.Max(Mathf.Max(18,scaled.detectionRange),((Vector2)Room.Cave.half*2).magnitude);
             return scaled;
         }
+        // 보스가 부르는 부하. 같은 스테이지의 일반 몬스터와 능력치가 같고, 생성기에 넣지 않으므로 보상과 남은 수에는 들어가지 않는다.
+        internal EnemyData Minion(EnemyData source) => Prepare(source,RoomType.Combat);
         Transform[] Positions(int count,Vector3 entry,System.Random rng)
         {
             var points=new System.Collections.Generic.List<Transform>();
             var options=new System.Collections.Generic.List<Vector3>();
             // 벽에서 한 칸 이상 떨어진 바닥만 후보로 쓴다.
             int rx=Room.Cave.half.x/3*2,ry=Room.Cave.half.y/3*2;
-            for(int x=-rx;x<=rx;x+=2)
-                for(int y=-ry;y<=ry;y+=2)
+            // 작은 방에서 두 칸 간격으로 자리가 모자라면 한 칸 간격으로 다시 찾는다.
+            for(int step=2;step>0 && options.Count<count;step--)
+            {
+                options.Clear();
+                for(int x=-rx;x<=rx;x+=step) for(int y=-ry;y<=ry;y+=step)
                 {
                     var local=new Vector2(x,y)+Vector2.one*.5f;
                     if(!Room.Cave.Clear(Room.Cave.Cell(local),1)) continue;
                     var p=transform.position+(Vector3)local;
                     if ((entry-p).sqrMagnitude>=12 && (local.sqrMagnitude>4 || count==1)) options.Add(p);
                 }
+            }
             // 보스는 회피 공간이 가장 넓은 방 중앙을 우선한다.
             if(count==1 && options.Count>1)
             {
@@ -220,14 +231,18 @@ namespace DarkFantasy
                 {
                     var type=i==0?room.Type:RoomType.Combat;
                     var source=type is RoomType.Combat or RoomType.Elite?Pick(level.Enemy(type),rng,roster,squad,type==RoomType.Elite):level.Enemy(type);
-                    var pool=type==RoomType.Elite?owner.Run.Theme.elites:type==RoomType.Boss?owner.Run.Theme.bosses:null;
+                    var pool=type switch
+                    {
+                        RoomType.Elite=>owner.Run.Theme.elites,
+                        RoomType.MiniBoss or RoomType.Boss=>owner.Run.Theme.Guardians(owner.Run.Data,owner.Run.Balance,owner.Run.Floor,type),
+                        _=>null
+                    };
                     if (pool!=null && pool.Length>0)
                     {
                         var pick=pool[rng.Next(pool.Length)];
                         if(pick && pick.prefab) source=pick;
                     }
-                    if (owner.Run.Final && type==RoomType.Boss && owner.Run.Balance.finalBoss && owner.Run.Balance.finalBoss.prefab)
-                        source=owner.Run.Balance.finalBoss;
+
                     roster[i]=Prepare(source,type);
                 }
                 MakeRoom(points,roster,owner.Body.position);

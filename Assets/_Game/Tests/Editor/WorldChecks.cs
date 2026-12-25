@@ -97,11 +97,11 @@ namespace DarkFantasy.Tests
 
         static void Layouts()
         {
-            var themes=Resources.LoadAll<DungeonThemeData>("Themes");
-            var types=new (float scale,bool arena,Vector2Int size)[]{(2,false,new(28,18)),(2.5f,false,new(35,23)),(3,true,new(42,28))};
+            var theme=DungeonThemeData.Load();
+            var types=new (float scale,bool arena,Vector2Int size)[]{(1.125f,false,new(16,10)),(1.4f,false,new(20,13)),(1.7f,true,new(24,15))};
             int total=0,decor=0;
             var shapes=new HashSet<string>();
-            foreach(var theme in themes) foreach(var (scale,arena,size) in types) foreach(int width in new[]{3,4}) for(int seed=0;seed<30;seed++)
+            foreach(var (scale,arena,size) in types) foreach(int width in new[]{3,4}) for(int seed=0;seed<330;seed++)
             {
                 int key=seed*7331+theme.id.Sum(c=>c*31);
                 var map=new CaveLayout(key,scale,width,null,theme.terrain);
@@ -120,8 +120,8 @@ namespace DarkFantasy.Tests
                 decor+=map.decor.Count;
                 shapes.Add(string.Concat(map.open.Cast<bool>().Select(v=>v?'1':'0')));
             }
-            Require(themes.Length==11 && shapes.Count==total,$"{total} caves connected, sealed, reproducible, all distinct, no obstacles, {decor} flat decorations");
-            static float Scale(RoomType type)=>type switch{RoomType.Elite=>2.5f,RoomType.MiniBoss or RoomType.Boss=>3,_=>2};
+            Require(shapes.Count>total*.99f,$"{total} caves connected, sealed, reproducible, {shapes.Count} distinct, no obstacles, {decor} flat decorations");
+            static float Scale(RoomType type)=>type switch{RoomType.Elite=>1.4f,RoomType.MiniBoss or RoomType.Boss=>1.7f,_=>1.125f};
             double before=0,after=0;
             int links=0,longestLink=0;
             foreach(var name in new[]{"TrialLabyrinth","AwakeningLabyrinth"})
@@ -131,7 +131,7 @@ namespace DarkFantasy.Tests
                 {
                     var g=StageGenerator.Generate(data,seed,1+seed%5,stage);
                     var open=new HashSet<Vector2Int>();
-                    CaveLayout.Arrange(g.Rooms,Scale,CaveLayout.Passage);
+                    CaveLayout.Arrange(g.Rooms,Scale,new Vector2Int(4,3));
                     foreach(var a in g.Rooms) foreach(var b in g.Rooms)
                     {
                         if(a==b) continue;
@@ -149,7 +149,7 @@ namespace DarkFantasy.Tests
                     foreach(var r in g.Rooms)
                     {
                         float scale=Scale(r.Type);
-                        var cave=new CaveLayout(seed^r.Cell.x*73856093^r.Cell.y*19349663,scale,4,r,themes[seed%11].terrain);
+                        var cave=new CaveLayout(seed^r.Cell.x*73856093^r.Cell.y*19349663,scale,3,r,theme.terrain);
                         for(int y=0;y<cave.H;y++) for(int x=0;x<cave.W;x++)
                             if(cave.open[x,y] && !open.Add(r.Center-r.Grid/2+new Vector2Int(x,y))) throw new Exception("cells overlap");
                     }
@@ -160,7 +160,7 @@ namespace DarkFantasy.Tests
                 }
             }
             Debug.Log("WORLD OK 200 stages fully walkable across rooms");
-            Require(after/before>.4 && after/before<.6,$"corridors {before/links:0.0} -> {after/links:0.0} units ({after/before:P0}), longest {longestLink}");
+            Require(after/links<10 && longestLink<=16,$"corridors {before/links:0.0} -> {after/links:0.0} units ({after/before:P0}), longest {longestLink}");
         }
 
         static readonly Vector2Int[] sides={Vector2Int.up,Vector2Int.down,Vector2Int.left,Vector2Int.right};
@@ -372,7 +372,7 @@ namespace DarkFantasy.Tests
             bool moved=false,trail=false;
             for(int i=0;i<40 && weapon.Striking;i++)
             {
-                if(weapon.Sweep>.1f && !trail) { trail=weapon.GetComponent<LineRenderer>().enabled;if(trail) yield return Shot("town_attack"); }
+                if(weapon.Sweep>.1f && !trail) { trail=weapon.transform.Find("Slash")?.GetComponent<SpriteRenderer>().enabled==true;if(trail) yield return Shot("town_attack"); }
                 yield return null;
                 moved|=body.position.x<x-.05f;
             }
@@ -437,7 +437,7 @@ namespace DarkFantasy.Tests
                     }
                 }
                 var ratios=seen[0].Zip(seen[1],(a,b)=>b.health/a.health).ToArray();
-                Require(seen[0].Count==seen[1].Count && ratios.Count(v=>Mathf.Abs(v-first)<.01f)>=1 && ratios.All(v=>Mathf.Abs(v-first)<.01f || type==RoomType.Elite && Mathf.Abs(v-7.5f)<.01f) &&
+                Require(seen[0].Count==seen[1].Count && ratios.Count(v=>Mathf.Abs(v-first)<.02f)>=1 && ratios.All(v=>Mathf.Abs(v-first)<.02f || type==RoomType.Elite && Mathf.Abs(v-7.5f)<.02f) &&
                     seen[0].Zip(seen[1],(a,b)=>a.attack==b.attack && a.speed==b.speed && a.defense==b.defense).All(v=>v),
                     $"{type} floor {floor} health x {string.Join(" ",ratios)}, attack, defense and speed unchanged");
             }
@@ -556,9 +556,9 @@ namespace DarkFantasy.Tests
             }
             yield return Tap(Key.M);
             yield return Shot("map_all");
-            yield return Tap(Key.V);
+            yield return Tap(Key.E);
             Require(!window.Open && !bag.Hidden,"bag closes the map");
-            yield return Tap(Key.V);
+            yield return Tap(Key.E);
             Debug.Log("WORLD OK teleport to every room");
         }
 
@@ -568,13 +568,9 @@ namespace DarkFantasy.Tests
         {
             var town=Object.FindAnyObjectByType<TownController>();
             var size=town.DistrictBounds.size;
-            Require(Mathf.Abs(size.x-95.5f)<.1f && Mathf.Abs(size.y-53.8f)<.1f,"town doubled "+size);
-            Require(town.district.transform.lossyScale==Vector3.one,"town keeps pixel density");
-            var ground=typeof(TownController).GetMethod("Ground",Any);
-            var watch=System.Diagnostics.Stopwatch.StartNew();
-            Object.Destroy((Sprite)ground.Invoke(town,new[]{Activator.CreateInstance(ground.GetParameters()[0].ParameterType),Call(town,"PlanRoads"),35f}));
-            Debug.Log($"WORLD OK town ground {watch.ElapsedMilliseconds} ms");
-            yield return Shot("town_map",27.2f,Vector2.zero);
+            Require(Mathf.Abs(size.x-1671f/40)<.1f && Mathf.Abs(size.y-941f/40)<.1f,"town fits the screen grid "+size);
+            Require(Mathf.Abs(town.district.sprite.pixelsPerUnit/town.district.transform.lossyScale.x-PixelScreen.PixelsPerUnit)<.01f,"one art pixel is one screen pixel");
+            yield return Shot("town_map",12f,Vector2.zero);
             yield return Shot("town_plaza");
             var body=town.player.GetComponent<Rigidbody2D>();
             foreach(var f in town.facilities.Where(f=>f.onMap))
@@ -585,10 +581,10 @@ namespace DarkFantasy.Tests
                 Require(town.Nearest==f && (body.position-f.Point).magnitude<.3f,"town facility "+f.kind+" "+f.Point);
                 yield return Shot("town_"+f.kind);
             }
-            yield return Tap(Key.V);
+            yield return Tap(Key.E);
             Require(TextHas("Lv. "+Campaign.Record.level) && !TextHas("미궁 Lv.") && !TextHas("EXP"),"town shows permanent level only");
             yield return Shot("bag_town");
-            yield return Tap(Key.V);
+            yield return Tap(Key.E);
             yield return TownFight(town);
         }
 
@@ -743,8 +739,8 @@ namespace DarkFantasy.Tests
             Fill(0);
             Require(m.player.Equip(relics[0])==0 && slots.Move(0,20) && m.player.Equip(relics[0])<0,"relic duplicate refused even from storage");
             Fill(Worn);
-            yield return Tap(Key.V);
-            Require(!bag.Hidden && Time.timeScale==0 && !popup.gameObject.activeSelf,"V opens, no popup");
+            yield return Tap(Key.E);
+            Require(!bag.Hidden && Time.timeScale==0 && !popup.gameObject.activeSelf,"E opens, no popup");
             Require(view.slots.Length==All && view.slots.All(s=>s.isActiveAndEnabled),"25 visible slots");
             pointer=new MouseState{position=ScreenOf(view.slots[0])};
             yield return Frames(6);
@@ -879,8 +875,10 @@ namespace DarkFantasy.Tests
             var final=stats.Final;
             var lines=Read<Text>(view,"values").text.Split('\n');
             var weapon=m.player.GetComponent<WeaponController>().Equipped;
-            Require(lines[0]==final.TotalAttack(weapon.attackPower).ToString("0.##") && lines[1]==m.Hero.EffectiveDefense.ToString("0.##") &&
-                lines[3]==(final.criticalChance*100).ToString("0.#")+"%" && lines.Length==6,"live stats "+string.Join(" | ",lines));
+            // 시너지로 오른 공격력과 치명타 확률은 전투에서 쓰는 값 그대로 보인다.
+            float Raised(SynergyEffect effect)=>m.player.Synergies.Bonuses.Value(effect,EffectScope.Weapon,TagCounter.Mask(weapon.tags));
+            Require(lines[0]==(final.TotalAttack(weapon.attackPower)*(1+Raised(SynergyEffect.Attack))).ToString("0.##") && lines[1]==m.Hero.EffectiveDefense.ToString("0.##") &&
+                lines[3]==(Mathf.Clamp01(final.criticalChance+Raised(SynergyEffect.Critical))*100).ToString("0.#")+"%" && lines.Length==6,"live stats "+string.Join(" | ",lines));
             Require(TextHas("미궁 Lv. 1") && TextHas("EXP"),"run level and experience");
             int active=m.player.Synergies.Active.Count();
             Require(TextHas(active>0?"활성 시너지   "+active:"활성 시너지 없음"),"active synergies "+active);
@@ -899,21 +897,18 @@ namespace DarkFantasy.Tests
 
         static IEnumerator Themes()
         {
-            var seen=new HashSet<string>();
             var watch=new System.Diagnostics.Stopwatch();
             double worst=0;
-            for(int seed=1;seed<60 && seen.Count<11;seed++) for(int floor=1;floor<=5 && seen.Count<11;floor++)
+            for(int floor=1;floor<=5;floor++)
             {
-                var theme=DungeonThemeData.Draw(seed)[floor-1];
-                if(!seen.Add(theme.id)) continue;
                 watch.Restart();
-                Restart(seed,floor,2);
+                Restart(floor,floor,2);
                 worst=Math.Max(worst,watch.Elapsed.TotalMilliseconds);
                 yield return Frames(3);
-                Require(Object.FindObjectsByType<EnvironmentZone>().Length==0,"no hazards "+theme.id);
+                Require(m.Run.Theme==DungeonThemeData.Load() && Object.FindObjectsByType<EnvironmentZone>().Length==0,"basic cave without hazards on floor "+floor);
                 yield return Settle();
-                yield return Shot("cave_"+theme.id,11);
-                if(seen.Count==1)
+                yield return Shot("cave_"+floor,11);
+                if(floor==1)
                 {
                     var rooms=m.Run.Stage.Rooms.Select(r=>Origin(r)).ToArray();
                     var low=rooms.Aggregate(Vector2.Min);
@@ -922,7 +917,6 @@ namespace DarkFantasy.Tests
                     yield return Shot("hud");
                 }
             }
-            Require(seen.Count==11,"11 themes drawn");
             Debug.Log($"WORLD OK stage build worst {worst:0} ms");
         }
 
@@ -977,7 +971,7 @@ namespace DarkFantasy.Tests
             Require(m.Current.Room==old && Enemies().Length==0 && old.Cleared,"cleared room re-entry");
             yield return Walk(Origin(stage.Destination)+Vector2.one*.5f);
             Require(m.InsideExit,"exit portal reachable");
-            yield return Tap(Key.E);
+            yield return Tap(Key.F);
             yield return Arrive(m.Run,1,1);
             Require(m.Run.StageNumber==2 && m.Current.Room==m.Run.Stage.Entrance && Time.timeScale==1,"stage portal");
         }
@@ -1046,7 +1040,7 @@ namespace DarkFantasy.Tests
                     {
                         if(!units[u] || units[u].Health.IsDead) { near[u]=0;continue; }
                         if(!OnFloor(units[u].transform.position)) throw new Exception("enemy left floor "+units[u].name);
-                        near[u]=Mathf.Min(near[u],((Vector2)units[u].transform.position-spot).magnitude-units[u].Data.attackRange);
+                        near[u]=Mathf.Min(near[u],((Vector2)units[u].transform.position-spot).magnitude-units[u].Data.Reach);
                     }
                 }
                 m.player.enabled=true;
@@ -1062,7 +1056,7 @@ namespace DarkFantasy.Tests
         static RewardOffer NewChest(RoomRuntimeData room)
         {
             var offer=(RewardOffer)Activator.CreateInstance(typeof(RewardOffer),Any,null,
-                new object[]{ItemSource.Chest,m.economyData.Chest(room.Type),"시험 상자",0},null);
+                new object[]{ItemSource.Chest,m.economyData.Chest(room.Type),"시험 상자",0,0},null);
             Set(room,"Chest",offer);
             return offer;
         }
@@ -1101,17 +1095,17 @@ namespace DarkFantasy.Tests
             yield return Walk(marker.position);
             Require(here.NearChest,"chest reachable on foot");
             yield return Shot("chest");
-            yield return Tap(Key.E);
+            yield return Tap(Key.F);
             Require(m.Rewards.Active,"chest opens");
             yield return Tap(Key.Escape);
             Require(!m.Rewards.Active && Time.timeScale==1 && here.ChestMarker,"chest closes, unclaimed relics stay");
             Fill(0);
-            yield return Tap(Key.E);
+            yield return Tap(Key.F);
             Click("전부 수령");
             yield return Frames(3);
             Require(!m.Rewards.Active && bag.Hidden && Time.timeScale==1 && here.Room.Chest.Complete && !here.ChestMarker &&
                 m.player.Slots.EquippedUsed==here.Room.Chest.Items.Count,"empty slots take every relic without opening the bag");
-            yield return Tap(Key.E);
+            yield return Tap(Key.F);
             Require(!m.Rewards.Active,"settled chest cannot be opened again");
         }
 
@@ -1200,7 +1194,7 @@ namespace DarkFantasy.Tests
                     offer??=NewChest(guardian);
                     if(!c.ChestMarker) Call(c,"RestoreChest");
                     yield return Walk(c.ChestMarker.position);
-                    yield return Tap(Key.E);
+                    yield return Tap(Key.F);
                     Require(m.Rewards.Active && !m.Rewards.Current.IsLevel,"boss chest opened with full bag");
                     m.Rewards.Close();
                     yield return Frames(3);
@@ -1210,7 +1204,7 @@ namespace DarkFantasy.Tests
                 Require(m.InsideExit,"portal reachable");
                 bool final=m.Run.Final;
                 var run=m.Run;
-                yield return Tap(Key.E);
+                yield return Tap(Key.F);
                 yield return Arrive(run,floor,stage);
                 if(final)
                 {

@@ -11,7 +11,11 @@ namespace DarkFantasy
         static readonly Color32 Gold = new(243,200,120,255), Bone = new(253,240,207,255),
             Ink = new(14,11,18,248), Bronze = new(163,111,59,255);
         readonly Font font;
-        public readonly RectTransform Root, Boss, Wallet, Prompt;
+        public readonly RectTransform Root, Boss, Wallet, Prompt, Sign;
+        // 테마 선택 방의 문 안내
+        public readonly Image SignRim;
+        public readonly Text SignTitle;
+        public readonly Text[] SignLines = new Text[3];
         public readonly Text Title, Stage, Money, Life, BossName, Result, Key;
         public readonly HudGraphic Map, Marker;
         public readonly RectTransform HeroFill, DashFill, BossFill, ExperienceFill;
@@ -74,11 +78,25 @@ namespace DarkFantasy
 
             Marker = Icon(Root,HudGraphic.Kind.Interaction,Center,0,0,36);
             Marker.gameObject.SetActive(false);
-            Prompt = Place(Root,"Interact",Center,0,0,56,44);
-            Plate(Prompt,"Rim",0,0,56,44,Bronze);
-            Plate(Prompt,"Keycap",3,3,50,38,Ink);
-            Key = Label(Prompt,"Key",Center,0,1,50,40,25,Gold,TextAnchor.MiddleCenter);
-            Key.text = "E";
+            Prompt = Place(Root,"Interact",Center,0,0,156,46);
+            Plate(Prompt,"Rim",0,0,156,46,Bronze);
+            Plate(Prompt,"Keycap",3,3,150,40,Ink);
+            Key = Label(Prompt,"Key",Center,0,1,150,42,25,Gold,TextAnchor.MiddleCenter);
+            Sign = Place(Root,"Theme sign",new Vector2(.5f,.5f),0,0,470,214);
+            SignRim = Plate(Sign,"Rim",0,0,470,214,Bronze).GetComponent<Image>();
+            Plate(Sign,"Ink",3,3,464,208,Ink);
+            SignTitle = Label(Sign,"Theme",Top,0,-8,450,44,30,Bone,TextAnchor.MiddleCenter);
+            string[] names={"주요 몬스터","중간 보스","최종 보스"};
+            for(int i=0;i<3;i++)
+            {
+                Label(Sign,"Caption",TopLeft,20,-56-i*34,130,34,21,Gold,TextAnchor.MiddleLeft).text=names[i];
+                SignLines[i]=Label(Sign,"Value",TopLeft,150,-56-i*34,306,34,21,Bone,TextAnchor.MiddleLeft);
+                SignLines[i].resizeTextForBestFit=true;
+                SignLines[i].resizeTextMinSize=14;
+                SignLines[i].resizeTextMaxSize=21;
+            }
+            Label(Sign,"Key",new Vector2(.5f,0),0,8,450,40,25,Gold,TextAnchor.MiddleCenter).text="F - 입장";
+            Sign.gameObject.SetActive(false);
             Prompt.gameObject.SetActive(false);
             Result = Label(Root,"Result",Center,0,0,1100,160,42,Gold,TextAnchor.MiddleCenter);
             Atlas = MapWindow.Create(Root,font,manager);

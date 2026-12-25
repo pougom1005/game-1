@@ -182,7 +182,7 @@ namespace DarkFantasy
             if(!owner.Hidden && BagInput(k)) return;
             // 끄는 도중에는 가방을 닫거나 쪽을 넘기지 않는다.
             if(Dragging) return;
-            if (k.vKey.wasPressedThisFrame) owner.Hidden = !owner.Hidden;
+            if (k.eKey.wasPressedThisFrame) owner.Hidden = !owner.Hidden;
             else if (!owner.Hidden && k.escapeKey.wasPressedThisFrame) owner.Close();
             else if (!owner.Hidden && k.bKey.wasPressedThisFrame && count>synergies.Length)
                 ChangePage(page+1<Pages ? 1 : -page);

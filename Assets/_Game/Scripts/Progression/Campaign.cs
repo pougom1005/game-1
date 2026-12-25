@@ -50,7 +50,7 @@ namespace DarkFantasy
             purchases.Find(p=>p.job==job && p.passive==id)?.rank ?? 0;
     }
 
-    // 영구 기록만 직렬화하고 전투 객체와 런 인벤토리는 저장하지 않는다.
+    // 영구 기록과 진행 중인 도전의 시작 지점(RunCheckpoint)만 직렬화하고 전투 객체는 저장하지 않는다.
     [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     public static partial class Campaign
     {
@@ -82,7 +82,7 @@ namespace DarkFantasy
             Job = null;
             Weapon = null;
             Pet = null;
-            Loading = Running = Returning = settled = busy = false;
+            Loading = Running = Returning = Resuming = settled = busy = false;
             Changed = null;
             transactions.Clear();
             store = null;
@@ -215,7 +215,10 @@ namespace DarkFantasy
             runId=Guid.NewGuid().ToString("N");
             settled=false;
             Reward=0;
-            return Travel("LabyrinthTest",true);
+            Resuming=false;
+            if(!Travel("LabyrinthTest",true)) return false;
+            Record.run=new();
+            return true;
         }
 
         internal static void Settle(LabyrinthRunState run)
@@ -223,6 +226,7 @@ namespace DarkFantasy
             if(!Running || settled || !run.Ended || run.Data.kind!=Destination || run.Tier!=Tier ||
                 string.IsNullOrEmpty(runId) || Record.lastSettlement==runId) return;
             settled=true;
+            Record.run=new();
             Record.lastSettlement=runId;
             run.Payout.Record(run,Record.History(Destination,Tier));
             bool trial=Destination==LabyrinthKind.TrialLabyrinth;

@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec6cdb4e125839f409d815e3a41336d5, type: 3}
+  m_Name: WarriorMotionAsh
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.HeroMotionData
+  idle: {fileID: 21300000, guid: 5a19b5c882c3c4144a993bf0d80c6671, type: 3}
+  walk:
+  - {fileID: 21300000, guid: 77e8c60387d039646b0ce26836022698, type: 3}
+  - {fileID: 21300000, guid: 6f5e036c919abce4cb974d529cbf962e, type: 3}
+  - {fileID: 21300000, guid: 4d628b82f866abb40a7b8bd2c83ece9b, type: 3}
+  - {fileID: 21300000, guid: aa86d0dd23ae84c449fd3f946d6ed4c0, type: 3}
+  - {fileID: 21300000, guid: 4c2ab871488f99c4498bc06f780a59b1, type: 3}
+  - {fileID: 21300000, guid: e08f46fce749bb0488aada848d5c42d5, type: 3}
+  lift: 000000000000000002000000000000000000000002000000i
+  stride: 2.4
+  dash: {fileID: 21300000, guid: ec705cc9b5c03804c921af0a73d4603d, type: 3}
+  windup:
+    stand: {fileID: 21300000, guid: 82a73aa152a0d444699c5afc010f4bc8, type: 3}
+    walk:
+    - {fileID: 21300000, guid: 302823a14d7be2d47a48ac69d2561ffe, type: 3}
+    - {fileID: 21300000, guid: 2d2850de873497a4e93e7b4fbacecd6c, type: 3}
+    - {fileID: 21300000, guid: ea1163bd4aa0f7548bc8347ccbbc6c32, type: 3}
+    - {fileID: 21300000, guid: dc0272da2e759ca4ba87156e4e4cbd0c, type: 3}
+    - {fileID: 21300000, guid: 0a190b608ccbf98488a41fb4d0ff1580, type: 3}
+    - {fileID: 21300000, guid: 1a8b463bc57746d41b2ba831286b7a92, type: 3}
+  swing:
+    stand: {fileID: 21300000, guid: 609579b72c68514409444e344ac78bc6, type: 3}
+    walk:
+    - {fileID: 21300000, guid: 69a097d9cd27d9f40b6a39d4e7823806, type: 3}
+    - {fileID: 21300000, guid: 9f3033a907424864d812203004553af1, type: 3}
+    - {fileID: 21300000, guid: 0788718d8cb83334399c0d0d7f098b38, type: 3}
+    - {fileID: 21300000, guid: bd3fb3a46e84433409b4e563a7ad4db5, type: 3}
+    - {fileID: 21300000, guid: ff3efcf737d973f40b487a6c90c4c8af, type: 3}
+    - {fileID: 21300000, guid: e64225ddb90b0744089e42288ac824a7, type: 3}
+  follow:
+    stand: {fileID: 21300000, guid: 3c7e3a579893eb842b2f5eeff37fbab5, type: 3}
+    walk:
+    - {fileID: 21300000, guid: b6ccfbd67b1838c4abb72f038b3a403e, type: 3}
+    - {fileID: 21300000, guid: 2dea3090e1deb4049a3d3a8f5a01ec26, type: 3}
+    - {fileID: 21300000, guid: ee19b67fd3fbd514186d6d8cf85326a4, type: 3}
+    - {fileID: 21300000, guid: 2bd31d879620b4e47b45f781ee1e903a, type: 3}
+    - {fileID: 21300000, guid: 14db2342314b5134caa9d6a6298f494b, type: 3}
+    - {fileID: 21300000, guid: 7ea95ebc1902d324a8d563df35b21e3a, type: 3}
+  hold: 0.6

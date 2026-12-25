@@ -53,7 +53,7 @@ namespace DarkFantasy
             {
                 int step = (i % 2 == 1 ? 1 : -1) * ((i + 1) / 2);
                 Vector2 direction = Quaternion.Euler(0, 0, step * rules.spreadDegrees) * (Vector3)cast.Direction;
-                Vector2 origin = cast.Origin + Vector2.Perpendicular(cast.Direction) * (step * rules.lateralSpacing);
+                Vector2 origin = cast.Origin + Vector2.Perpendicular(cast.Direction) * (step * rules.lateralSpacing * CombatRulesData.Reach);
                 SkillEffect.Launch(skill, new SkillCast(cast.Target, origin, cast.Center, direction), hits, rules.extraDamageMultiplier, blasted);
             }
         }

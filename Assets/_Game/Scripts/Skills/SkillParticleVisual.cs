@@ -77,7 +77,7 @@ namespace DarkFantasy
         {
             color.a *= alpha;
             Edge.startColor = Edge.endColor = color;
-            Edge.widthMultiplier = width;
+            Edge.widthMultiplier = width*transform.lossyScale.x;
         }
 
         // 선의 바깥 가장자리가 반경을 넘지 않게 두께의 절반만큼 안쪽에 원을 그린다.
@@ -88,7 +88,7 @@ namespace DarkFantasy
             line.loop = true;
             line.positionCount = Segments;
             line.startColor = line.endColor = color;
-            line.widthMultiplier = width;
+            line.widthMultiplier = width*line.transform.lossyScale.x;
             for (int i=0;i<Segments;i++)
             {
                 float a = Mathf.PI*2*i/Segments;

@@ -40,20 +40,13 @@ namespace DarkFantasy
             // 이동을 막는 기둥은 지형 효과를 다시 켜더라도 전투방에 만들지 않는다.
             var own=System.Array.FindAll(theme.hazards,h=>h!=null && h.kind!=HazardKind.Pillar);
             if(own.Length==0) return;
-            var choices=own;
-            if (enhanced && count>1 && theme.additionalHazards?.Length>0)
-            {
-                var all=new List<EnvironmentHazardData>(choices);
-                all.AddRange(System.Array.FindAll(theme.additionalHazards,h=>h!=null && h.kind!=HazardKind.Pillar));
-                choices=all.ToArray();
-            }
             var floor=room.transform.Find("Floor").GetComponent<SpriteRenderer>();
             // 중심 십자 통로, 생성 지점, 상자 위치에서 분리한 네 모서리.
             int start=rng.Next(4);
             int index=rng.Next(own.Length);
             for(int i=0;i<Mathf.Min(count,4);i++)
             {
-                var rule=choices[enhanced?(index+i)%choices.Length:index];
+                var rule=own[enhanced?(index+i)%own.Length:index];
                 if(rule==null) continue;
                 int side=(i+start)%4;
                 var zone=new GameObject(rule.kind.ToString()).AddComponent<EnvironmentZone>();

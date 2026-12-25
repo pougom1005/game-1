@@ -55,7 +55,6 @@ namespace DarkFantasy.Tests
         static IEnumerator Barriers()
         {
             var sides=new Dictionary<Vector2Int,int>();
-            var themes=new HashSet<string>();
             int rooms=0;
             float least=1;
             int buried=0;
@@ -64,7 +63,6 @@ namespace DarkFantasy.Tests
                 Restart(seed,1+seed%5,1+seed%5);
                 yield return Frames(3);
                 m.player.enabled=false;
-                themes.Add(m.Run.Theme.id);
                 foreach(var c in m.GetComponentsInChildren<RoomController>().Where(c=>c.Room.Combat))
                 {
                     var before=c.Room.State;
@@ -88,7 +86,7 @@ namespace DarkFantasy.Tests
                                 other.sortingOrder>=d.tile.sortingOrder && other.bounds.Intersects(d.tile.bounds)) throw new Exception("barrier hidden by "+other.name);
                         float painted=Painted(d);
                         least=Mathf.Min(least,painted);
-                        if(painted<.7f) throw new Exception($"barrier not visible {painted:P0} {m.Run.Theme.id} {d.direction}");
+                        if(painted<.7f) throw new Exception($"barrier not visible {painted:P0} {d.direction}");
                         // 대조: 암벽과 같은 순서(-3)였던 이전 설정에서 얼마나 보였는지 함께 잰다.
                         int order=d.tile.sortingOrder;
                         d.tile.sortingOrder=-3;
@@ -111,7 +109,7 @@ namespace DarkFantasy.Tests
                 m.player.enabled=true;
             }
             Require(sides.Count==4 && sides.Values.All(n=>n>=5) && rooms>30,
-                $"barriers drawn over the cave in {rooms} combat rooms, {themes.Count} themes, least {least:P0} painted, "+string.Join(" ",sides.Select(s=>s.Key+"x"+s.Value)));
+                $"barriers drawn over the cave in {rooms} combat rooms, least {least:P0} painted, "+string.Join(" ",sides.Select(s=>s.Key+"x"+s.Value)));
 
             Debug.Log($"WORLD OK control: with the old order {buried} of {sides.Values.Sum()} barriers were hidden by the cave picture");
 
@@ -201,7 +199,7 @@ namespace DarkFantasy.Tests
                 yield return Frames(2);
                 var unit=Foe(kind,from,m.Hero);
                 float best=99;
-                float reach=kind.attackRange+kind.ReachBonus+.1f;
+                float reach=kind.Reach+.1f;
                 for(int i=0;i<1500 && best>reach;i++)
                 {
                     m.Hero.RestoreFull();

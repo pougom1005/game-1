@@ -13,12 +13,22 @@ MonoBehaviour:
   m_Name: GolemEarth
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.EnemyData
   style: 0
+  immune: 
+  patternCooldown:
+  - 6
+  - 7
+  - 8
+  patternRadius:
+  - 1.1
+  - 1.3
+  - 1.5
+  warningSeconds: 0.95
+  trait: "\uB545 \xB7 \uC9C0\uBA74 \uAC15\uD0C0, \uAD11\uC5ED \uCDA9\uACA9\uD30C"
   id: golem_earth
   displayName: "\uB300\uC9C0 \uACE8\uB818"
   description: "\uB4F1\uC5D0 \uD480\uACFC \uAF43\uC774 \uC790\uB780 \uC624\uB798\uB41C \uB300\uC9C0\uC758 \uACE8\uB818."
-  trait: "\uB545 \u00B7 \uC9C0\uBA74 \uAC15\uD0C0, \uAD11\uC5ED \uCDA9\uACA9\uD30C"
-  icon: {fileID: 21300000, guid: 5c46558bdfaed324b8717a665495b5da, type: 3}
-  sprite: {fileID: 21300000, guid: 5c46558bdfaed324b8717a665495b5da, type: 3}
+  icon: {fileID: 21300000, guid: b83156a6fc853954b9f60e6502ae7a70, type: 3}
+  sprite: {fileID: 21300000, guid: b83156a6fc853954b9f60e6502ae7a70, type: 3}
   bodyRadius: 0.54
   prefab: {fileID: 8041143813269201064, guid: 97489277980776d4586a106fae76cedb, type: 3}
   rank: 0
@@ -38,16 +48,12 @@ MonoBehaviour:
   attackSpeed: 1
   criticalChance: 0
   criticalMultiplier: 1
-  attackTags:
-    attackTags: 0000000003000000i
-    elementTags: 06000000i
-  status: {fileID: 0}
   motion: 2
-  weapon: {fileID: 21300000, guid: e4b81e64d17aa3d364b48f2b2d99cc0d, type: 3}
+  weapon: {fileID: 21300000, guid: 3c5296961b561a344ae6613efdf13c63, type: 3}
   projectile: {fileID: 0}
-  windupPose: {fileID: 21300000, guid: f61c1b8abc37cb679546542ea3da1636, type: 3}
-  strikePose: {fileID: 21300000, guid: 8d3f2e8b24ce7ed44dcbc9a9de24380a, type: 3}
-  swing: {r: .9, g: .7, b: .45, a: 1}
+  windupPose: {fileID: 21300000, guid: f656660832872f34f88e3e4212a6d857, type: 3}
+  strikePose: {fileID: 21300000, guid: 423f98930e26c0e44957560f91b5762a, type: 3}
+  swing: {r: 0.9, g: 0.7, b: 0.45, a: 1}
   attackAngle: 220
   shotWidth: 1
   strikeSeconds: 0.3
@@ -74,6 +80,8 @@ MonoBehaviour:
     spread: 1
     fan: 0
     step: 0
+    exact: 0
+    rise: 0.2
     travel: 0
     back: 0
     knock: 0
@@ -81,6 +89,7 @@ MonoBehaviour:
     pool: 0
     poolRadius: 1
     poolDamage: 0.2
+    poolColor: {r: 0, g: 0, b: 0, a: 0}
     bolt: 0
   - title: "\uAD11\uC5ED \uCDA9\uACA9\uD30C"
     shape: 2
@@ -102,6 +111,8 @@ MonoBehaviour:
     spread: 1
     fan: 0
     step: 0
+    exact: 0
+    rise: 0.2
     travel: 0
     back: 0
     knock: 1.2
@@ -109,7 +120,12 @@ MonoBehaviour:
     pool: 0
     poolRadius: 1
     poolDamage: 0.2
+    poolColor: {r: 0, g: 0, b: 0, a: 0}
     bolt: 0
+  fenrir: {fileID: 0}
+  slimeKing: {fileID: 0}
+  goblinBoss: {fileID: 0}
+  frames: {fileID: 0}
   tactic: 0
   basicWeight: 2
   basicTitle: "\uBC14\uC704 \uC8FC\uBA39"
@@ -128,3 +144,7 @@ MonoBehaviour:
   hover: 0
   flap: 0
   aura: {r: 0, g: 0, b: 0, a: 0}
+  attackTags:
+    attackTags: 0000000003000000i
+    elementTags: 06000000i
+  status: {fileID: 0}

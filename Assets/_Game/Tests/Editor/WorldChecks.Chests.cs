@@ -206,7 +206,7 @@ namespace DarkFantasy.Tests
             pointer=new MouseState{position=Cell(9)}.WithButton(MouseButton.Left);
             yield return Frames(3);
             yield return Tap(Key.Escape);
-            yield return Tap(Key.V);
+            yield return Tap(Key.E);
             Require(!bag.Hidden && Read<BagCell>(view,"ghost").gameObject.activeSelf && Time.timeScale==0,"keys do not close the bag while dragging");
             pointer=new MouseState{position=Cell(9)};
             yield return Frames(3);

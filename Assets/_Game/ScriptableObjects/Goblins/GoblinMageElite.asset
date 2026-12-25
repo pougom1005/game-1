@@ -13,12 +13,22 @@ MonoBehaviour:
   m_Name: GoblinMageElite
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.EnemyData
   style: 2
+  immune: 
+  patternCooldown:
+  - 6
+  - 7
+  - 8
+  patternRadius:
+  - 1.1
+  - 1.3
+  - 1.5
+  warningSeconds: 0.95
+  trait: "\uC6D0\uAC70\uB9AC \xB7 \uC6D0\uD615 \uB9C8\uBC95, \uC21C\uAC04\uC774\uB3D9 \xB7 \uC5F0\uC1C4 \uD3ED\uBC1C"
   id: goblin_mage_elite
   displayName: "\uC815\uC608 \uACE0\uBE14\uB9B0 \uB9C8\uBC95\uC0AC"
   description: "\uB85C\uBE0C\uB97C \uB450\uB974\uACE0 \uC9C0\uD321\uC774\uB97C \uB4E0 \uC8FC\uC220\uC0AC. \uAC00\uAE4C\uC774 \uB2E4\uAC00\uC11C\uBA74 \uC21C\uAC04\uC774\uB3D9\uC73C\uB85C \uB2EC\uC544\uB09C\uB2E4. \uC815\uC608\uB294 \uC5F0\uC1C4 \uD3ED\uBC1C\uAE4C\uC9C0 \uC775\uD614\uB2E4."
-  trait: "\uC6D0\uAC70\uB9AC \u00B7 \uC6D0\uD615 \uB9C8\uBC95, \uC21C\uAC04\uC774\uB3D9 \u00B7 \uC5F0\uC1C4 \uD3ED\uBC1C"
-  icon: {fileID: 21300000, guid: 6fd5ff97178cd0b84c2bd9a537f1b2d6, type: 3}
-  sprite: {fileID: 21300000, guid: 6fd5ff97178cd0b84c2bd9a537f1b2d6, type: 3}
+  icon: {fileID: 21300000, guid: 586e38f5b8e12c84c8895b866967bbaa, type: 3}
+  sprite: {fileID: 21300000, guid: 586e38f5b8e12c84c8895b866967bbaa, type: 3}
   bodyRadius: 0.38
   prefab: {fileID: 8041143813269201064, guid: 97489277980776d4586a106fae76cedb, type: 3}
   rank: 1
@@ -38,15 +48,12 @@ MonoBehaviour:
   attackSpeed: 1
   criticalChance: 0
   criticalMultiplier: 1
-  attackTags:
-    attackTags: 0100000002000000i
-    elementTags: 00000000i
   motion: 9
-  weapon: {fileID: 21300000, guid: cba287b3b4a2bf9d6a972a207f7a98b1, type: 3}
-  projectile: {fileID: 21300000, guid: 7a8f74241eb220bf5e98bf096e187c69, type: 3}
-  windupPose: {fileID: 21300000, guid: fccf2823e55d27245f05a136bde9bb8e, type: 3}
-  strikePose: {fileID: 21300000, guid: 0561aea2598cfc7658311d78f205ab7d, type: 3}
-  swing: {r: .45, g: .9, b: 1, a: 1}
+  weapon: {fileID: 21300000, guid: 2b075e026fe50814b957f3d1b328d89a, type: 3}
+  projectile: {fileID: 21300000, guid: b5a0e85aace20794aadcd1bb9368ed48, type: 3}
+  windupPose: {fileID: 21300000, guid: f060ae55be471cf4b84c94d128f57d82, type: 3}
+  strikePose: {fileID: 21300000, guid: 6a4589154d30d6248b2dbcc82507a767, type: 3}
+  swing: {r: 0.45, g: 0.9, b: 1, a: 1}
   attackAngle: 150
   shotWidth: 0.8
   strikeSeconds: 0.32
@@ -73,9 +80,17 @@ MonoBehaviour:
     spread: 1
     fan: 0
     step: 0
+    exact: 0
+    rise: 0.2
     travel: 0
     back: 0
     knock: 0
+    inflict: {fileID: 0}
+    pool: 0
+    poolRadius: 1
+    poolDamage: 0.2
+    poolColor: {r: 0, g: 0, b: 0, a: 0}
+    bolt: 0
   - title: "\uC21C\uAC04\uC774\uB3D9"
     shape: 2
     motion: 11
@@ -96,9 +111,17 @@ MonoBehaviour:
     spread: 1
     fan: 0
     step: 3
+    exact: 0
+    rise: 0.2
     travel: 0
     back: 0
     knock: 0
+    inflict: {fileID: 0}
+    pool: 0
+    poolRadius: 1
+    poolDamage: 0.2
+    poolColor: {r: 0, g: 0, b: 0, a: 0}
+    bolt: 0
   - title: "\uC5F0\uC1C4 \uD3ED\uBC1C"
     shape: 4
     motion: 9
@@ -119,9 +142,21 @@ MonoBehaviour:
     spread: 1
     fan: 0
     step: 0
+    exact: 0
+    rise: 0.2
     travel: 0
     back: 0
     knock: 0
+    inflict: {fileID: 0}
+    pool: 0
+    poolRadius: 1
+    poolDamage: 0.2
+    poolColor: {r: 0, g: 0, b: 0, a: 0}
+    bolt: 0
+  fenrir: {fileID: 0}
+  slimeKing: {fileID: 0}
+  goblinBoss: {fileID: 0}
+  frames: {fileID: 0}
   tactic: 1
   basicWeight: 2
   basicTitle: "\uB9C8\uBC95\uD0C4"
@@ -137,4 +172,10 @@ MonoBehaviour:
   armed: 1
   offhand: {fileID: 0}
   carryAngle: 80
-  aura: {r: 1, g: .8, b: .3, a: 1}
+  hover: 0
+  flap: 0
+  aura: {r: 1, g: 0.8, b: 0.3, a: 1}
+  attackTags:
+    attackTags: 0100000002000000i
+    elementTags: 00000000i
+  status: {fileID: 0}

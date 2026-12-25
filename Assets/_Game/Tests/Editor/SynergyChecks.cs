@@ -106,7 +106,7 @@ namespace DarkFantasy.Tests
             var fire=Tags(new[]{AttackTag.Magic},ElementTag.Fire);
 
             // 단계별 표
-            float[] basic={1.1f,1.45f,2,3,4.5f,6},wind={1.05f,1.11f,1.17f,1.24f,1.33f,1.5f},
+            float[] basic={1,1.5f,2,2.5f,3,3.5f},wind={1.05f,1.11f,1.17f,1.24f,1.33f,1.5f},
                 spread={1.5f,2.2f,2.9f,3.6f,4.3f,5},
                 earth={.05f,.1f,.2f,.3f,.4f,.5f},glow={.1f,.2f,.4f,.6f,.8f,1};
             int[] shots={0,1,2,3,4,6},caps={50,200,400,600,800,1000},links={0,2,3,3,3,3};
@@ -150,7 +150,7 @@ namespace DarkFantasy.Tests
                 Require(Near(Hit(everything,null,fire,effect.Data,power:effect.Data.amount*effect.Stacks,multiplier:1+effect.DamageBonus),want),"최대 폭발 "+id);
             }
             var copy=Object.Instantiate(Status("Pressure"));
-            foreach(var (flag,want) in new[]{(StatusBonus.None,100f),(StatusBonus.Curse,150),(StatusBonus.Light,200),(StatusBonus.Element,150),(StatusBonus.Basic,600),(StatusBonus.Element|StatusBonus.Light|StatusBonus.Curse,375)})
+            foreach(var (flag,want) in new[]{(StatusBonus.None,100f),(StatusBonus.Curse,150),(StatusBonus.Light,200),(StatusBonus.Element,150),(StatusBonus.Basic,350),(StatusBonus.Element|StatusBonus.Light|StatusBonus.Curse,375)})
             {
                 copy.bonuses=flag;
                 Require(Near(Hit(everything,null,fire,copy,curse:.5f),want),"상태이상 보정 "+flag);
@@ -160,7 +160,7 @@ namespace DarkFantasy.Tests
             // 빛과 어둠은 더하고, 나머지 종류는 서로 곱한다.
             Require(Near(Hit(Mods(("Light",5)),magicSkill,magic,curse:1),300),"빛과 어둠 3배");
             Require(Near(Hit(Mods(("Light",5),("Wind",5)),magicSkill,fire,curse:1),450),"바람은 곱연산");
-            Require(Near(Hit(Mods(("NonElemental",5),("Melee",5),("Light",5)),weapon,melee),100*6*2*2),"근접은 곱연산");
+            Require(Near(Hit(Mods(("NonElemental",5),("Melee",5),("Light",5)),weapon,melee),100*3.5f*2*2),"근접은 곱연산");
             Require(Near(Hit(Mods(("Magic",5),("Ranged",5)),magicSkill,Tags(new[]{AttackTag.Magic,AttackTag.Ranged})),400),"원거리는 곱연산");
 
             var rules=ScriptableObject.CreateInstance<CombatRulesData>();

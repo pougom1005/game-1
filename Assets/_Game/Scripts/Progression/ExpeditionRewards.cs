@@ -35,6 +35,26 @@ namespace DarkFantasy
             Floors++;
             FloorReward+=run.Balance.floorPayout[index]*Factor(run);
         }
+        internal void Write(ProgressRecord.SavedRun save)
+        {
+            paidFloors.CopyTo(save.paidFloors,0);
+            kills.CopyTo(save.kills,0);
+            save.floorReward=FloorReward;
+            save.killReward=KillReward;
+            save.seconds=Seconds;
+        }
+        internal void Read(ProgressRecord.SavedRun save)
+        {
+            save.paidFloors.CopyTo(paidFloors,0);
+            save.kills.CopyTo(kills,0);
+            FloorReward=save.floorReward;
+            KillReward=save.killReward;
+            Seconds=save.seconds;
+            Floors=0;
+            TotalKills=0;
+            foreach(bool paid in paidFloors) if(paid) Floors++;
+            foreach(int count in kills) TotalKills+=count;
+        }
         double Factor(LabyrinthRunState run)
         {
             Rate=run.Balance.ranks[run.Tier].reward;

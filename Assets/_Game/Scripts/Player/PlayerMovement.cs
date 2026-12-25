@@ -20,6 +20,8 @@ namespace DarkFantasy
         Vector2 input;
 
         public PlayerState State { get; private set; }
+        // 스스로 가고 있는 방향. 밀려나는 힘은 넣지 않는다. 서 있으면 0이다.
+        public Vector2 Heading => State==PlayerState.Dodging ? body.linearVelocity : State==PlayerState.Frozen ? Vector2.zero : input;
         // 장비와 상태 효과의 합산 결과를 기본 속도와 별도로 적용한다.
         public float SpeedMultiplier { get; set; } = 1f;
 

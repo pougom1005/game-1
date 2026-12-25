@@ -15,9 +15,10 @@ namespace DarkFantasy
         public bool Active { get; private set; }
         public bool Ready => Active && Remaining <= 0 && Owner.CanCast(Data);
         public bool WaitingForTarget { get; internal set; }
-        public float Size => !Active ? 1 : Mathf.Max(.01f, 1 +
+        // 화면에 맞춘 공통 거리 배율과 크기 보너스를 함께 곱한다.
+        public float Size => CombatRulesData.Reach * (!Active ? 1 : Mathf.Max(.01f, 1 +
             (Owner.Synergies ? Owner.Synergies.SkillBonus(SynergyEffect.SkillSize, Data) : 0) +
-            Owner.Stats.Bonus(StatKind.SkillArea) + (Has(AttackTag.Magic) ? Owner.Stats.Bonus(StatKind.MagicSkillArea) : 0));
+            Owner.Stats.Bonus(StatKind.SkillArea) + (Has(AttackTag.Magic) ? Owner.Stats.Bonus(StatKind.MagicSkillArea) : 0)));
         bool Has(AttackTag tag) => System.Array.IndexOf(Data.tags.attackTags, tag) >= 0;
         public float ProjectileSpeed => Data.projectileSpeed *
             (1 + (Has(AttackTag.Ranged) ? Owner.Stats.Bonus(StatKind.ProjectileSpeed) : 0));

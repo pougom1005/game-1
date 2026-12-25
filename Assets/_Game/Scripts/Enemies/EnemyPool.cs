@@ -27,14 +27,15 @@ namespace DarkFantasy
             pool.owner=owner;
             pool.target=target;
             pool.strike=strike;
-            pool.color=ElementColors.Of(owner.Data.Element);
+            pool.color=strike.poolColor.a>0?strike.poolColor:ElementColors.Of(owner.Data.Element);
             pool.born=Time.time;
             // 예고 없이 바로 다치지 않도록 벗어날 시간을 준다.
             pool.next=Time.time+Grace;
             if(!fillSprite) { fillSprite=Draw(false);rimSprite=Draw(true); }
             var body=owner.GetComponentInChildren<SpriteRenderer>();
-            pool.fill=pool.Part(body,fillSprite,-3);
-            pool.rim=pool.Part(body,rimSprite,-2);
+            // 동굴 바닥(-3)보다 위, 몸보다 아래에 그린다.
+            pool.fill=pool.Part(body,fillSprite,-2);
+            pool.rim=pool.Part(body,rimSprite,-1);
             pool.LateUpdate();
             return pool;
         }

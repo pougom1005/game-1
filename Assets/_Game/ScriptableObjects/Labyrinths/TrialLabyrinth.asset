@@ -52,7 +52,7 @@ MonoBehaviour:
     - normal: {fileID: 11400000, guid: ccbba029528dc244eba7fe9c9e331b8a, type: 2}
       elite: {fileID: 11400000, guid: 3d09438e4abf26548ad353b63e7fb469, type: 2}
       miniBoss: {fileID: 11400000, guid: fbd3191fe0ddf4147a0ed74177b3d9e7, type: 2}
-      boss: {fileID: 11400000, guid: 63145e1a9875a514aa2cd23bdb669ce4, type: 2}
+      boss: {fileID: 11400000, guid: 6abc7e953f6078d438886e0979eda160, type: 2}
       enemies: 2
       elites: 1
       healthScale: 1

@@ -166,8 +166,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 48c11ef3f3aaf474bbf23b78f6e59df5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FireRingVisual
-  flame: {fileID: 21300000, guid: 43a2abe240c58cb4bbc36ea1ca435d7b, type: 3}
+  particle: {fileID: 21300000, guid: 3791ec47cca965b4a803c8f2d0cbb30c, type: 3}
   count: 24
-  flameSize: 1
+  particleSize: 1
   turn: 55
   fade: 0.3

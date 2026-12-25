@@ -76,10 +76,10 @@ namespace DarkFantasy
             bool around = d.targeting == SkillTarget.AroundOwner;
             bool aimed = d.targeting == SkillTarget.Aim;
             float radius = d.radius * skill.Size;
-            float range = around || d.autoAim ? radius : d.searchRange;
+            float range = around || d.autoAim ? radius : d.searchRange * CombatRulesData.Reach;
             if (aimed && d.execution == SkillExecution.Projectile)
             {
-                var start = origin + aim * d.launchOffset.x + Vector2.Perpendicular(aim) * d.launchOffset.y;
+                var start = origin + (aim * d.launchOffset.x + Vector2.Perpendicular(aim) * d.launchOffset.y) * CombatRulesData.Reach;
                 if (!Trace(start, aim, range, d.projectileRadius * skill.Size, skill.Owner.transform, out var victim, out _) || !victim)
                     return false;
                 cast = new SkillCast(victim, origin, victim.transform.position, aim);
@@ -126,7 +126,7 @@ namespace DarkFantasy
             var d = skill.Data;
             Vector2 origin = skill.Owner.transform.position;
             bool ahead = d.targeting != SkillTarget.AroundOwner && (d.execution == SkillExecution.Area || d.execution == SkillExecution.PersistentArea);
-            return new SkillCast(null, origin, ahead ? origin + aim * Mathf.Max(0, d.searchRange) : origin, aim);
+            return new SkillCast(null, origin, ahead ? origin + aim * Mathf.Max(0, d.searchRange * CombatRulesData.Reach) : origin, aim);
         }
 
         internal void Area(Vector2 center, Vector2 direction, CommonSkillData data, float radius, List<Health> result)

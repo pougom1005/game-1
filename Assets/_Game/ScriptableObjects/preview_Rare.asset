@@ -14,9 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.SkinData
   id: preview_Rare
   title: "\uCCAD\uB3D9 \uC218\uD638\uC790 (\uD14C\uC2A4\uD2B8)"
-  condition: "\uC784\uC2DC \uC0C9\uC0C1 \uC678\uD615"
+  condition: "\uCCAD\uB85D \uBCCF \uD22C\uAD6C\uB97C \uC4F4 \uCCAD\uB3D9 \uAC11\uC637\uC758 \uC218\uD638\uC790"
   job: {fileID: 11400000, guid: 4944e5f42003d95aa7b99232af1b5c1a, type: 2}
   grade: 1
-  sprite: {fileID: 21300000, guid: 2b8991efc1c89af4b846c310d1672b1a, type: 3}
+  sprite: {fileID: 21300000, guid: 361ed387792868341b1dfd9562d5cbca, type: 3}
+  motion: {fileID: 11400000, guid: 923323db5a4022d49a5c53783c4552ae, type: 2}
   animationController: {fileID: 0}
   effect: {fileID: 0}

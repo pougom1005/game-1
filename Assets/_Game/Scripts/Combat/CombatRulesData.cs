@@ -32,6 +32,11 @@ namespace DarkFantasy.Data
             };
         }
 
+        [Header("화면 크기에 맞춘 거리")]
+        [Tooltip("스킬, 무기, 몬스터 공격의 모든 거리에 곱하는 값. 각 데이터에는 기준 거리를 그대로 적는다."), Range(.3f, 1.5f)]
+        public float reachScale = .7f;
+        public static float Reach => Load().reachScale;
+
         static CombatRulesData instance;
         public static CombatRulesData Load()
         {

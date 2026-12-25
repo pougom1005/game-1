@@ -94,6 +94,10 @@ namespace DarkFantasy
             return Mathf.Clamp01(hit.CriticalChance + added);
         }
 
+        // 시너지까지 더한 공격력. 고정 스킬 피해가 아닌 공격력 부분에만 시너지를 곱한다.
+        public static float Attack(DamageInfo hit) => hit.BaseDamage + hit.AttackPortion *
+            (hit.Bonuses?.Value(SynergyEffect.Attack, Scope(hit), TagCounter.Mask(hit.Tags)) ?? 0);
+
         static EffectScope Scope(DamageInfo hit) => hit.IsStatusDamage ? EffectScope.Status :
             hit.Item is CommonSkillData ? EffectScope.Skill : hit.Item is WeaponData ? EffectScope.Weapon : EffectScope.Other;
 

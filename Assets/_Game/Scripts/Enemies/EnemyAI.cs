@@ -30,10 +30,19 @@ namespace DarkFantasy
         float hurtAt=-10, flankSince=-1;
         int side=1;
         PlayerAim facing;
+        BossPhases boss;
+        Rigidbody2D rigid;
+        // 뛰어올라 화면 밖에 있는 동안. 맞지도 부딪히지도 않는다.
+        public bool Airborne {get;private set;}
+        // 뛰어오른 몸이 내려설 자리. 벽 가까이를 노리면 판정 중심과 조금 다를 수 있다.
+        public Vector2 Landing {get;private set;}
+        // 현재 상태가 끝날 때까지 남은 시간
+        internal Health Target => target;
+        public float Remaining => Mathf.Max(0,remaining);
         // 광폭화한 뒤에는 원본 데이터를 고치지 않고 이 배율만 곱한다.
         public bool Raged {get;private set;}
         float Haste => Mathf.Max(.01f,data.attackSpeed)*(Raged?data.rageHaste:1);
-        float Speed => data.moveSpeed*(Raged?data.rageMove:1);
+        float Speed => data.moveSpeed*(Raged?data.rageMove:1)*(boss?boss.MoveScale:1);
         // 연속 공격에서 지금까지 끝난 횟수
         public int Blow => blow;
         // 방패가 향한 방향. 대상을 천천히 따라 돌기 때문에 옆이나 뒤로 돌아가면 막지 못한다.
@@ -86,11 +95,40 @@ namespace DarkFantasy
         }
         void Cancel()
         {
+            Ground();
             Strike=null;
             struck=raging=blocked=false;
             blow=0;
             pattern=special=-1;
         }
+        void Soar()
+        {
+            Airborne=true;
+            point=target.transform.position;
+            Landing=movement.Landing(point);
+            self.Untouchable=true;
+            rigid.simulated=false;
+        }
+
+        void Ground()
+        {
+            if (!Airborne) return;
+            Airborne=false;
+            self.Untouchable=false;
+            rigid.simulated=true;
+        }
+
+        // 전용 보스의 체력 조건 패턴. 준비 중인 공격은 버리고, 이미 시작한 타격과 도약은 끝난 뒤에 실행한다.
+        bool Interrupt(Vector2 offset)
+        {
+            // 앞선 체력 패턴의 포효도 끊지 않아야 여러 조건을 한꺼번에 지났을 때 차례대로 실행된다.
+            if (!boss || State==EnemyState.Attack || State==EnemyState.Windup && (Airborne || Strike.Harmless) || !boss.Next(out var strike,out int index)) return false;
+            Cancel();
+            Begin(Raging(strike),offset);
+            special=index;
+            return true;
+        }
+
         bool Warn()
         {
             for (int i=0;i<3;i++)
@@ -100,12 +138,12 @@ namespace DarkFantasy
                 point=target.transform.position;
                 Begin(new EnemyStrike
                 {
-                    title="각성 패턴", shape=StrikeShape.Ground, motion=AttackMotion.Slam, range=data.patternRadius[i],
+                    title="각성 패턴", shape=StrikeShape.Ground, motion=AttackMotion.Slam, range=data.patternRadius[i]*EnemyData.Span,
                     strike=data.strikeSeconds, hitPoint=data.hitPoint, recovery=data.recovery, cooldown=data.attackCooldown
                 },point-(Vector2)transform.position);
                 pattern=i;
                 // 공격 속도와 관계없이 걸어서 벗어날 수 있는 시간을 보장한다.
-                remaining=duration=Mathf.Max(data.warningSeconds,2*data.patternRadius[i]/5+.25f);
+                remaining=duration=Mathf.Max(data.warningSeconds/EnemyData.Pace,2*data.patternRadius[i]*EnemyData.Span/5+.25f);
                 return true;
             }
             return false;
@@ -121,8 +159,9 @@ namespace DarkFantasy
             if (strike.step==StrikeStep.BlinkBehind)
             {
                 // 플레이어가 바라보는 반대쪽에 나타난 뒤 처음부터 다시 예고한다.
-                Vector2 behind=facing?-facing.Direction:offset.normalized;
-                if (movement.Blink(target.transform.position,behind,Mathf.Max(body.Data.Radius+.5f,strike.range*.7f))) Blinked?.Invoke();
+                Vector2 behind=facing?-facing.Facing:offset.normalized;
+                // 플레이어의 몸(반지름 .39)과 겹치지 않을 만큼은 떨어져야 자리를 찾는다.
+                if (movement.Blink(target.transform.position,behind,Mathf.Max(movement.Clearance+.42f,strike.range*.7f))) Blinked?.Invoke();
                 offset=target.transform.position-transform.position;
             }
             if (strike.shape==StrikeShape.Burst) point=target.transform.position;
@@ -154,12 +193,13 @@ namespace DarkFantasy
         }
 
         // 커진 몸에 맞춘 기본 공격 사거리
-        public float Reach => data.attackRange+body.ReachBonus;
+        public float Reach => data.Reach;
 
         bool Usable(EnemyStrike strike,float distance)
         {
-            if (strike.near>0 && distance<strike.near*strike.near) return false;
-            float reach=strike.cast>0?strike.cast:(strike.range+body.ReachBonus)*.9f;
+            float scale=EnemyData.Span,near=strike.near*scale;
+            if (near>0 && distance<near*near) return false;
+            float reach=(strike.cast>0?strike.cast:(strike.range+(strike.exact?0:body.ReachBonus))*.9f)*scale;
             return distance<=reach*reach && strike.cue switch
             {
                 StrikeCue.Hurt=>Time.time-hurtAt<1,
@@ -179,6 +219,7 @@ namespace DarkFantasy
                 for (int i=-1;i<data.specials.Length;i++)
                 {
                     float weight=i<0?data.basicWeight:data.specials[i].weight;
+                    if (i>=0 && boss && !boss.Allows(data.specials[i])) continue;
                     if (weight<=0 || (i<0?distance>Reach*Reach:Time.time<specialReady[i] || !Usable(data.specials[i],distance))) continue;
                     if (pass==0) { count++;if(i!=previous) total+=weight;continue; }
                     if (i==previous && total>0) continue;
@@ -208,12 +249,13 @@ namespace DarkFantasy
                 raging=true;
                 return new EnemyStrike{title="광폭화",shape=StrikeShape.Circle,motion=AttackMotion.Guard,damage=0,windup=.7f,strike=.2f,recovery=.2f};
             }
-            if (data.basicWeight>0) return Mix(distance);
+            // 전용 보스는 기본 공격 없이 준비된 고유 공격만 고른다.
+            if (data.basicWeight>0 || boss) return Mix(distance);
             // 비중을 정하지 않은 몬스터는 사거리 안에서 준비된 고유 공격을 먼저 고르고, 같은 고유 공격은 연달아 쓰지 않는다.
             for (int i=0;i<data.specials.Length;i++)
             {
                 if (Time.time<specialReady[i] || (i==lastSpecial && data.specials.Length>1)) continue;
-                float reach=(data.specials[i].range+body.ReachBonus)*.9f;
+                float reach=(data.specials[i].range+body.ReachBonus)*.9f*EnemyData.Span;
                 if (distance>reach*reach) continue;
                 special=i;
                 return data.Fit(data.specials[i]);
@@ -231,6 +273,8 @@ namespace DarkFantasy
                 return;
             }
             float speed=Haste;
+            // 이 공격으로 플레이어가 쓰러지면 방이 꺼지면서 Strike가 비워지므로 따로 들고 있는다.
+            var strike=Strike;
             // 피해가 없는 동작은 다음 공격을 늦추지 않는다.
             nextAttack=Time.time+(Strike.Harmless?.1f:data.attackCooldown/speed);
             previous=pattern>=0?-2:special;
@@ -248,11 +292,12 @@ namespace DarkFantasy
             if (Strike.step==StrikeStep.BlinkAway)
             {
                 Vector2 away=transform.position-target.transform.position;
-                if (movement.Blink(target.transform.position,away.sqrMagnitude>.01f?away.normalized:Vector2.right,data.keepRange)) Blinked?.Invoke();
+                if (movement.Blink(target.transform.position,away.sqrMagnitude>.01f?away.normalized:Vector2.right,data.Keep)) Blinked?.Invoke();
             }
             if (!Strike.Harmless) attack.Execute(target,data,Strike,Origin,Aim);
-            Landed?.Invoke(Strike);
-            if (Strike.pool<=0) return;
+            if (Strike==null) return;
+            Landed?.Invoke(strike);
+            if (strike.pool<=0) return;
             for (int i=0;i<Strike.Spread;i++)
             {
                 var spot=Strike.Center(Origin,i);
@@ -274,7 +319,7 @@ namespace DarkFantasy
             {
                 var strike=data.specials[i];
                 if (strike.cue!=StrikeCue.Blocked || Time.time<specialReady[i]) continue;
-                float reach=strike.range+body.ReachBonus;
+                float reach=(strike.range+body.ReachBonus)*EnemyData.Span;
                 if (offset.sqrMagnitude>reach*reach) continue;
                 Land();
                 Begin(Raging(data.Fit(strike)),offset);
@@ -288,6 +333,7 @@ namespace DarkFantasy
         {
             // Fit이 돌려준 사본이므로 원본 데이터는 바뀌지 않는다.
             if (Raged && strike!=null) strike.damage*=data.rageAttack;
+            if (boss && strike!=null) boss.Tune(strike);
             return strike;
         }
 
@@ -299,8 +345,8 @@ namespace DarkFantasy
             {
                 case EnemyTactic.KeepDistance:
                     bool sees=attack.Sees(target);
-                    if (sees && away<data.keepRange-.3f) movement.Retreat(offset,Speed);
-                    else if (!sees || away>data.keepRange+1.2f) movement.Chase(offset,Speed,sees?data.keepRange:0);
+                    if (sees && away<data.Keep-.3f) movement.Retreat(offset,Speed);
+                    else if (!sees || away>data.Keep+1.2f) movement.Chase(offset,Speed,sees?data.Keep:0);
                     // 알맞은 거리에서는 옆으로 천천히 움직이며 쏠 때를 기다린다.
                     else if (!movement.Sidle(offset,Vector2.Perpendicular(offset)*side,Speed*.45f)) side=-side;
                     return;
@@ -309,7 +355,7 @@ namespace DarkFantasy
                     {
                         if (flankSince<0) flankSince=Time.time;
                         // 정면을 피해 원을 그리며 옆구리로 돌아 들어간다.
-                        float turn=Vector2.SignedAngle(facing.Direction,-offset);
+                        float turn=Vector2.SignedAngle(facing.Facing,-offset);
                         if (Mathf.Abs(turn)>8) side=turn>0?1:-1;
                         var around=Vector2.Perpendicular(-offset.normalized)*side+offset.normalized*Mathf.Clamp(away-Reach-.3f,-.6f,.6f);
                         if (movement.Sidle(offset,around,Speed)) return;
@@ -320,7 +366,7 @@ namespace DarkFantasy
         }
 
         // 플레이어가 바라보는 쪽에 있는지 확인한다.
-        bool InFront(Vector2 offset) => facing && Vector2.Angle(facing.Direction,-offset)<65;
+        bool InFront(Vector2 offset) => facing && Vector2.Angle(facing.Facing,-offset)<65;
         // 측면을 노리는 몬스터는 잠시 정면 공격을 참는다. 계속 마주 보면 결국 공격한다.
         bool Patient(Vector2 offset) => data.tactic==EnemyTactic.Flank && InFront(offset) && Time.time-hurtAt>1 &&
             (flankSince<0 ? offset.sqrMagnitude<20 : Time.time-flankSince<1.4f);
@@ -339,6 +385,7 @@ namespace DarkFantasy
             self = GetComponent<Health>();
             attack = GetComponent<EnemyAttack>();
             body = GetComponent<EnemyController>();
+            rigid = GetComponent<Rigidbody2D>();
             data = body.Data;
         }
 
@@ -346,6 +393,7 @@ namespace DarkFantasy
         {
             data = GetComponent<EnemyController>().Data;
             target = player;
+            boss = GetComponent<BossPhases>();
             facing = player ? player.GetComponent<PlayerAim>() : null;
             side = Random.value<.5f ? -1 : 1;
             if (player) Shield = ((Vector2)(player.transform.position-transform.position)).normalized;
@@ -418,6 +466,7 @@ namespace DarkFantasy
 
             Vector2 offset = target.transform.position - transform.position;
             float distance = offset.sqrMagnitude;
+            if (Interrupt(offset)) return;
             switch (State)
             {
                 case EnemyState.Idle:
@@ -431,7 +480,8 @@ namespace DarkFantasy
                     if (Unlocked!=0 && distance<=16 && Warn()) return;
                     Swivel(offset,data.guardTurn);
                     var strike=Patient(offset)?null:Raging(Choose(distance));
-                    if (strike!=null && (raging || attack.Sees(target)))
+                    // 위에서 떨어지는 공격은 벽에 가려진 구석의 플레이어에게도 쓴다.
+                    if (strike!=null && (raging || strike.step is StrikeStep.Skyfall or StrikeStep.Barrage || attack.Sees(target)))
                     {
                         Begin(strike,offset);
                     }
@@ -450,15 +500,27 @@ namespace DarkFantasy
                     else movement.Stop();
                     if (!Strike.Placed && Progress<Track) Turn(offset);
                     remaining -= Time.fixedDeltaTime;
+                    if (Strike.step==StrikeStep.Skyfall && !Airborne && Progress>=Strike.rise) Soar();
                     if (remaining <= .00001f)
                     {
+                        if (Airborne)
+                        {
+                            transform.position=rigid.position=Landing;
+                            Ground();
+                        }
                         if (!Strike.Placed) point=transform.position;
                         Enter(EnemyState.Attack,Strike.strike);
                     }
                     break;
                 case EnemyState.Attack:
                     // 돌진은 예고한 경로를 따라 타격 시점까지 나아간다.
-                    if (Strike.Lunges && !struck) movement.Dash(Aim,Strike.travel/Mathf.Max(.02f,duration*Strike.hitPoint),target);
+                    if (Strike.Lunges && !struck)
+                    {
+                        float pace=Strike.travel/Mathf.Max(.02f,duration*Strike.hitPoint);
+                        // 거리를 그대로 지켜야 하는 돌진은 마지막 물리 단계에서 남은 만큼만 움직인다.
+                        if (Strike.exact) pace=Mathf.Min(pace,Mathf.Max(0,Strike.travel-Vector2.Dot(rigid.position-point,Aim))/Time.fixedDeltaTime);
+                        movement.Dash(Aim,pace,target);
+                    }
                     else if (Guarding)
                     {
                         // 방패를 앞세우고 천천히 밀고 들어온다. 막아 냈다면 바로 반격한다.
@@ -495,7 +557,7 @@ namespace DarkFantasy
             Gizmos.color = Color.cyan;
             Gizmos.DrawWireSphere(transform.position, owner.Data.detectionRange);
             Gizmos.color = Color.red;
-            Gizmos.DrawWireSphere(transform.position, owner.Data.attackRange+owner.Data.ReachBonus);
+            Gizmos.DrawWireSphere(transform.position, owner.Data.Reach);
         }
     }
 }

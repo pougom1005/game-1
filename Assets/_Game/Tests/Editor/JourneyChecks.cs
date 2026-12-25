@@ -75,7 +75,7 @@ namespace DarkFantasy.Tests
             Check(r.awakening==0 && !Campaign.Buy(0,5) && Mathf.Abs(stats.maxHealth-468)<.01f &&
                 Mathf.Abs(stats.defense-48.75f)<.01f && Mathf.Abs(stats.criticalChance-.15f)<.001f,"all six passives");
             var hit=new DamageInfo(town.player.gameObject,null,Faction.Player,Campaign.Weapon.tags,100,1,0,1,item:Campaign.Weapon);
-            Check(Mathf.Abs(DamageCalculator.Preview(hit)-193.75f)<.05f,"basic + melee, outgoing multiplier");
+            Check(Mathf.Abs(DamageCalculator.Preview(hit)-203.125f)<.05f,"basic + melee, outgoing multiplier "+DamageCalculator.Preview(hit));
             var mock=new MockPurchaseService();
             Check(mock.Request("diamond/50000") && !mock.Request("moon/50000") && mock.Request("moon/20000") &&
                 r.diamonds==10300 && r.moonstones==2000,"mock currency products");
@@ -100,6 +100,11 @@ namespace DarkFantasy.Tests
             for(int i=0;i<6;i++) yield return null;
             var m=Object.FindAnyObjectByType<LabyrinthManager>();
             var run=m.Run;
+            bool entered=false;
+            for(int i=0;i<600 && !(entered=m.Hall && m.EnterTheme(m.Hall.Doors[0]));i++) yield return null;
+            Check(entered,"theme door");
+            while(Campaign.Loading || !m.Current) yield return null;
+            for(int i=0;i<30;i++) yield return null;
             var r=Campaign.Record;
             Check(run.Economy.Level==1 && r.level==30,"separate run level");
             var pass=Campaign.ActivePass;

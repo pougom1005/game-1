@@ -42,14 +42,22 @@ namespace DarkFantasy.Data
 
         // 크기는 저장된 원본 값에서 매번 새로 계산한다. 원본을 고치지 않으므로 몇 번 적용해도 배율이 쌓이지 않는다.
         public float Size => DungeonDifficultyData.Load() is var rules && rules ? rules.SizeOf(this) : 1;
-        public float VisualScale => baseScale*Size;
+        public float VisualScale => baseScale*Size*Body;
+        // 화면 크기에 맞춘 공통 몸집 배율. 공격 거리와 등급 배율에는 들어가지 않는다.
+        public float Body => DungeonDifficultyData.Load() is var rules && rules ? rules.bodyScale : 1;
         public float Radius => bodyRadius*VisualScale;
         // 일반 크기였을 때보다 몸이 더 나온 거리
-        public float Girth => bodyRadius*baseScale*(Size-1);
+        public float Girth => bodyRadius*baseScale*Body*(Size-1);
         // 기본 근접 사거리는 크기와 같은 비율로 늘어나고, 다른 공격도 같은 거리만큼 더 멀리 닿는다.
         const float NormalReach=1.2f;
         public float ReachBonus => NormalReach*(Size-1);
-        public EnemyStrike Fit(EnemyStrike strike) => strike.Grown(ReachBonus,Girth*2);
+        // 화면 크기에 맞춘 실제 거리. 데이터에 적힌 값은 그대로 둔다.
+        static float RangeScale => DungeonDifficultyData.Load() is var rules && rules ? rules.attackRangeScale : 1;
+        public static float Pace => DungeonDifficultyData.Load() is var rules && rules ? rules.windupSpeedScale : 1;
+        public static float Span => CombatRulesData.Reach*RangeScale;
+        public float Reach => (attackRange+ReachBonus)*Span;
+        public float Keep => keepRange*CombatRulesData.Reach;
+        public EnemyStrike Fit(EnemyStrike strike) => strike.Grown(ReachBonus,Girth*2*RangeScale,Span,CombatRulesData.Reach,Pace);
         public ScriptableObject rewards;
         [Header("미궁 기본 보상")]
         [Min(0)] public int baseExperience=20, baseGold=5;
@@ -78,6 +86,10 @@ namespace DarkFantasy.Data
         [Tooltip("판정 시점부터 다음 공격을 시작하기까지의 최소 시간"),Min(0)] public float attackCooldown=1;
         [Tooltip("기본 공격과 별도의 재사용 대기시간을 가진 고유 공격")]
         public EnemyStrike[] specials=System.Array.Empty<EnemyStrike>();
+        [Tooltip("펜리르 전용 체력별 패턴. 다른 몬스터는 비워 둔다.")] public FenrirData fenrir;
+        [Tooltip("슬라임 킹 전용 체력별 패턴. 다른 몬스터는 비워 둔다.")] public SlimeKingData slimeKing;
+        [Tooltip("고블린 주술사와 고블린 로드의 체력별 패턴. 다른 몬스터는 비워 둔다.")] public GoblinBossData goblinBoss;
+        [Tooltip("대기, 이동, 공격의 프레임 애니메이션. 비워 두면 기본 그림을 움직여 표현한다.")] public EnemyMotionData frames;
 
         [Header("직업별 전투 방식")]
         public EnemyTactic tactic;

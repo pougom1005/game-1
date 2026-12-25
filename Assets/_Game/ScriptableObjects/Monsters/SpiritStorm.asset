@@ -13,12 +13,22 @@ MonoBehaviour:
   m_Name: SpiritStorm
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.EnemyData
   style: 2
+  immune: 
+  patternCooldown:
+  - 6
+  - 7
+  - 8
+  patternRadius:
+  - 1.1
+  - 1.3
+  - 1.5
+  warningSeconds: 0.95
+  trait: "\uBC88\uAC1C \xB7 \uC5F0\uC1C4 \uBC88\uAC1C"
   id: spirit_storm
   displayName: "\uBC88\uAC1C\uC758 \uC815\uB839"
   description: "\uD3ED\uD48D\uC758 \uC804\uD558\uAC00 \uBB49\uCCD0 \uD0DC\uC5B4\uB09C \uC815\uB839."
-  trait: "\uBC88\uAC1C \u00B7 \uC5F0\uC1C4 \uBC88\uAC1C"
-  icon: {fileID: 21300000, guid: 1362d03f1179b0bd655b6a1513a6ca97, type: 3}
-  sprite: {fileID: 21300000, guid: 1362d03f1179b0bd655b6a1513a6ca97, type: 3}
+  icon: {fileID: 21300000, guid: 4fd77f92f1a4d9749aa102845f2911d9, type: 3}
+  sprite: {fileID: 21300000, guid: 4fd77f92f1a4d9749aa102845f2911d9, type: 3}
   bodyRadius: 0.42
   prefab: {fileID: 8041143813269201064, guid: 97489277980776d4586a106fae76cedb, type: 3}
   rank: 0
@@ -38,16 +48,12 @@ MonoBehaviour:
   attackSpeed: 1
   criticalChance: 0
   criticalMultiplier: 1
-  attackTags:
-    attackTags: 0100000002000000i
-    elementTags: 04000000i
-  status: {fileID: 11400000, guid: 945f8f4291b3c47980353d6e88848b13, type: 2}
   motion: 9
   weapon: {fileID: 0}
-  projectile: {fileID: 21300000, guid: dea0411a14e23994a286bc4078c7f01b, type: 3}
-  windupPose: {fileID: 21300000, guid: 5e065337d1c75c11fe4f228d35f48743, type: 3}
-  strikePose: {fileID: 21300000, guid: c5a493293ddf604ece8931ebb4ef9bba, type: 3}
-  swing: {r: 1, g: .95, b: .4, a: 1}
+  projectile: {fileID: 21300000, guid: 783cbd5b56da0cc4c8b1b7603f2863d0, type: 3}
+  windupPose: {fileID: 21300000, guid: 43fe05ae1f5fa8d4099423ddd5304b47, type: 3}
+  strikePose: {fileID: 21300000, guid: 640d2b8f28fd7b64d87b35b9c2936916, type: 3}
+  swing: {r: 1, g: 0.95, b: 0.4, a: 1}
   attackAngle: 150
   shotWidth: 0.8
   strikeSeconds: 0.32
@@ -74,6 +80,8 @@ MonoBehaviour:
     spread: 1
     fan: 0
     step: 0
+    exact: 0
+    rise: 0.2
     travel: 0
     back: 0
     knock: 0
@@ -81,7 +89,12 @@ MonoBehaviour:
     pool: 0
     poolRadius: 1
     poolDamage: 0.2
+    poolColor: {r: 0, g: 0, b: 0, a: 0}
     bolt: 1
+  fenrir: {fileID: 0}
+  slimeKing: {fileID: 0}
+  goblinBoss: {fileID: 0}
+  frames: {fileID: 0}
   tactic: 1
   basicWeight: 2
   basicTitle: "\uC804\uACA9"
@@ -100,3 +113,7 @@ MonoBehaviour:
   hover: 0.25
   flap: 0
   aura: {r: 0, g: 0, b: 0, a: 0}
+  attackTags:
+    attackTags: 0100000002000000i
+    elementTags: 04000000i
+  status: {fileID: 11400000, guid: 945f8f4291b3c47980353d6e88848b13, type: 2}

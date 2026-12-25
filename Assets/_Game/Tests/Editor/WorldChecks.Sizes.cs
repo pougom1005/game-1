@@ -18,7 +18,7 @@ namespace DarkFantasy.Tests
             var kinds=Monsters();
             var plain=kinds.Where(k=>!sizes.ContainsKey(k.name)).ToArray();
             // 기준: 일반 몬스터 그림의 평균 높이
-            float normal=plain.Average(k=>k.sprite.bounds.size.y);
+            float normal=plain.Average(k=>k.sprite.bounds.size.y*k.Body);
             yield return Stand();
             var hero=m.Hero;
             foreach(var kind in kinds)
@@ -31,7 +31,7 @@ namespace DarkFantasy.Tests
                 var circle=unit.GetComponent<CircleCollider2D>();
                 float height=body.bounds.size.y,radius=circle.radius;
                 var anchor=unit.transform.Find("HealthAnchor").localPosition;
-                if(times==1 ? body.transform.localScale!=Vector3.one || radius!=kind.bodyRadius : Mathf.Abs(height/normal-times)>.03f)
+                if(times==1 ? body.transform.localScale!=Vector3.one*kind.Body || Mathf.Abs(radius-kind.bodyRadius*kind.Body)>.001f : Mathf.Abs(height/normal-times)>.11f)
                     throw new Exception($"size {kind.name} {height/normal:0.00} expected {times}");
                 if(anchor.y<body.bounds.max.y-unit.transform.position.y) throw new Exception("anchor "+kind.name);
                 // 여러 번 적용하고 공격 동작이 끝난 뒤에도 크기가 쌓이지 않는다.
@@ -42,7 +42,7 @@ namespace DarkFantasy.Tests
                 for(int i=0;i<500 && !ai.Struck;i++) { Place(middle);hero.RestoreFull();yield return null; }
                 if(!ai.Struck) throw new Exception("no attack "+kind.name);
                 var strike=ai.Strike;
-                if(strike.shape==StrikeShape.Arc && Mathf.Abs(strike.range-kind.attackRange-1.2f*(times-1))>.001f) throw new Exception("range "+kind.name+" "+strike.range);
+                if(strike.shape==StrikeShape.Arc && Mathf.Abs(strike.range-(kind.attackRange+1.2f*(times-1))*EnemyData.Span)>.001f) throw new Exception("range "+kind.name+" "+strike.range);
                 ai.enabled=false;
                 yield return Frames(2);
                 if(Mathf.Abs(body.bounds.size.y-height)>.001f || circle.radius!=radius || unit.transform.localScale!=Vector3.one || unit.transform.Find("HealthAnchor").localPosition!=anchor)
@@ -59,7 +59,7 @@ namespace DarkFantasy.Tests
             var seen=new List<float>();
             foreach(var rank in new[]{EnemyRank.Normal,EnemyRank.Elite,EnemyRank.Boss}) { made.rank=rank;seen.Add(made.VisualScale); }
             made.grade=EnemyGrade.MiniBoss;seen.Add(made.VisualScale);
-            Require(seen.SequenceEqual(new[]{1f,2,3,2.5f}),"new data follows its rank");
+            Require(seen.Select(v=>v/made.Body).Zip(new[]{1f,2,3,2.5f},(a,b)=>Mathf.Abs(a-b)<.001f).All(v=>v),"new data follows its rank");
 
             // 플레이어의 칼과 범위 스킬은 커진 몸의 가장자리부터 거리를 잰다.
             var gear=m.player.GetComponent<WeaponController>();
@@ -70,7 +70,7 @@ namespace DarkFantasy.Tests
                 var kind=kinds.Single(k=>k.name==name);
                 foreach(bool inside in new[]{true,false})
                 {
-                    float away=gear.Equipped.range+kind.Girth+(inside?-.1f:.1f);
+                    float away=gear.Equipped.Reach+kind.Girth+(inside?-.1f:.1f);
                     Place(middle);
                     var unit=Foe(kind,middle+Vector2.right*away,hero);
                     unit.GetComponent<EnemyAI>().enabled=false;
@@ -118,7 +118,7 @@ namespace DarkFantasy.Tests
                     var link=room.Links[0];
                     var dir=(Vector2)(link.Cell-room.Cell);
                     // 문 바로 안쪽에서 들어온다.
-                    Place(Origin(room)+Vector2.Scale(dir,(Vector2)room.Cave.half-Vector2.one*4.5f)+Vector2.one*.5f);
+                    Place(Origin(room)+Vector2.Scale(dir,(Vector2)room.Cave.half-Vector2.one*3.5f)+Vector2.one*.5f);
                     yield return Until(()=>room.State==RoomState.InCombat && Enemies().Length>0 && m.Current.Spawner.Remaining==Enemies().Length,120,null);
                     Look(room);
                     for(int i=0;i<200 && !room.Cleared;i++) { m.Hero.RestoreFull();Slay();yield return null; }

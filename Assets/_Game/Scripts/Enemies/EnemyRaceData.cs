@@ -36,7 +36,7 @@ namespace DarkFantasy.Data
 
         // 기본형과 변이 중 하나를 고른다. bias로 방 구성에 맞춰 비중을 낮추거나 뺄 수 있다.
         // 등급은 여기서 정하지 않는다.
-        public EnemyForm Draw(DungeonThemeData theme,DungeonDifficultyData rules,System.Random rng,Func<EnemyData,float> bias=null)
+        public EnemyForm Draw(DungeonDifficultyData rules,System.Random rng,Func<EnemyData,float> bias=null)
         {
             var options=new List<(EnemyForm form,double weight)>();
             foreach(var form in variants)
@@ -46,13 +46,6 @@ namespace DarkFantasy.Data
                 if(weight>0) options.Add((form,weight));
             }
             if(options.Count==0 || rng.NextDouble()>=rules.variantChance) return basic;
-            // 테마 속성은 속성 변이에만 영향을 준다. 그 속성이 없는 종족은 가진 변이 안에서 고른다.
-            if(variantType==VariantType.Element && theme.kind==DungeonKind.Elemental)
-            {
-                var favored=options.FindAll(x=>x.form.enemy.Element==theme.favored);
-                if(favored.Count>0 && favored.Count<options.Count)
-                    options=rng.NextDouble()<rules.favoredShare?favored:options.FindAll(x=>x.form.enemy.Element!=theme.favored);
-            }
             double total=0;
             foreach(var option in options) total+=option.weight;
             double roll=rng.NextDouble()*total;

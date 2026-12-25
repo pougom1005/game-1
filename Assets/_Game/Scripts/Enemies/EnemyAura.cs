@@ -16,6 +16,8 @@ namespace DarkFantasy
         SpriteRenderer ring;
         readonly SpriteRenderer[] sparks=new SpriteRenderer[Sparks];
         bool raged;
+        // 보스의 상태 변화처럼 데이터에 없는 기운의 색. 알파가 0이면 쓰지 않는다.
+        internal Color Extra;
         public bool Shown => ring && ring.enabled || sparks[0] && sparks[0].enabled;
 
         void Awake()
@@ -46,7 +48,7 @@ namespace DarkFantasy
                 raged=true;
                 if (TryGetComponent<CombatFeedback>(out var feedback)) feedback.BaseTint*=flush;
             }
-            bool glow=alive && (elite || raged);
+            bool glow=alive && (elite || raged || Extra.a>0);
             if (glow && !sparks[0])
             {
                 if (!ringSprite) Draw();
@@ -70,7 +72,7 @@ namespace DarkFantasy
                 float x=Mathf.Sin(i*2.4f+Mathf.Floor(Time.time*.7f+i/(float)Sparks)*1.7f)*.55f;
                 sparks[i].transform.localPosition=new Vector3(Mathf.Round(x*16)/16,Mathf.Round(t*20)/16)*scale+new Vector3(0,feet);
                 sparks[i].transform.localScale=Vector3.one*scale;
-                var spark=raged?fury:data.aura;
+                var spark=Extra.a>0?Extra:raged?fury:data.aura;
                 spark.a=1-t;
                 sparks[i].color=spark;
             }

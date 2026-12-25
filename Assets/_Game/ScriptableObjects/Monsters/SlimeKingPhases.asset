@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af094f20e1294ba4ebe2a8cade162de0, type: 3}
+  m_Name: SlimeKingPhases
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.SlimeKingData
+  splitBelow: 0.7
+  minion: {fileID: 11400000, guid: c39203c1300bf9d48ab13125729cde5e, type: 2}
+  splitCount: 3
+  maxMinions: 6
+  splitDistance: 3
+  splitSeconds: 1.1
+  rageBelow: 0.4
+  rageCount: 4
+  moveBonus: 0.2
+  windupScale: 0.85
+  extraShots: 2
+  leaps: 2
+  auraColor: {r: 0.75, g: 1, b: 0.35, a: 1}
+  leapHeight: 15
+  dropSeconds: 0.16
+  rainSeconds: 0.35
+  bounce: 0.22
+  glob: {fileID: 21300000, guid: d923898635603804d8f46612da3f3539, type: 3}

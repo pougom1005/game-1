@@ -1,0 +1,243 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 661f9cca426118f43995bd6593e5b805, type: 3}
+  m_Name: GoblinShaman
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.EnemyData
+  style: 2
+  immune: 
+  patternCooldown:
+  - 6
+  - 7
+  - 8
+  patternRadius:
+  - 1.1
+  - 1.3
+  - 1.5
+  warningSeconds: 0.95
+  trait: "\uC800\uC8FC\uC758 \uD574\uACE8 \xB7 \uC6D0\uD63C\uC758 \uAE30\uB465 \xB7 \uC601\uD63C \uD3ED\uBC1C \xB7 \uC5ED\uBCD1 \uD56D\uC544\uB9AC \xB7 \uADF8\uB9BC\uC790 \uAC78\uC74C \xB7 \uCCB4\uB825 65/35% \uBCC0\uD654"
+  id: goblin_shaman
+  displayName: "\uACE0\uBE14\uB9B0 \uC8FC\uC220\uC0AC"
+  description: "\uC9D0\uC2B9\uC758 \uD574\uACE8\uC744 \uC4F0\uACE0 \uC8FD\uC740 \uC790\uC758 \uC6D0\uD63C\uC744 \uBD80\uB9AC\uB294 \uC8FC\uC220\uC0AC. \uAD81\uC9C0\uC5D0 \uBAB0\uB9AC\uBA74 \uBD80\uD558\uB97C \uC81C\uBB3C\uB85C \uBC14\uCCD0 \uC0C1\uCC98\uB97C \uD68C\uBCF5\uD55C\uB2E4."
+  icon: {fileID: 21300000, guid: 683db1b06bffb1941a6065b834028cab, type: 3}
+  sprite: {fileID: 21300000, guid: 683db1b06bffb1941a6065b834028cab, type: 3}
+  bodyRadius: 0.7
+  prefab: {fileID: 8041143813269201064, guid: 97489277980776d4586a106fae76cedb, type: 3}
+  rank: 2
+  grade: 3
+  baseScale: 0.46
+  rewards: {fileID: 0}
+  baseExperience: 500
+  baseGold: 500
+  maxHealth: 240
+  attackPower: 16
+  defense: 5
+  moveSpeed: 2.5
+  detectionRange: 18
+  attackRange: 0.2
+  windup: 0.4
+  recovery: 0.8
+  attackSpeed: 1
+  criticalChance: 0
+  criticalMultiplier: 1
+  motion: 9
+  weapon: {fileID: 0}
+  projectile: {fileID: 21300000, guid: 072cf4256149bbb4f94a29c6f2bc953c, type: 3}
+  windupPose: {fileID: 21300000, guid: 771b73119d3e5a6428a5f56f4271872c, type: 3}
+  strikePose: {fileID: 21300000, guid: f18b83fd3d8d0cc49aea1d8a9c85b750, type: 3}
+  swing: {r: 0.9, g: 0.5, b: 1, a: 1}
+  attackAngle: 200
+  shotWidth: 1
+  strikeSeconds: 0.26
+  hitPoint: 0.45
+  attackCooldown: 1.1
+  specials:
+  - title: "\uC800\uC8FC\uC758 \uD574\uACE8"
+    shape: 1
+    motion: 9
+    range: 9
+    size: 1.1
+    windup: 0.95
+    strike: 0.45
+    hitPoint: 0.85
+    recovery: 0.6
+    cooldown: 4.5
+    damage: 0.9
+    weight: 1
+    cue: 0
+    near: 0
+    cast: 0
+    count: 1
+    gap: 0.3
+    spread: 3
+    fan: 22
+    step: 0
+    exact: 1
+    rise: 0.2
+    travel: 0
+    back: 0
+    knock: 0
+    inflict: {fileID: 0}
+    pool: 0
+    poolRadius: 1
+    poolDamage: 0.2
+    poolColor: {r: 0, g: 0, b: 0, a: 0}
+    bolt: 0
+  - title: "\uC6D0\uD63C\uC758 \uAE30\uB465"
+    shape: 4
+    motion: 9
+    range: 1.4
+    size: 150
+    windup: 1
+    strike: 0.25
+    hitPoint: 0.6
+    recovery: 0.6
+    cooldown: 8
+    damage: 1.1
+    weight: 1
+    cue: 0
+    near: 0
+    cast: 11
+    count: 3
+    gap: 0.7
+    spread: 1
+    fan: 0
+    step: 0
+    exact: 1
+    rise: 0.2
+    travel: 0
+    back: 0
+    knock: 0
+    inflict: {fileID: 0}
+    pool: 0
+    poolRadius: 1
+    poolDamage: 0.2
+    poolColor: {r: 0, g: 0, b: 0, a: 0}
+    bolt: 0
+  - title: "\uC601\uD63C \uD3ED\uBC1C"
+    shape: 2
+    motion: 9
+    range: 3
+    size: 360
+    windup: 1
+    strike: 0.3
+    hitPoint: 0.5
+    recovery: 0.7
+    cooldown: 8
+    damage: 1.2
+    weight: 1
+    cue: 0
+    near: 0
+    cast: 2.9
+    count: 1
+    gap: 0.3
+    spread: 1
+    fan: 0
+    step: 0
+    exact: 1
+    rise: 0.2
+    travel: 0
+    back: 0
+    knock: 2.5
+    inflict: {fileID: 0}
+    pool: 0
+    poolRadius: 1
+    poolDamage: 0.2
+    poolColor: {r: 0, g: 0, b: 0, a: 0}
+    bolt: 0
+  - title: "\uC5ED\uBCD1 \uD56D\uC544\uB9AC"
+    shape: 4
+    motion: 9
+    range: 1.25
+    size: 150
+    windup: 1.2
+    strike: 0.6
+    hitPoint: 0.8
+    recovery: 0.6
+    cooldown: 10
+    damage: 0.8
+    weight: 1
+    cue: 0
+    near: 0
+    cast: 11
+    count: 1
+    gap: 0.3
+    spread: 4
+    fan: 0
+    step: 0
+    exact: 1
+    rise: 0.2
+    travel: 0
+    back: 0
+    knock: 0
+    inflict: {fileID: 0}
+    pool: 4
+    poolRadius: 1
+    poolDamage: 0.2
+    poolColor: {r: 0.5, g: 0.85, b: 0.2, a: 1}
+    bolt: 0
+  - title: "\uADF8\uB9BC\uC790 \uAC78\uC74C"
+    shape: 2
+    motion: 11
+    range: 1.2
+    size: 150
+    windup: 0.45
+    strike: 0.15
+    hitPoint: 0.5
+    recovery: 0.2
+    cooldown: 9
+    damage: 0
+    weight: 1
+    cue: 0
+    near: 0
+    cast: 2.4
+    count: 1
+    gap: 0.3
+    spread: 1
+    fan: 0
+    step: 3
+    exact: 1
+    rise: 0.2
+    travel: 0
+    back: 0
+    knock: 0
+    inflict: {fileID: 0}
+    pool: 0
+    poolRadius: 1
+    poolDamage: 0.2
+    poolColor: {r: 0, g: 0, b: 0, a: 0}
+    bolt: 0
+  fenrir: {fileID: 0}
+  slimeKing: {fileID: 0}
+  goblinBoss: {fileID: 11400000, guid: d2e7ab4ce068f9345b29e6c20472632c, type: 2}
+  frames: {fileID: 11400000, guid: df174ab85ba1e6b41a544301e05f3d75, type: 2}
+  tactic: 1
+  basicWeight: 0
+  basicTitle: 
+  keepRange: 5
+  guardArc: 0
+  guardWalk: 0
+  guardStance: 0
+  guardTurn: 150
+  rageBelow: 0
+  rageAttack: 1
+  rageMove: 1
+  rageHaste: 1
+  armed: 0
+  offhand: {fileID: 0}
+  carryAngle: 60
+  hover: 0
+  flap: 0
+  aura: {r: 0, g: 0, b: 0, a: 0}
+  attackTags:
+    attackTags: 0100000002000000i
+    elementTags: 00000000i
+  status: {fileID: 0}

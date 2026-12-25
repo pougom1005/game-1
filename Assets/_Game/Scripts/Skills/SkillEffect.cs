@@ -85,7 +85,7 @@ namespace DarkFantasy
                 source.StopEffects();
                 source.running.Add(effect);
                 // 범위가 없는 효과는 스킬 크기 보너스로 그림만 커지지 않게 한다.
-                if (!d.Spins) obj.transform.localScale = Vector3.one;
+                if (!d.Spins) obj.transform.localScale = Vector3.one * CombatRulesData.Reach;
                 obj.transform.position = source.Owner.transform.position;
                 effect.Apply();
                 return;
@@ -94,8 +94,8 @@ namespace DarkFantasy
             effect.nextTick = d.tickInterval;
             if (d.execution == SkillExecution.Projectile)
             {
-                obj.transform.position = cast.Origin + cast.Direction * d.launchOffset.x +
-                    Vector2.Perpendicular(cast.Direction) * d.launchOffset.y;
+                obj.transform.position = cast.Origin + (cast.Direction * d.launchOffset.x +
+                    Vector2.Perpendicular(cast.Direction) * d.launchOffset.y) * CombatRulesData.Reach;
                 obj.transform.right = cast.Direction;
                 return;
             }
@@ -127,7 +127,7 @@ namespace DarkFantasy
         void Sweep()
         {
             // 파동을 향해 걸어온 적이 프레임 사이에 지나치지 않도록 몸 하나만큼 안쪽까지 살핀다.
-            const float Body = .5f;
+            float Body = .5f * CombatRulesData.Reach;
             var d = skill.Data;
             float inner = Front * Size - Body;
             Landed = true;
@@ -251,7 +251,7 @@ namespace DarkFantasy
                     return;
                 }
                 float available = d.duration > 0 ? Mathf.Clamp(d.duration - (age - dt), 0, dt) : dt;
-                float step = Mathf.Min(skill.ProjectileSpeed * available, d.TravelRange - travelled);
+                float travel = d.TravelRange * CombatRulesData.Reach, step = Mathf.Min(skill.ProjectileSpeed * available, travel - travelled);
                 if (passed != null)
                 {
                     if (Strike(step)) { Finish(); return; }
@@ -268,7 +268,7 @@ namespace DarkFantasy
                 }
                 transform.position += (Vector3)heading * step;
                 travelled += step;
-                if (travelled >= d.TravelRange || (d.duration > 0 && age >= d.duration)) Finish();
+                if (travelled >= travel || (d.duration > 0 && age >= d.duration)) Finish();
                 return;
             }
 

@@ -166,9 +166,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d81504e7bdb009d49a33d44bfa16d3e6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.WaterCannonVisual
-  particle: {fileID: 21300000, guid: ef37aae2edb51da4c84be5f56ba4c890, type: 3}
+  particle: {fileID: 21300000, guid: c6302ece43ab6e5469fdd0866336a234, type: 3}
   count: 48
   particleSize: 1
   travel: 0.35
   fade: 0.12
   splash: 0.25
+  opacity: 0.38

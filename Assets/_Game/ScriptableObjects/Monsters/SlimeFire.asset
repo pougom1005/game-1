@@ -13,12 +13,22 @@ MonoBehaviour:
   m_Name: SlimeFire
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.EnemyData
   style: 0
+  immune: 
+  patternCooldown:
+  - 6
+  - 7
+  - 8
+  patternRadius:
+  - 1.1
+  - 1.3
+  - 1.5
+  warningSeconds: 0.95
+  trait: "\uBD88 \xB7 \uD654\uC0C1, \uD654\uC5FC \uC7A5\uD310"
   id: slime_fire
   displayName: "\uD654\uC5FC \uC2AC\uB77C\uC784"
   description: "\uBAB8\uC18D\uC5D0\uC11C \uBD88\uAE38\uC774 \uB053\uC5B4\uC624\uB974\uB294 \uC2AC\uB77C\uC784."
-  trait: "\uBD88 \u00B7 \uD654\uC0C1, \uD654\uC5FC \uC7A5\uD310"
-  icon: {fileID: 21300000, guid: f024f50afbd39c97904905efbcbfd843, type: 3}
-  sprite: {fileID: 21300000, guid: f024f50afbd39c97904905efbcbfd843, type: 3}
+  icon: {fileID: 21300000, guid: 0ad053e18d8e812478944db5b2da657f, type: 3}
+  sprite: {fileID: 21300000, guid: 0ad053e18d8e812478944db5b2da657f, type: 3}
   bodyRadius: 0.4
   prefab: {fileID: 8041143813269201064, guid: 97489277980776d4586a106fae76cedb, type: 3}
   rank: 0
@@ -38,16 +48,12 @@ MonoBehaviour:
   attackSpeed: 1
   criticalChance: 0
   criticalMultiplier: 1
-  attackTags:
-    attackTags: 0000000003000000i
-    elementTags: 01000000i
-  status: {fileID: 0}
   motion: 5
   weapon: {fileID: 0}
   projectile: {fileID: 0}
-  windupPose: {fileID: 21300000, guid: bfe6e1ec5fca0a9f5854bbcdfa071836, type: 3}
-  strikePose: {fileID: 21300000, guid: c56f424bb4bf0d56f6f0750b2ea0f368, type: 3}
-  swing: {r: 1, g: .55, b: .15, a: 1}
+  windupPose: {fileID: 21300000, guid: cc9144b557b682d46801be17f7524719, type: 3}
+  strikePose: {fileID: 21300000, guid: 3fbb5ea6573730f44b4aa91c20bd3039, type: 3}
+  swing: {r: 1, g: 0.55, b: 0.15, a: 1}
   attackAngle: 200
   shotWidth: 1
   strikeSeconds: 0.3
@@ -74,6 +80,8 @@ MonoBehaviour:
     spread: 1
     fan: 0
     step: 0
+    exact: 0
+    rise: 0.2
     travel: 0
     back: 0
     knock: 0
@@ -81,6 +89,7 @@ MonoBehaviour:
     pool: 4
     poolRadius: 1.3
     poolDamage: 0.3
+    poolColor: {r: 0, g: 0, b: 0, a: 0}
     bolt: 0
   - title: "\uBD88\uC528 \uB3C4\uC57D"
     shape: 1
@@ -102,6 +111,8 @@ MonoBehaviour:
     spread: 1
     fan: 0
     step: 1
+    exact: 0
+    rise: 0.2
     travel: 2.3
     back: 0
     knock: 0
@@ -109,6 +120,7 @@ MonoBehaviour:
     pool: 0
     poolRadius: 1
     poolDamage: 0.2
+    poolColor: {r: 0, g: 0, b: 0, a: 0}
     bolt: 0
   - title: "\uBD88\uB369\uC774 \uBC49\uAE30"
     shape: 4
@@ -130,6 +142,8 @@ MonoBehaviour:
     spread: 1
     fan: 0
     step: 0
+    exact: 0
+    rise: 0.2
     travel: 0
     back: 0
     knock: 0
@@ -137,7 +151,12 @@ MonoBehaviour:
     pool: 0
     poolRadius: 1
     poolDamage: 0.2
+    poolColor: {r: 0, g: 0, b: 0, a: 0}
     bolt: 0
+  fenrir: {fileID: 0}
+  slimeKing: {fileID: 0}
+  goblinBoss: {fileID: 0}
+  frames: {fileID: 0}
   tactic: 0
   basicWeight: 2
   basicTitle: "\uBD88\uD0C0\uB294 \uBAB8\uD1B5 \uBC15\uCE58\uAE30"
@@ -156,3 +175,7 @@ MonoBehaviour:
   hover: 0
   flap: 0
   aura: {r: 0, g: 0, b: 0, a: 0}
+  attackTags:
+    attackTags: 0000000003000000i
+    elementTags: 01000000i
+  status: {fileID: 0}

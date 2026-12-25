@@ -82,7 +82,7 @@ namespace DarkFantasy.Tests
         }
         static void CheckPaths(TownController town)
         {
-            const float step=4f/35;
+            const float step=.1f;
             var boxes=town.district.GetComponentsInChildren<BoxCollider2D>().Where(b=>b.enabled).Select(b=>b.bounds).ToArray();
             float radius=town.player.GetComponent<CircleCollider2D>().radius+.025f;
             var start=(Vector2)town.startPoint.position;
@@ -147,10 +147,10 @@ namespace DarkFantasy.Tests
             bool TextHas(string value)=>Object.FindObjectsByType<Text>().Any(t=>t.text.Contains(value));
             var map=town.district;
             var size=town.DistrictBounds.size;
-            Require(Mathf.Abs(size.x-3342f/35)<.01f && Mathf.Abs(size.y-1882f/35)<.01f,"district "+size);
-            Require(sprite.sprite.rect.height==17 && sprite.sprite.pixelsPerUnit==14 &&
-                Mathf.Abs(sprite.bounds.size.y-17f/14)<.01f,"hero size "+sprite.bounds.size);
-            Require(town.Nearest==null && !TextHas("[ E ]"),"hidden prompt");
+            Require(Mathf.Abs(size.x-1671f/40)<.01f && Mathf.Abs(size.y-941f/40)<.01f,"district "+size);
+            Require(sprite.sprite.rect.size==new Vector2(64,64) && sprite.sprite.pixelsPerUnit==40 &&
+                Mathf.Abs(sprite.sprite.bounds.min.y+8.5f/14)<.001f,"hero size "+sprite.bounds.size);
+            Require(town.Nearest==null && !TextHas("F - "),"hidden prompt");
             Require(hero.GetComponent<WeaponController>().InTown && hero.GetComponent<SkillController>().InTown && hero.GetComponent<SkillController>().Slots.Used==0,"town combat mode");
             var overlays=Object.FindObjectsByType<TownOccluder>();
             Require(overlays.Length>100 && overlays.All(o=>o.GetComponent<SpriteRenderer>().sprite),"foreground "+overlays.Length);
@@ -206,9 +206,8 @@ namespace DarkFantasy.Tests
                     for(int i=0;i<18;i++) yield return null;
                     var c=cam.transform.position;
                     float h=cam.orthographicSize;
-                    float area=4*h*h*aspect/(size.x*size.y);
                     Require(Mathf.Abs(c.x)+h*aspect<=size.x/2+.001f && Mathf.Abs(c.y)+h<=size.y/2+.001f &&
-                        Mathf.Abs(area-.0675f)<.002f,"camera "+aspect+" area "+area);
+                        Mathf.Abs(h-PixelScreen.Lens)<.001f,"camera "+aspect+" size "+h);
                 }
             }
             cam.ResetAspect();
@@ -241,13 +240,13 @@ namespace DarkFantasy.Tests
             {
                 Move(f.Point);
                 for(int i=0;i<6;i++) yield return null;
-                Require(town.Nearest==f && TextHas("[ E ]"),"prompt "+f.kind);
-                Press(Key.E);
+                Require(town.Nearest==f && TextHas("F - "),"prompt "+f.kind);
+                Press(Key.F);
                 yield return null;
                 yield return null;
                 Press();
                 yield return null;
-                Require(Time.timeScale==0 && TextHas("×") && !TextHas("[ E ]"),"E "+f.kind);
+                Require(Time.timeScale==0 && TextHas("×") && !TextHas("F - "),"F "+f.kind);
                 if(f.kind==FacilityKind.Library)
                     foreach(var category in new[]{"스킬","유물","몬스터","속성","시너지"})
                     {

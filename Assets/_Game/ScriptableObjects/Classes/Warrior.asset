@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: warrior
   displayName: "\uC804\uC0AC"
-  description: "철검, 방패검, 대검 가운데 하나를 골라 싸우는 근접 전사."
-  icon: {fileID: 21300000, guid: 2b8991efc1c89af4b846c310d1672b1a, type: 3}
+  description: "\uCCA0\uAC80, \uBC29\uD328\uAC80, \uB300\uAC80 \uAC00\uC6B4\uB370 \uD558\uB098\uB97C \uACE8\uB77C \uC2F8\uC6B0\uB294 \uADFC\uC811 \uC804\uC0AC."
+  icon: {fileID: 21300000, guid: 387bbb1c7f8ee3d41adf405ad50ed372, type: 3}
+  motion: {fileID: 11400000, guid: 9df256bca9f5a0946b6caf9e32c92dfe, type: 2}
   baseStats:
     maxHealth: 100
     attackPower: 20

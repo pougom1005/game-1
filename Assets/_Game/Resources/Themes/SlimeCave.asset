@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd8e43094afa99c4fa930868ea406dee, type: 3}
+  m_Name: SlimeCave
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.DungeonThemeData
+  id: SlimeCave
+  title: "\uC810\uC561 \uB3D9\uAD74"
+  doorColor: {r: 0.3, g: 0.85, b: 0.45, a: 1}
+  symbol: {fileID: 0}
+  hazards:
+  - kind: 0
+    color: {r: 0.64705884, g: 0.6156863, b: 0.58431375, a: 0.62}
+    strength: 0.05
+    interval: 1
+    radius: 0.65
+    status: 0
+  bossHazards: 0
+  floorTile: {fileID: 0}
+  wallTile: {fileID: 0}
+  decoration: {fileID: 0}
+  lighting: {r: 0.56, g: 0.8, b: 0.66, a: 1}
+  terrain:
+    lobes: 7
+    roughness: 0.2
+    alcoves: 4
+    decorDensity: 0.07
+    props: 11
+    accent: {r: 0.4, g: 0.95, b: 0.5, a: 1}
+  music: {fileID: 0}
+  ambient: {fileID: 0}
+  monsters:
+  - {fileID: 11400000, guid: c39203c1300bf9d48ab13125729cde5e, type: 2}
+  elites: []
+  miniBosses:
+  - {fileID: 11400000, guid: 17290f6c4f6f96b4bb0ff408c137e587, type: 2}
+  bosses:
+  - {fileID: 11400000, guid: 78bf2f108d7f6c340b7621f1bf40133e, type: 2}

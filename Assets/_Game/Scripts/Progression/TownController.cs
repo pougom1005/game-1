@@ -98,7 +98,7 @@ namespace DarkFantasy
                 Nearest=nearest;
                 ui.Prompt(nearest);
             }
-            if (nearest && keys?.eKey.wasPressedThisFrame==true) Visit(nearest);
+            if (nearest && keys?.fKey.wasPressedThisFrame==true) Visit(nearest);
         }
 
         internal void Shortcut(FacilityKind kind)

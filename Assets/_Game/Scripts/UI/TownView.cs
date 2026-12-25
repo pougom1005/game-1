@@ -20,6 +20,8 @@ namespace DarkFantasy
         int tier;
         int page;
         TownFacility current;
+        // 저장된 도전을 버리고 새로 시작할지 한 번 확인한 상태
+        bool discard;
         static readonly Color gold=new Color32(211,212,216,255), paper=new Color32(238,232,219,255),
             dim=new Color32(161,155,161,255), edge=new Color32(88,86,96,255),
             slate=new Color32(25,24,30,255), tile=new Color32(43,40,46,255);
@@ -90,7 +92,7 @@ namespace DarkFantasy
             Button($"아이템 버리기 키    {InventoryBagView.KeyName(InventoryBagView.DiscardKey)}    ›",60,423,790,()=>{
                 InventoryBagView.NextDiscardKey(); Settings(town);
             });
-            Label(panel,"WASD 이동     좌클릭 공격     우클릭 무기 고유 스킬     E 시설 이용\nP 여정의 기록     M 미궁 지도 · 방 이동     Esc 닫기",60,540,990,90,24,dim);
+            Label(panel,"WASD 이동     좌클릭 공격     우클릭 무기 고유 스킬     F 상호작용     E 인벤토리\nP 여정의 기록     M 미궁 지도 · 방 이동     Esc 닫기",60,540,990,90,24,dim);
         }
 
         static void Pin(RectTransform r,Vector2 anchor,float x,float y)
@@ -162,7 +164,11 @@ namespace DarkFantasy
             funds.text=$"마석  {r.mana:N0}       │       각성석  {r.awakening:N0}       │       다이아  {r.diamonds:N0}       │       월석  {r.moonstones:N0}";
             wallet=$"마석  {r.mana:N0}      ◆      각성석  {r.awakening:N0}";
         }
-        public void Prompt(TownFacility f) => prompt.text=f ? $"[ E ]    {f.title}" : "";
+        public void Prompt(TownFacility f) => prompt.text=f ? $"F - {Verb(f.kind)}    {f.title}" : "";
+        static string Verb(FacilityKind kind) => kind switch
+        {
+            FacilityKind.Gate=>"입장", FacilityKind.Guild or FacilityKind.ClassHall=>"대화", _=>"이용"
+        };
         public void Hide()
         {
             if (!overlay) return;
@@ -244,7 +250,7 @@ namespace DarkFantasy
 
         public void Show(TownController town,TownFacility facility)
         {
-            if (current!=facility) { current=facility; page=0; }
+            if (current!=facility) { current=facility; page=0; discard=false; }
             if (facility.kind!=FacilityKind.Forge) weaponReturn=null;
             if(facility.kind==FacilityKind.Library) { Library(town); return; }
             Frame(facility.title,facility.icon,town.Close);
@@ -358,7 +364,19 @@ namespace DarkFantasy
                     Label(panel,pet?pet.displayName:"펫 없음",130,660,240,60,24,pet?paper:dim);
                     Button("펫 변경",385,660,250,()=>town.OpenPets(),true);
                     var bought=passives.Where(x=>r.Rank(job.id,x.id)>0).Select(x=>x.title+" "+r.Rank(job.id,x.id)+"단계").ToArray();
-                    Label(panel,"패시브    "+(bought.Length==0?"없음":string.Join(" · ",bought)),60,535,1000,90,22,dim);
+                    var saved=Campaign.Saved;
+                    Label(panel,"패시브    "+(bought.Length==0?"없음":string.Join(" · ",bought)),60,535,saved==null?1000:610,90,22,dim);
+                    if(saved!=null)
+                    {
+                        // 저장된 도전이 있으면 이어하기를 먼저 권하고, 새로 시작하려면 한 번 더 확인한다.
+                        Button($"이어하기   {saved.floor}층 "+(saved.choosing?"테마 선택":saved.stage+" 스테이지"),695,660,365,()=>Campaign.Continue(),true,true);
+                        Button(discard?"저장된 도전 버리고 시작":"새로 시작",695,590,365,()=>
+                        {
+                            if(discard) { discard=false;Campaign.Enter(destination,tier); }
+                            else { discard=true;Show(town,facility); }
+                        },Campaign.Valid(job,gear) && (trial || r.unlocked),discard);
+                        break;
+                    }
                     Button(trial?"시련의 미궁 입장":"각성의 미궁 입장",695,660,365,()=>Campaign.Enter(destination,tier),Campaign.Valid(job,gear) && (trial || r.unlocked),true);
                     break;
             }

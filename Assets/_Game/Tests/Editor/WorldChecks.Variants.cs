@@ -14,9 +14,8 @@ namespace DarkFantasy.Tests
     {
         static EnemyRaceData Race(string name)=>AssetDatabase.LoadAssetAtPath<EnemyRaceData>($"Assets/_Game/ScriptableObjects/Races/{name}.asset");
         static EnemyData Beast(string name)=>AssetDatabase.LoadAssetAtPath<EnemyData>($"Assets/_Game/ScriptableObjects/Monsters/{name}.asset");
-        static DungeonThemeData Theme(string id)=>Resources.LoadAll<DungeonThemeData>("Themes").Single(t=>t.id==id);
         static EnemyData[] Beasts()=>AssetDatabase.FindAssets("t:EnemyData",new[]{"Assets/_Game/ScriptableObjects/Monsters"})
-            .Select(AssetDatabase.GUIDToAssetPath).Select(AssetDatabase.LoadAssetAtPath<EnemyData>).OrderBy(d=>d.name,StringComparer.Ordinal).ToArray();
+            .Select(AssetDatabase.GUIDToAssetPath).Select(AssetDatabase.LoadAssetAtPath<EnemyData>).Where(d=>d.rank!=EnemyRank.Boss).OrderBy(d=>d.name,StringComparer.Ordinal).ToArray();
         static EnemyData[] Slice(EnemyData[] all,int i,int n)=>all.Where((_,k)=>k%n==i).ToArray();
 
         // 일반과, 정예로 올린 사본
@@ -80,39 +79,30 @@ namespace DarkFantasy.Tests
             var wrong2=Object.Instantiate(Race("Slime"));
             wrong2.variants=wrong2.variants.Append(new EnemyForm{enemy=Beast("KoboldWarrior"),weight=100}).ToArray();
             for(int i=0;i<5000;i++)
-                if(wrong.Draw(Theme("Fire"),rules,rng).enemy.Element!=0 || wrong2.Draw(Theme("Fire"),rules,rng).enemy.id.StartsWith("kobold")) throw new Exception("disallowed variant");
+                if(wrong.Draw(rules,rng).enemy.Element!=0 || wrong2.Draw(rules,rng).enemy.id.StartsWith("kobold")) throw new Exception("disallowed variant");
             Require(wrong.Problems().Any() && wrong2.Problems().Any(),"wrongly registered variants are reported and never drawn");
             Object.Destroy(wrong);Object.Destroy(wrong2);
 
-            // 테마별 확률
-            var favored=new Dictionary<string,ElementTag>{["Fire"]=F,["Ice"]=I,["Nature"]=N,["Lightning"]=L,["Earth"]=E,["Water"]=W,["Light"]=H,["Darkness"]=D,["Wind"]=A};
+            // 등장 확률
             const int draws=20000;
-            foreach(var theme in Resources.LoadAll<DungeonThemeData>("Themes"))
+            foreach(var race in rules.races)
             {
-                bool special=favored.TryGetValue(theme.id,out var element);
-                var kind=special?DungeonKind.Elemental:theme.id=="Chaos"?DungeonKind.Balanced:DungeonKind.General;
-                if(theme.kind!=kind || special && theme.favored!=element) throw new Exception("theme "+theme.id);
-                const float chance=.3f;
-                foreach(var race in rules.races)
+                var got=new Dictionary<EnemyData,int>();
+                for(int i=0;i<draws;i++) { var d=race.Draw(rules,rng).enemy;got[d]=got.GetValueOrDefault(d)+1; }
+                int varied=draws-got.GetValueOrDefault(race.basic.enemy);
+                if(Mathf.Abs(varied/(float)draws-.3f)>.015f) throw new Exception($"{race.name} varied {varied}");
+                float sum=race.variants.Sum(v=>v.weight);
+                foreach(var v in race.variants)
                 {
-                    var got=new Dictionary<EnemyData,int>();
-                    for(int i=0;i<draws;i++) { var d=race.Draw(theme,rules,rng).enemy;got[d]=got.GetValueOrDefault(d)+1; }
-                    int varied=draws-got.GetValueOrDefault(race.basic.enemy);
-                    if(Mathf.Abs(varied/(float)draws-chance)>.015f) throw new Exception($"{theme.id} {race.name} varied {varied}");
-                    float sum=race.variants.Sum(v=>v.weight);
-                    bool has=race.variantType==VariantType.Element && special && race.variants.Any(v=>v.enemy.Element==element);
-                    foreach(var v in race.variants)
-                    {
-                        float want=!has?v.weight/sum:v.enemy.Element==element?.7f:.3f/(race.variants.Length-1),real=got.GetValueOrDefault(v.enemy)/(float)varied;
-                        if(Mathf.Abs(real-want)>.03f) throw new Exception($"{theme.id} {v.enemy.name} {real:P1} expected {want:P1}");
-                    }
+                    float want=v.weight/sum,real=got.GetValueOrDefault(v.enemy)/(float)varied;
+                    if(Mathf.Abs(real-want)>.03f) throw new Exception($"{v.enemy.name} {real:P1} expected {want:P1}");
                 }
             }
-            Require(true,"11 themes x 8 races x 20000 draws: base 70% and variant 30% in every theme, favored element 70%, others share the rest, even odds elsewhere, jobs unaffected");
+            Require(true,"8 races x 20000 draws: base 70% and variant 30%, variants follow their weights");
             // 속성이 없는 종족만 남으면 기본형이 나온다.
             var none=Object.Instantiate(Race("Bat"));
             none.variants=Array.Empty<EnemyForm>();
-            Require(Enumerable.Range(0,500).All(_=>none.Draw(Theme("Fire"),rules,rng).enemy==none.basic.enemy),"a race without usable variants stays basic");
+            Require(Enumerable.Range(0,500).All(_=>none.Draw(rules,rng).enemy==none.basic.enemy),"a race without usable variants stays basic");
             Object.Destroy(none);
 
             yield return Looks2();
@@ -160,7 +150,6 @@ namespace DarkFantasy.Tests
             var rules=DungeonDifficultyData.Load();
             var source=rules.races.SelectMany(r=>r.variants.Append(r.basic).SelectMany(v=>new[]{v.enemy,v.elite}.Where(x=>x).Select(x=>(form:x,race:r)))).GroupBy(x=>x.form.id).ToDictionary(g=>g.Key,g=>g.First());
             foreach(var plain in rules.monsters) source.TryAdd(plain.id,(plain,null));
-            var themes=Resources.LoadAll<DungeonThemeData>("Themes").OrderBy(t=>t.id,StringComparer.Ordinal).ToArray();
             var met=new Dictionary<string,int>();
             var elites=new HashSet<string>();
             int basic=0,varied=0,rooms=0;
@@ -168,17 +157,16 @@ namespace DarkFantasy.Tests
             {
                 int floor=1+seed%5;
                 Restart(seed,floor,1+seed%2);
-                m.Run.Themes[floor-1]=themes[seed%11];
                 yield return Frames(2);
                 m.player.enabled=false;
                 foreach(var room in m.Run.Stage.Rooms.Where(r=>r.Type is RoomType.Elite or RoomType.Combat).OrderBy(r=>r.Type==RoomType.Elite?0:1).Take(2))
                 {
                     var dir=(Vector2)(room.Links[0].Cell-room.Cell);
-                    Place(Origin(room)+Vector2.Scale(dir,(Vector2)room.Cave.half-Vector2.one*4.5f)+Vector2.one*.5f);
+                    Place(Origin(room)+Vector2.Scale(dir,(Vector2)room.Cave.half-Vector2.one*3.5f)+Vector2.one*.5f);
                     yield return Until(()=>room.State==RoomState.InCombat && Enemies().Length>0 && m.Current.Spawner.Remaining==Enemies().Length,120,null);
                     var units=Enemies();
                     rooms++;
-                    if(units.Length<3 || units.Length>6 || units.Count(u=>u.Data.Ranged)>rules.RangedLimit(units.Length)) throw new Exception("roster "+units.Length);
+                    if(units.Length<4 || units.Length>9 || units.Count(u=>u.Data.Ranged)>rules.RangedLimit(units.Length)) throw new Exception("roster "+units.Length);
                     if(units.Count(u=>u.Data.rank==EnemyRank.Elite)!=(room.Type==RoomType.Elite?1:0)) throw new Exception("elite count in "+room.Type);
                     foreach(var u in units)
                     {
@@ -210,7 +198,7 @@ namespace DarkFantasy.Tests
             }
             Require(Mathf.Abs(varied/(float)(basic+varied)-.3f)<.1f,$"spawned share of variants {varied/(float)(basic+varied):P0}");
             Require(met.Count>=30 && elites.Count>=8 && elites.All(e=>e.StartsWith("정예") && !e.StartsWith("정예 정예") || e=="엘리트 고블린"),
-                $"{rooms} real rooms over 11 themes: {basic} basic and {varied} varied, {met.Count} kinds, health and size once, rewards paid, doors open; elites: {string.Join(", ",elites)}");
+                $"{rooms} real rooms: {basic} basic and {varied} varied, {met.Count} kinds, health and size once, rewards paid, doors open; elites: {string.Join(", ",elites)}");
         }
 
         static EnemyController Only(string name,string title,float away)=>Foe(Beast(name),middle+Vector2.right*away,m.Hero,d=>
@@ -240,7 +228,7 @@ namespace DarkFantasy.Tests
             foreach(var (who,type) in statuses)
             {
                 hero.RestoreFull();hero.Effects.Clear();
-                var unit=Only(who,null,Mathf.Max(.95f,Beast(who).Radius+.42f));
+                var unit=Only(who,null,Mathf.Max(.95f*EnemyData.Span,Beast(who).Radius+.42f));
                 yield return Struck(unit,1);
                 if(hero.Effects.Get(type)==null) throw new Exception($"{who} gives no {type}");
                 if(unit.Health.Effects.Active.Any()) throw new Exception("own status "+who);
@@ -260,7 +248,7 @@ namespace DarkFantasy.Tests
             Require(Mathf.Abs(slowed/normal-(1-slow.amount))<.01f && ((Vector2)Call(hero,"Terrain",Vector2.zero,Vector2.right,1f)).x==normal,"slow cuts speed and wears off");
 
             // 빙결은 풀린 직후 다시 걸리지 않는다.
-            var ice=Only("GolemIce","얼음 충격파",1.4f);
+            var ice=Only("GolemIce","얼음 충격파",1.4f*EnemyData.Span);
             float freed=-10;
             int frozen=0;
             bool was=false;
@@ -289,7 +277,7 @@ namespace DarkFantasy.Tests
             // 연쇄 번개는 다시 조준하며 이어진다.
             foreach(var who in new[]{"SlimeStorm","GolemStorm","SpiritStorm"})
             {
-                var unit=Only(who,"연쇄 번개",3);
+                var unit=Only(who,"연쇄 번개",3*EnemyData.Span);
                 var fx=unit.GetComponent<EnemyElementFx>();
                 var points=new HashSet<Vector2>();
                 bool drawn=false;
@@ -312,7 +300,7 @@ namespace DarkFantasy.Tests
             {
                 hero.RestoreFull();hero.Effects.Clear();
                 float away=who=="SlimeFire" || who=="BatPoison"?1.1f:2.4f;
-                var unit=Only(who,title,away);
+                var unit=Only(who,title,away*EnemyData.Span);
                 var ally=Foe(Beast("Slime"+(who=="SlimeFire"?"Poison":"Fire")),middle+Vector2.up*1.1f,hero);
                 ally.GetComponent<EnemyAI>().enabled=false;
                 EnemyPool pool=null;

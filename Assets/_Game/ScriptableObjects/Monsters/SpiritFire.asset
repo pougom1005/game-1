@@ -13,12 +13,22 @@ MonoBehaviour:
   m_Name: SpiritFire
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.EnemyData
   style: 2
+  immune: 
+  patternCooldown:
+  - 6
+  - 7
+  - 8
+  patternRadius:
+  - 1.1
+  - 1.3
+  - 1.5
+  warningSeconds: 0.95
+  trait: "\uBD88 \xB7 \uD654\uC5FC\uD0C4, \uD654\uC5FC \uAE30\uB465"
   id: spirit_fire
   displayName: "\uBD88\uC758 \uC815\uB839"
   description: "\uAEBC\uC9C0\uC9C0 \uC54A\uB294 \uBD88\uAF43\uC5D0\uC11C \uD0DC\uC5B4\uB09C \uC815\uB839."
-  trait: "\uBD88 \u00B7 \uD654\uC5FC\uD0C4, \uD654\uC5FC \uAE30\uB465"
-  icon: {fileID: 21300000, guid: 480c48f35ab167b66b1bccad9a4e497c, type: 3}
-  sprite: {fileID: 21300000, guid: 480c48f35ab167b66b1bccad9a4e497c, type: 3}
+  icon: {fileID: 21300000, guid: f34a9dfdcc6f5fc4fbc4a515a072b993, type: 3}
+  sprite: {fileID: 21300000, guid: f34a9dfdcc6f5fc4fbc4a515a072b993, type: 3}
   bodyRadius: 0.42
   prefab: {fileID: 8041143813269201064, guid: 97489277980776d4586a106fae76cedb, type: 3}
   rank: 0
@@ -38,16 +48,12 @@ MonoBehaviour:
   attackSpeed: 1
   criticalChance: 0
   criticalMultiplier: 1
-  attackTags:
-    attackTags: 0100000002000000i
-    elementTags: 01000000i
-  status: {fileID: 0}
   motion: 9
   weapon: {fileID: 0}
-  projectile: {fileID: 21300000, guid: 61c67b9f323b118fae0a509de3ec6479, type: 3}
-  windupPose: {fileID: 21300000, guid: 68f531830325456572364087d3042aa2, type: 3}
-  strikePose: {fileID: 21300000, guid: a6c036944c913a77a170a26c647c043e, type: 3}
-  swing: {r: 1, g: .55, b: .15, a: 1}
+  projectile: {fileID: 21300000, guid: b1a4f746c60911e4eb022afd0faee276, type: 3}
+  windupPose: {fileID: 21300000, guid: 2749b105f96607b408e3a217e357a554, type: 3}
+  strikePose: {fileID: 21300000, guid: 0425e16dff915634cbc6567ddd2d683b, type: 3}
+  swing: {r: 1, g: 0.55, b: 0.15, a: 1}
   attackAngle: 150
   shotWidth: 0.8
   strikeSeconds: 0.32
@@ -74,6 +80,8 @@ MonoBehaviour:
     spread: 1
     fan: 0
     step: 0
+    exact: 0
+    rise: 0.2
     travel: 0
     back: 0
     knock: 0
@@ -81,7 +89,12 @@ MonoBehaviour:
     pool: 3
     poolRadius: 1
     poolDamage: 0.2
+    poolColor: {r: 0, g: 0, b: 0, a: 0}
     bolt: 0
+  fenrir: {fileID: 0}
+  slimeKing: {fileID: 0}
+  goblinBoss: {fileID: 0}
+  frames: {fileID: 0}
   tactic: 1
   basicWeight: 2
   basicTitle: "\uD654\uC5FC\uD0C4"
@@ -100,3 +113,7 @@ MonoBehaviour:
   hover: 0.25
   flap: 0
   aura: {r: 0, g: 0, b: 0, a: 0}
+  attackTags:
+    attackTags: 0100000002000000i
+    elementTags: 01000000i
+  status: {fileID: 0}

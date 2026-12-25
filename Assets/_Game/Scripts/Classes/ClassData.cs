@@ -16,6 +16,7 @@ namespace DarkFantasy.Data
         public string displayName;
         [TextArea] public string description;
         public Sprite icon;
+        [Tooltip("이동과 공격 그림. 비워 두면 한 장의 그림으로 움직인다.")] public HeroMotionData motion;
         public StatValues baseStats;
         public float attackGrowth, defenseGrowth, healthGrowth;
         [Min(0)] public int unlockPrice=2000;

@@ -19,27 +19,51 @@ MonoBehaviour:
   id: shield_sword
   description: "\uBC29\uD328\uC640 \uD568\uAED8 \uC4F0\uB294 \uC9E7\uC740 \uAC80. \uC0AC\uAC70\uB9AC\uB294 \uC9E7\uC9C0\uB9CC \uB2E8\uB2E8\uD558\uB2E4."
   icon: {fileID: 21300000, guid: 2301003449f0c3704e17bc96fb60f2d6, type: 3}
-  weaponSprite: {fileID: 21300000, guid: dc2579af5e00de07b17a8f02cdc2d5e6, type: 3}
+  weaponSprite: {fileID: 21300000, guid: 333b20ed81986c7458acfa9761243e56, type: 3}
   allowedClass: {fileID: 11400000, guid: 4944e5f42003d95aa7b99232af1b5c1a, type: 2}
   weaponPrefab: {fileID: 1130076385740644195, guid: b4126fd4c29ffe54c948033696d181d4, type: 3}
   uniqueAbility: {fileID: 11400000, guid: 7a572068e8fd421cb28bb50b0cd9bae1, type: 2}
   attackPower: 20
   attackInterval: 0.8
-  range: 1.7
+  range: 2.04
   angle: 100
   damageMultiplier: 1
   attackScale: 0.75
   attackSpeedScale: 1
   defenseScale: 1.2
-  offhandSprite: {fileID: 21300000, guid: 09dbc3b79b18fbb0dce923e9b9407977, type: 3}
+  offhandSprite: {fileID: 21300000, guid: 04e1480e7a447db47836b19503628487, type: 3}
   offhandOffset: {x: -0.3, y: -0.12}
   handOffset: {x: 0.34, y: -0.18}
   idleAngle: 62
-  gripToCenter: 0.38
+  gripToCenter: 0.33
   customMotion: 1
   windup: 0.1
   swing: 0.09
   recovery: 0.18
   halfArc: 60
-  extraReach: -0.1
+  extraReach: 0.12
+  rotation:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
   allowMovement: 1

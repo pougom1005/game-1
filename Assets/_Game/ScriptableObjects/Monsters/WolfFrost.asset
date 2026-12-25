@@ -13,12 +13,22 @@ MonoBehaviour:
   m_Name: WolfFrost
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.EnemyData
   style: 1
+  immune: 
+  patternCooldown:
+  - 6
+  - 7
+  - 8
+  patternRadius:
+  - 1.1
+  - 1.3
+  - 1.5
+  warningSeconds: 0.95
+  trait: "\uC5BC\uC74C \xB7 \uB454\uD654, \uBE59\uACB0 \uACF5\uACA9"
   id: wolf_frost
   displayName: "\uC11C\uB9AC \uB291\uB300"
   description: "\uB4F1\uC904\uAE30\uC5D0 \uACE0\uB4DC\uB984\uC774 \uB3CB\uC740 \uC124\uC6D0\uC758 \uB291\uB300."
-  trait: "\uC5BC\uC74C \u00B7 \uB454\uD654, \uBE59\uACB0 \uACF5\uACA9"
-  icon: {fileID: 21300000, guid: 669d8527b93a590758215a25db952231, type: 3}
-  sprite: {fileID: 21300000, guid: 669d8527b93a590758215a25db952231, type: 3}
+  icon: {fileID: 21300000, guid: 87b01668bb7020a4d80dbb7cdcea4014, type: 3}
+  sprite: {fileID: 21300000, guid: 87b01668bb7020a4d80dbb7cdcea4014, type: 3}
   bodyRadius: 0.42
   prefab: {fileID: 8041143813269201064, guid: 97489277980776d4586a106fae76cedb, type: 3}
   rank: 0
@@ -38,16 +48,12 @@ MonoBehaviour:
   attackSpeed: 1
   criticalChance: 0
   criticalMultiplier: 1
-  attackTags:
-    attackTags: 0000000003000000i
-    elementTags: 03000000i
-  status: {fileID: 11400000, guid: 52dc31fc78d9cc62cbac098f7a25f906, type: 2}
   motion: 4
   weapon: {fileID: 0}
   projectile: {fileID: 0}
-  windupPose: {fileID: 21300000, guid: 89e8ee16bf2f4b8d8c4e0ce2cb549fab, type: 3}
-  strikePose: {fileID: 21300000, guid: ff3b8c8d29c3b8355c549c6a8c7a200b, type: 3}
-  swing: {r: .75, g: .95, b: 1, a: 1}
+  windupPose: {fileID: 21300000, guid: ce621f5268dc63e449d1e84d1daae084, type: 3}
+  strikePose: {fileID: 21300000, guid: 6ce7003461da7b5488da55ebed54ab37, type: 3}
+  swing: {r: 0.75, g: 0.95, b: 1, a: 1}
   attackAngle: 110
   shotWidth: 1
   strikeSeconds: 0.18
@@ -74,6 +80,8 @@ MonoBehaviour:
     spread: 1
     fan: 0
     step: 0
+    exact: 0
+    rise: 0.2
     travel: 0
     back: 0
     knock: 0
@@ -81,6 +89,7 @@ MonoBehaviour:
     pool: 0
     poolRadius: 1
     poolDamage: 0.2
+    poolColor: {r: 0, g: 0, b: 0, a: 0}
     bolt: 0
   - title: "\uC11C\uB9AC \uBC1C\uD1B1"
     shape: 0
@@ -102,6 +111,8 @@ MonoBehaviour:
     spread: 1
     fan: 0
     step: 0
+    exact: 0
+    rise: 0.2
     travel: 0
     back: 0
     knock: 0
@@ -109,6 +120,7 @@ MonoBehaviour:
     pool: 0
     poolRadius: 1
     poolDamage: 0.2
+    poolColor: {r: 0, g: 0, b: 0, a: 0}
     bolt: 0
   - title: "\uC11C\uB9AC \uB3C4\uC57D"
     shape: 1
@@ -130,6 +142,8 @@ MonoBehaviour:
     spread: 1
     fan: 0
     step: 1
+    exact: 0
+    rise: 0.2
     travel: 2.7
     back: 0
     knock: 0
@@ -137,7 +151,12 @@ MonoBehaviour:
     pool: 0
     poolRadius: 1
     poolDamage: 0.2
+    poolColor: {r: 0, g: 0, b: 0, a: 0}
     bolt: 0
+  fenrir: {fileID: 0}
+  slimeKing: {fileID: 0}
+  goblinBoss: {fileID: 0}
+  frames: {fileID: 0}
   tactic: 0
   basicWeight: 2
   basicTitle: "\uC11C\uB9AC \uC774\uBE68"
@@ -156,3 +175,7 @@ MonoBehaviour:
   hover: 0
   flap: 0
   aura: {r: 0, g: 0, b: 0, a: 0}
+  attackTags:
+    attackTags: 0000000003000000i
+    elementTags: 03000000i
+  status: {fileID: 11400000, guid: 52dc31fc78d9cc62cbac098f7a25f906, type: 2}

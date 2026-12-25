@@ -19,7 +19,7 @@ namespace DarkFantasy
             filter.SetLayerMask(1 << origin.gameObject.layer);
             Vector2 point = origin.transform.position;
             // 큰 몬스터는 중심이 아니라 몸의 가장자리부터 거리를 잰다.
-            radius += origin.Girth;
+            radius = radius * CombatRulesData.Reach + origin.Girth;
             Physics2D.OverlapCircle(point, radius, filter, buffer);
             Health nearest = null;
             float best = radius * radius;

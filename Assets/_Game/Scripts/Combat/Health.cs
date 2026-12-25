@@ -105,6 +105,23 @@ namespace DarkFantasy
             return result;
         }
 
+        // 저장된 도전을 이어 갈 때 당시의 체력으로 되돌린다.
+        internal void Restore(float value)
+        {
+            Current = Mathf.Clamp(value, 1, maximum);
+            Changed?.Invoke(Current, maximum);
+        }
+
+        // 우두머리가 쓰러져 함께 사라지는 부하. 피해가 아니므로 피해 숫자와 처치 효과가 없다.
+        internal void Perish()
+        {
+            if (IsDead) return;
+            Current = 0;
+            Changed?.Invoke(0, maximum);
+            Effects.Clear();
+            Died?.Invoke();
+        }
+
         // 사망 후에는 일반 회복으로 되살아나지 않는다.
         public void RestoreFull()
         {

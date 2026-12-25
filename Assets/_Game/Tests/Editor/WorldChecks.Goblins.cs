@@ -80,9 +80,8 @@ namespace DarkFantasy.Tests
             var rng=new System.Random(5);
             var trial=Object.Instantiate(race);
             trial.variants[2].weight=0;
-            var general=Theme("NonElemental");
             var drawn=new Dictionary<EnemyData,int>();
-            for(int i=0;i<20000;i++) { var d=trial.Draw(general,rules,rng).enemy;drawn[d]=drawn.GetValueOrDefault(d)+1; }
+            for(int i=0;i<20000;i++) { var d=trial.Draw(rules,rng).enemy;drawn[d]=drawn.GetValueOrDefault(d)+1; }
             float total=trial.variants.Sum(t=>t.weight);
             Require(!drawn.ContainsKey(trial.variants[2].enemy) && Mathf.Abs(drawn[trial.basic.enemy]/20000f-.7f)<.015f &&
                 trial.variants.Where(t=>t.weight>0).All(t=>Mathf.Abs(drawn[t.enemy]/20000f-.3f*t.weight/total)<.015f),"weights in the data set the odds");
@@ -125,10 +124,10 @@ namespace DarkFantasy.Tests
                 foreach(var room in m.Run.Stage.Rooms.Where(r=>r.Type is RoomType.Elite or RoomType.Combat).OrderBy(r=>r.Type==RoomType.Elite?0:1).Take(3))
                 {
                     var dir=(Vector2)(room.Links[0].Cell-room.Cell);
-                    Place(Origin(room)+Vector2.Scale(dir,(Vector2)room.Cave.half-Vector2.one*4.5f)+Vector2.one*.5f);
+                    Place(Origin(room)+Vector2.Scale(dir,(Vector2)room.Cave.half-Vector2.one*3.5f)+Vector2.one*.5f);
                     yield return Until(()=>room.State==RoomState.InCombat && Enemies().Length>0 && m.Current.Spawner.Remaining==Enemies().Length,120,null);
                     var units=Enemies();
-                    if(units.Length<3 || units.Length>6) throw new Exception("count "+units.Length);
+                    if(units.Length<4 || units.Length>9) throw new Exception("count "+units.Length);
                     foreach(var u in units)
                     {
                         if(Physics2D.OverlapCircleAll(u.transform.position,u.Data.Radius-.02f).Any(h=>!h.isTrigger && h.gameObject!=u.gameObject && h.name!="Player")) throw new Exception("spawn overlap "+u.Data.id);
@@ -184,7 +183,7 @@ namespace DarkFantasy.Tests
                     // 거리를 벌리는 몬스터가 물러나기 전에 고르도록, 공격이 준비되는 순간에 옮긴다.
                     if(ai.State==EnemyState.Chase && i>=due && Time.time>=Read<float>(ai,"nextAttack")-.04f)
                     {
-                        float away=step%3==0?1.2f+kind.Radius:step%3==1?2.8f+(elite?.6f:0):4.5f;
+                        float away=step%3==0?1.2f*EnemyData.Span+kind.Radius:(step%3==1?2.8f+(elite?.6f:0):4.5f)*EnemyData.Span;
                         step++;due=i+60;
                         unit.transform.position=middle+(Vector2)EnemyTurn(i*37)*away;
                     }
@@ -261,7 +260,7 @@ namespace DarkFantasy.Tests
                     var unit=Foe(kind,middle+Vector2.right*start,hero,d=>{ d.specials=Array.Empty<EnemyStrike>(); });
                     var dist=new List<float>();
                     for(int i=0;i<420;i++) { Place(middle);hero.RestoreFull();yield return null;if(i>300) dist.Add(((Vector2)unit.transform.position-middle).magnitude); }
-                    if(dist.Average()<kind.keepRange-1 || dist.Average()>kind.keepRange+2) throw new Exception($"{name} keeps {dist.Average()} from {start}");
+                    if(dist.Average()<kind.Keep-1 || dist.Average()>kind.Keep+2) throw new Exception($"{name} keeps {dist.Average()} from {start}");
                     Object.Destroy(unit.gameObject);
                     yield return null;
                 }
@@ -288,10 +287,10 @@ namespace DarkFantasy.Tests
             {
                 Place(middle);
                 yield return Frames(2);
-                var rogue=Foe(Job("Assassin",false),middle+aim.Direction*4,hero);
+                var rogue=Foe(Job("Assassin",false),middle+aim.Facing*4,hero);
                 var mind=rogue.GetComponent<EnemyAI>();
                 for(int i=0;i<600 && mind.State!=EnemyState.Windup;i++) { Place(middle);yield return null; }
-                if(Vector2.Angle(aim.Direction,(Vector2)rogue.transform.position-middle)>=55) side++;else front++;
+                if(Vector2.Angle(aim.Facing,(Vector2)rogue.transform.position-middle)>=55) side++;else front++;
                 Object.Destroy(rogue.gameObject);
                 yield return null;
             }
@@ -452,8 +451,8 @@ namespace DarkFantasy.Tests
                         d.specials=new[]{only};
                         d.basicWeight=1e-6f;d.attackRange=.1f;d.tactic=EnemyTactic.Approach;d.rageBelow=0;d.moveSpeed=0;
                     });
-                    float reach=strike.cast>0?strike.cast:(strike.range+kind.ReachBonus)*.85f;
-                    float gap=Mathf.Clamp(Mathf.Min(reach*.8f,3),Mathf.Max(strike.near+.15f,kind.Radius+.45f),9);
+                    float reach=(strike.cast>0?strike.cast:(strike.range+kind.ReachBonus)*.85f)*EnemyData.Span;
+                    float gap=Mathf.Clamp(Mathf.Min(reach*.8f,3),Mathf.Max(strike.near*EnemyData.Span+.15f,kind.Radius+.45f),9);
                     foreach(bool dash in new[]{false,true})
                     {
                         foreach(var zone in Object.FindObjectsByType<EnemyPool>()) Object.DestroyImmediate(zone.gameObject);

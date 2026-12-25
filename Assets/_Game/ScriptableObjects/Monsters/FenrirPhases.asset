@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2769b0d782bb2d4aa0b761c20550b12, type: 3}
+  m_Name: FenrirPhases
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.FenrirData
+  crackBelow: 0.7
+  shard:
+    title: "\uB9C8\uBC95 \uD30C\uD3B8"
+    shape: 4
+    motion: 0
+    range: 2
+    size: 150
+    windup: 1
+    strike: 0.2
+    hitPoint: 0.4
+    recovery: 0.8
+    cooldown: 5
+    damage: 1
+    weight: 1
+    cue: 0
+    near: 0
+    cast: 0
+    count: 1
+    gap: 0.3
+    spread: 1
+    fan: 0
+    step: 0
+    exact: 0
+    rise: 0.2
+    travel: 0
+    back: 0
+    knock: 0
+    inflict: {fileID: 0}
+    pool: 0
+    poolRadius: 1
+    poolDamage: 0.2
+    poolColor: {r: 0, g: 0, b: 0, a: 0}
+    bolt: 0
+  shards: 5
+  shardInterval: 0.6
+  shardScatter: 1.5
+  moveBonus: 0.15
+  resistBelow: 0.5
+  resistRoar: 1
+  windupScale: 0.7
+  furSeconds: 1
+  furColor: {r: 0.38, g: 0.045, b: 0.065, a: 1}
+  eyeColor: {r: 1, g: 0.34, b: 0.2, a: 1}
+  auraColor: {r: 1, g: 0.16, b: 0.1, a: 1}
+  eclipseBelow: 0.3
+  eclipseSeconds: 1.5
+  darkness: {r: 0.01, g: 0, b: 0.03, a: 0.93}
+  lightRadius: 2
+  lightShade: 0.1
+  restoreSeconds: 0.6
+  darknessOrder: 50
+  leapHeight: 15
+  dropSeconds: 0.16
+  layers:
+  - fur: {fileID: 21300000, guid: fb9d6a8d3a6eb3d4892ce336271fb7c9, type: 3}
+    eyes: {fileID: 21300000, guid: cdfc5d6016d3f8f49bb668e0e5cb8807, type: 3}
+    seal: {fileID: 21300000, guid: 9a3d1c8a34249d041af86369d8e06a82, type: 3}
+  - fur: {fileID: 21300000, guid: 0523f79384e36b44c80cb15fe2db501e, type: 3}
+    eyes: {fileID: 21300000, guid: 671b8ff8dff044141aa61d87d40cca73, type: 3}
+    seal: {fileID: 21300000, guid: 4b098722b3d6b2441b12f92fd691a664, type: 3}
+  - fur: {fileID: 21300000, guid: 72a7abd844e1da443a5d862e6e31d8d7, type: 3}
+    eyes: {fileID: 21300000, guid: 0fe4fc9dd5095984aa9819d62dadd87c, type: 3}
+    seal: {fileID: 21300000, guid: 47d5c746ecb25774ebc81b1dc3b2d2c1, type: 3}
+  shardSprite: {fileID: 21300000, guid: 94917523dfd688948855bde7a90ddfd9, type: 3}
+  sealColor: {r: 0.62, g: 0.9, b: 1, a: 1}

@@ -19,6 +19,8 @@ namespace DarkFantasy.Data
         [Min(0.001f)] public float attackInterval;
         public float AttacksPerSecond => 1f / attackInterval;
         [Min(0)] public float range;
+        // 화면 크기에 맞춘 실제 판정 거리
+        public float Reach => range * CombatRulesData.Reach;
         [Range(0, 360)] public float angle;
         [Min(0)] public float damageMultiplier = 1f;
         [Header("장착 중 능력치 배율 · 1이 기준")]

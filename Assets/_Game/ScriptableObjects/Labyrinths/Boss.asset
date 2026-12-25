@@ -12,13 +12,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 661f9cca426118f43995bd6593e5b805, type: 3}
   m_Name: Boss
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.EnemyData
+  style: 0
+  immune: 
+  patternCooldown:
+  - 6
+  - 7
+  - 8
+  patternRadius:
+  - 1.1
+  - 1.3
+  - 1.5
+  warningSeconds: 0.95
+  trait: 
   id: test_Boss
   displayName: "\uACE0\uBE14\uB9B0 \uAD70\uC8FC"
   description: "\uBBF8\uAD81 \uD14C\uC2A4\uD2B8 \uC804\uC6A9 \uACE0\uBE14\uB9B0"
-  icon: {fileID: 21300000, guid: 6bd52c127f93894fb368fb76ff88ce27, type: 3}
-  sprite: {fileID: 21300000, guid: 6bd52c127f93894fb368fb76ff88ce27, type: 3}
+  icon: {fileID: 21300000, guid: d11a3d4b8d2bfe24b97ecb0296819722, type: 3}
+  sprite: {fileID: 21300000, guid: d11a3d4b8d2bfe24b97ecb0296819722, type: 3}
+  bodyRadius: 0.64
   prefab: {fileID: 8041143813269201064, guid: 97489277980776d4586a106fae76cedb, type: 3}
   rank: 2
+  grade: 0
+  baseScale: 0.6176
   rewards: {fileID: 0}
   baseExperience: 1000
   baseGold: 1000
@@ -33,21 +48,41 @@ MonoBehaviour:
   attackSpeed: 1
   criticalChance: 0
   criticalMultiplier: 1
-  attackTags:
-    attackTags: 0000000003000000i
-    elementTags: 00000000i
   motion: 2
-  weapon: {fileID: 21300000, guid: eff9bc992a2091f1c1a12484da188534, type: 3}
+  weapon: {fileID: 21300000, guid: 0095f1655b3c13c4d992b9a271ac19e5, type: 3}
   projectile: {fileID: 0}
-  windupPose: {fileID: 21300000, guid: 2f983d8a796c6562af254a412137e37a, type: 3}
-  strikePose: {fileID: 21300000, guid: a06234b1f2d230ba2abdf126d67b53af, type: 3}
-  swing: {r: 1, g: .35, b: .2, a: 1}
+  windupPose: {fileID: 21300000, guid: 409c0758e712c8c41a201f12be088d2e, type: 3}
+  strikePose: {fileID: 21300000, guid: b9565d7d53f00234caa8360dba3f1d36, type: 3}
+  swing: {r: 1, g: 0.35, b: 0.2, a: 1}
   attackAngle: 220
   shotWidth: 1
   strikeSeconds: 0.3
   hitPoint: 0.5
   attackCooldown: 1.1
   specials: []
-  bodyRadius: 0.64
-  grade: 0
-  baseScale: 0.6176
+  fenrir: {fileID: 0}
+  slimeKing: {fileID: 0}
+  goblinBoss: {fileID: 0}
+  frames: {fileID: 0}
+  tactic: 0
+  basicWeight: 0
+  basicTitle: 
+  keepRange: 5
+  guardArc: 0
+  guardWalk: 0
+  guardStance: 0
+  guardTurn: 150
+  rageBelow: 0
+  rageAttack: 1
+  rageMove: 1
+  rageHaste: 1
+  armed: 0
+  offhand: {fileID: 0}
+  carryAngle: 60
+  hover: 0
+  flap: 0
+  aura: {r: 0, g: 0, b: 0, a: 0}
+  attackTags:
+    attackTags: 0000000003000000i
+    elementTags: 00000000i
+  status: {fileID: 0}

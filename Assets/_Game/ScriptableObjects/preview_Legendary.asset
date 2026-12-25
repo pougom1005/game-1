@@ -14,9 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.SkinData
   id: preview_Legendary
   title: "\uD669\uAE08 \uD30C\uC218\uAFBC (\uD14C\uC2A4\uD2B8)"
-  condition: "\uC784\uC2DC \uC0C9\uC0C1 \uC678\uD615"
+  condition: "\uB0A0\uAC1C \uAD00\uC744 \uC4F4 \uD669\uAE08 \uAC11\uC637\uC758 \uD30C\uC218\uAFBC"
   job: {fileID: 11400000, guid: 4944e5f42003d95aa7b99232af1b5c1a, type: 2}
   grade: 3
-  sprite: {fileID: 21300000, guid: 2b8991efc1c89af4b846c310d1672b1a, type: 3}
+  sprite: {fileID: 21300000, guid: c5bd5b1887c3ba6488929e7ec377a098, type: 3}
+  motion: {fileID: 11400000, guid: fef8a0420b15bee4baf677cc85d599fc, type: 2}
   animationController: {fileID: 0}
   effect: {fileID: 0}

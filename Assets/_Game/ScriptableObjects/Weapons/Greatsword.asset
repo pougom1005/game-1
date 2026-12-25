@@ -19,13 +19,13 @@ MonoBehaviour:
   id: greatsword
   description: "\uB290\uB9AC\uC9C0\uB9CC \uB113\uAC8C \uD718\uB458\uB7EC \uC5EC\uB7EC \uC801\uC744 \uD55C\uAEBC\uBC88\uC5D0 \uBCA4\uB2E4."
   icon: {fileID: 21300000, guid: a7462d66eadc422a98d2345481137be2, type: 3}
-  weaponSprite: {fileID: 21300000, guid: ff964b8aa8b447ee1c5ab71955495f5e, type: 3}
+  weaponSprite: {fileID: 21300000, guid: 28a1722312ef16040ae41a175e5763aa, type: 3}
   allowedClass: {fileID: 11400000, guid: 4944e5f42003d95aa7b99232af1b5c1a, type: 2}
   weaponPrefab: {fileID: 1130076385740644195, guid: b4126fd4c29ffe54c948033696d181d4, type: 3}
   uniqueAbility: {fileID: 11400000, guid: 1745dc449391e961ba52aa85309d0cc6, type: 2}
   attackPower: 20
   attackInterval: 0.8
-  range: 2.6
+  range: 3.12
   angle: 170
   damageMultiplier: 1
   attackScale: 1.5
@@ -35,11 +35,35 @@ MonoBehaviour:
   offhandOffset: {x: -0.3, y: -0.12}
   handOffset: {x: 0.34, y: -0.18}
   idleAngle: 62
-  gripToCenter: 0.74
+  gripToCenter: 0.63
   customMotion: 1
   windup: 0.2
   swing: 0.16
   recovery: 0.24
   halfArc: 115
-  extraReach: 0.3
+  extraReach: 0.52
+  rotation:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
   allowMovement: 1

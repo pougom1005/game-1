@@ -166,8 +166,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 415eff7cf951c334db7c0895e87a09a1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.WaterBombVisual
-  particle: {fileID: 21300000, guid: ef37aae2edb51da4c84be5f56ba4c890, type: 3}
+  particle: {fileID: 21300000, guid: c6302ece43ab6e5469fdd0866336a234, type: 3}
   count: 30
   particleSize: 1
-  orb: {fileID: 21300000, guid: 4c8c6e2f640ac494498ddb2052ef882d, type: 3}
+  orb: {fileID: 21300000, guid: f9a3783ee4943084d9a782c077ecb79f, type: 3}
   orbSize: 1

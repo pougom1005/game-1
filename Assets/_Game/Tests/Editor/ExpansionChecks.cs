@@ -16,6 +16,28 @@ namespace DarkFantasy.Tests
         }
 
         // 확정된 수치와 태그만 검사한다. 관통 상한처럼 조정 중인 값은 고정하지 않는다.
+        // 봉인된 펜리르의 배치와 확정된 수치
+        static void CheckFenrir(LabyrinthData trial,DungeonDifficultyData balance)
+        {
+            for(int floor=1;floor<=5;floor++) for(int stage=1;stage<=5;stage++)
+                Require((trial.Difficulty(floor,stage).boss.fenrir!=null)==(floor==1 && stage==5),$"펜리르 배치 {floor}-{stage}");
+            var boss=trial.Difficulty(1,5).boss;
+            var rules=boss.fenrir;
+            var dash=boss.specials.Single(s=>s.step==StrikeStep.Lunge);
+            var claw=boss.specials.Single(s=>s.shape==StrikeShape.Arc);
+            var slam=boss.specials.Single(s=>s.step==StrikeStep.Skyfall);
+            var crack=boss.specials.Single(s=>s.step==StrikeStep.Barrage);
+            Require(boss.rank==EnemyRank.Boss && boss.Unmovable && boss.prefab && boss.sprite && boss.windupPose && boss.strikePose,"펜리르 기본 설정");
+            Require(dash.range==8 && dash.travel==8 && dash.damage==1.5f && dash.windup==1.5f && dash.cooldown==7,"펜리르 돌진");
+            Require(claw.range==3 && claw.size==120 && claw.count==2 && claw.damage==.8f && claw.windup==1.2f && claw.cooldown==5 && Mathf.Abs(claw.gap+claw.strike-.4f)<.001f,"펜리르 할퀴기");
+            Require(slam.range==3 && slam.shape==StrikeShape.Burst && slam.damage==1.8f && slam.windup==2.25f && slam.cooldown==10,"펜리르 내려찍기");
+            Require(crack.cooldown==15 && rules.shards==5 && rules.shard.range==2 && rules.shard.damage==1 && rules.shard.windup==1 && rules.shardInterval==.6f,"펜리르 균열");
+            Require(rules.crackBelow==.7f && rules.resistBelow==.5f && rules.eclipseBelow==.3f && rules.moveBonus==.15f && rules.windupScale==.7f && rules.eclipseSeconds==1.5f,"펜리르 체력 조건");
+            Require(rules.shardSprite && rules.layers.Length==3 && rules.layers.All(l=>l.fur && l.eyes && l.seal),"펜리르 그림");
+            // 3배로 커진 몸에도 예고와 판정의 거리는 적힌 칸 수에 화면 배율만 곱한 값이다.
+            Require(boss.specials.All(s=>Mathf.Approximately(boss.Fit(s).range,s.range*EnemyData.Span) && Mathf.Approximately(boss.Fit(s).travel,s.travel*EnemyData.Span)) && boss.Size==balance.SizeOf(boss) && boss.Size==3,"펜리르 범위");
+        }
+
         static void CheckCommonSkills()
         {
             var pool=AssetDatabase.LoadAssetAtPath<SkillPool>("Assets/_Game/ScriptableObjects/Skills/TestSkillPool.asset");
@@ -78,6 +100,57 @@ namespace DarkFantasy.Tests
             Require(bomb.blastDamage==200 && bomb.blastRadius==2 && bomb.pierceCount==0 && bomb.projectileSpeed>0,"물폭탄 폭발");
         }
 
+        // 층별 테마 목록, 문 수, 보스 연결과 진행 저장
+        static void CheckThemes(DungeonThemeData[] themes,LabyrinthData trial,DungeonDifficultyData balance)
+        {
+            var catalog=FloorThemeData.Load();
+            Require(catalog && catalog.floors.Length==5 && themes.Select(x=>x.id).Distinct().Count()==themes.Length,"테마 목록");
+            for(int floor=1;floor<=5;floor++)
+            {
+                var list=catalog.For(floor);
+                Require(list.Count is >=1 and <=FloorThemeData.MaximumDoors && list.All(x=>catalog.Find(floor,x.id)==x) && catalog.Find(floor,"none")==null,"층별 문 "+floor);
+                foreach(var theme in list)
+                    foreach(var type in new[]{RoomType.MiniBoss,RoomType.Boss})
+                        Require(theme.Guardians(trial,balance,floor,type).All(x=>x && x.prefab),"테마 보스 "+theme.title);
+            }
+            void Theme(string title,string monster,string middle,string last)
+            {
+                var theme=catalog.For(1).Single(x=>x.title==title);
+                Require(theme.monsters.Single().displayName==monster && balance.RaceOf(theme.monsters[0]) &&
+                    theme.Guardians(trial,balance,1,RoomType.MiniBoss).Single().displayName==middle &&
+                    theme.Guardians(trial,balance,1,RoomType.Boss).Single().displayName==last,"1층 테마 "+title);
+            }
+            Require(catalog.For(1).Count==3,"1층 문 3개");
+            Theme("고블린 부락","고블린","고블린 주술사","고블린 로드");
+            Theme("점액 동굴","슬라임","거대 슬라임","슬라임 킹");
+            Theme("늑대 숲","늑대","늑대왕","봉인된 펜리르");
+            // 슬라임 킹의 수치는 조정할 수 있으므로 값이 아니라 구성만 확인한다.
+            var king=catalog.For(1).Single(x=>x.id=="SlimeCave").bosses.Single();
+            var rules=king.slimeKing;
+            Require(king.Unmovable && king.sprite && king.windupPose && king.strikePose && king.projectile && !king.fenrir && rules && rules.glob &&
+                rules.minion && rules.minion.prefab && !rules.minion.slimeKing && rules.rageBelow<rules.splitBelow,"슬라임 킹 설정");
+            Require(king.specials.Length==5 && king.specials.All(s=>!s.Harmless && s.windup>=.6f && s.cooldown>0 && Mathf.Approximately(king.Fit(s).range,s.range*EnemyData.Span)) &&
+                king.specials.Count(s=>s.step==StrikeStep.Skyfall)==1 && king.specials.Count(s=>s.shape==StrikeShape.Burst && s.Spread>1)==1,"슬라임 킹 공격");
+            // 고블린 주술사와 로드도 값이 아니라 구성과 그림만 확인한다.
+            var village=catalog.For(1).Single(x=>x.id=="GoblinVillage");
+            foreach(var chief in village.miniBosses.Concat(village.bosses))
+            {
+                var plan=chief.goblinBoss;
+                Require(chief.Unmovable && plan && plan.minion && plan.minion.prefab && !plan.minion.goblinBoss && plan.rageBelow<plan.callBelow && plan.lob &&
+                    plan.splash.Length>0 && plan.splash.Concat(plan.blast).Concat(plan.quake).All(x=>x),"고블린 보스 설정 "+chief.displayName);
+                Require(chief.specials.Length==5 && chief.specials.All(s=>s.cooldown>0 && (s.Harmless || s.windup>=.6f && Mathf.Approximately(chief.Fit(s).range,s.range*EnemyData.Span))) &&
+                    chief.specials.Count(s=>s.shape==StrikeShape.Burst && s.Spread>1)==1,"고블린 보스 공격 "+chief.displayName);
+                var art=chief.frames;
+                Require(art && art.idle.Length>0 && art.walk.Length>0 && art.down && art.idle.Concat(art.walk).All(x=>x) &&
+                    chief.specials.Select(s=>s.title).Append(plan.callTitle).Append(plan.rageTitle).All(t=>art.Find(t,0,out var clip) &&
+                        clip.ready.Length>0 && clip.strike.Length>0 && clip.settle.Length>0 && clip.ready.Concat(clip.strike).Concat(clip.settle).All(x=>x)),"고블린 보스 모션 "+chief.displayName);
+            }
+            Require(village.miniBosses.Single().Grade==EnemyGrade.MiniBoss && village.miniBosses.Single().goblinBoss.sacrifice>0,"주술사의 의식");
+            Require(balance.themeChance==.7f && balance.variantChance==.3f,"테마 70%, 변이 30%");
+            Require(plainFinal(5)==balance.finalBoss,"5층 최종 보스");
+            EnemyData plainFinal(int floor)=>catalog.For(floor)[0].Guardians(trial,balance,floor,RoomType.Boss).Single();
+        }
+
         public static string Run()
         {
             var growth=AssetDatabase.LoadAssetAtPath<GrowthData>("Assets/_Game/ScriptableObjects/TestGrowth.asset");
@@ -129,23 +202,24 @@ namespace DarkFantasy.Tests
             Require(RoomController.Count(RoomType.Boss,104,balance,rng)==1 && RoomController.Count(RoomType.MiniBoss,104,balance,rng)==1,"보스 생성 수");
             CheckCommonSkills();
             var themes=Resources.LoadAll<DungeonThemeData>("Themes");
-            Require(themes.Length==11 && themes.Select(x=>x.id).Distinct().Count()==11,"테마 수");
-            foreach(var theme in themes)
-            {
-                for(int t=0;t<14;t++)
-                {
-                    var tag=new TagSet();
-                    if(t<4) tag.attackTags=new[]{(AttackTag)t}; else tag.elementTags=new[]{(ElementTag)(t-4)};
-                    float expected=theme.id=="Chaos"?1:(TagCounter.Mask(theme.primary)&1<<t)!=0?3:(TagCounter.Mask(theme.secondary)&1<<t)!=0?1.5f:1;
-                    Require(theme.Weight(tag)==expected,"태그 "+theme.name);
-                }
-            }
-            Require(themes.First(x=>x.id=="Fire").Weight(new TagSet{elementTags=new[]{ElementTag.Fire},attackTags=new[]{AttackTag.Physical}})==3,"중첩 제한");
+            var plain=DungeonThemeData.Load();
+            Require(plain.title=="기본 동굴" && plain.monsters.Length==11 && plain.monsters.All(x=>x),"기본 동굴");
             var trial=AssetDatabase.LoadAssetAtPath<LabyrinthData>("Assets/_Game/ScriptableObjects/Labyrinths/TrialLabyrinth.asset");
+            var warrior=AssetDatabase.LoadAssetAtPath<ClassData>("Assets/_Game/ScriptableObjects/Classes/Warrior.asset").motion;
+            var skins=AssetDatabase.LoadAssetAtPath<ClassData>("Assets/_Game/ScriptableObjects/Classes/Warrior.asset").skins;
+            Require(skins.Length==5 && skins.All(s=>s.motion && s.sprite==s.motion.idle),"스킨마다 자기 그림과 모션");
+            Require(skins.Select(s=>s.motion).Append(warrior).Distinct().Count()==6,"스킨 모션이 서로 다름");
+            foreach(var look in skins.Select(s=>s.motion).Append(warrior))
+                Require(look && look.Valid && look.dash && look.walk.Concat(look.windup.walk).Concat(look.swing.walk).Concat(look.follow.walk)
+                    .Append(look.idle).Append(look.dash).Append(look.windup.stand).Append(look.swing.stand).Append(look.follow.stand)
+                    .All(s=>s.rect.size==new Vector2(64,64) && s.pixelsPerUnit==40 && Mathf.Abs(s.bounds.min.y+8.5f/14)<.001f),look?look.name:"전사 모션과 발밑 위치");
+            // 몬스터 그림의 한 칸은 화면에서 전사의 한 칸과 같은 크기여야 한다.
+            foreach(var foe in AssetDatabase.FindAssets("t:EnemyData",new[]{"Assets/_Game/ScriptableObjects"}).Select(g=>AssetDatabase.LoadAssetAtPath<EnemyData>(AssetDatabase.GUIDToAssetPath(g))).Where(d=>d.prefab))
+                Require(new[]{foe.sprite,foe.windupPose,foe.strikePose}.All(s=>s && Mathf.Abs(foe.VisualScale*20/s.pixelsPerUnit-1)<.01f && s.pivot.y>0),"픽셀 크기 "+foe.name);
+            CheckFenrir(trial,balance);
+            CheckThemes(themes,trial,balance);
             for(int seed=0;seed<200;seed++)
             {
-                var set=DungeonThemeData.Draw(seed);
-                Require(set.Distinct().Count()==5 && set.SequenceEqual(DungeonThemeData.Draw(seed)),"테마 시드");
                 int merchants=0;
                 for(int stage=1;stage<=5;stage++)
                 {
@@ -163,6 +237,8 @@ namespace DarkFantasy.Tests
             string dir=Path.Combine(Application.temporaryCachePath,System.Guid.NewGuid().ToString("N"));
             var store=new LocalProgressStore(dir,true);
             var record=new ProgressRecord{jobId=job.id,trialTier=4,awakeningTier=2,diamonds=7};
+            record.run=new ProgressRecord.SavedRun{active=true,id="run",floor=2,stage=4,seed=99,themes=new[]{"WolfForest","NonElemental",null,null,null}};
+            record.run.items.Add(new(){slot=17,id="ManaBolt"});
             record.Hero(job.id).level=30;
             store.Save(record);
             record.diamonds++;
@@ -171,7 +247,9 @@ namespace DarkFantasy.Tests
             File.WriteAllText(Path.Combine(dir,"journey-preview.json"),"{}");
             var restored=store.Load();
             Require(restored.diamonds==7 && restored.level==30 && restored.trialTier==4 && restored.awakeningTier==2,"백업");
-            return $"PASS 200 stat combinations, 1000 graphs, 200 caves, 154 tags, save recovery, enemy count by room size";
+            Require(restored.run.active && restored.run.floor==2 && restored.run.stage==4 && restored.run.themes[0]=="WolfForest" &&
+                restored.run.items.Single().slot==17,"도전 저장");
+            return $"PASS 200 stat combinations, 1000 graphs, 200 caves, save recovery, enemy count by room size";
         }
     }
 }

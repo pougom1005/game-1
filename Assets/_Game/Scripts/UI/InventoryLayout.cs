@@ -244,17 +244,20 @@ namespace DarkFantasy
             if(!owner || owner.Hidden) return;
             var hero=inventory.Stats;
             var v=hero.Final;
-            if(figure) { portrait.sprite=figure.sprite;portrait.color=figure.color; }
+            // 걷다가 가방을 열어도 초상은 서 있는 모습으로 보여 준다.
+            if(figure) { portrait.sprite=figure.GetComponentInParent<HeroMotion>() is { Idle: not null } motion?motion.Idle:figure.sprite;portrait.color=figure.color; }
             portrait.enabled=portrait.sprite;
             var run=dungeon?dungeon.Run?.Economy:null;
             string name=hero.Class?hero.Class.displayName:"";
             level.text=run==null?$"{name}\nLv. {Campaign.Record.level}":$"{name}   미궁 Lv. {run.Level}\n{run.Experience:N0} / {run.Required:N0} EXP";
             progress.gameObject.SetActive(run!=null);
             if(run!=null) progress.rectTransform.sizeDelta=new Vector2(330*Mathf.Clamp01((float)run.Experience/Mathf.Max(1,run.Required)),7);
-            // 전투 계산이 읽는 값을 그대로 표시한다. 태그 조건이 붙는 시너지 피해 증가는 공격력에 합치지 않는다.
-            values.text=$"{v.TotalAttack(gear.Equipped.attackPower):0.##}\n{hero.Health.EffectiveDefense:0.##}\n{hero.CurrentHealth:0.#} / {hero.Health.Maximum:0.#}\n"+
-                $"{v.criticalChance*100:0.#}%\n{v.criticalMultiplier*100:0.#}%\n{v.moveSpeed*(mover?Mathf.Max(0,mover.SpeedMultiplier):1):0.##}";
-            help.text=owner.Rewards!=null?"클릭  상세 정보     끌기  기존 아이템과 교체·빈 칸에 넣기·휴지통에 포기     ·     Esc  돌아가기":owner.Comparing?"교체할 슬롯을 클릭     Enter  확정     Esc  취소 (새 아이템을 획득하지 않습니다)":$"클릭  상세 정보     길게 끌기  이동·교환·휴지통     {KeyName(DiscardKey)}  버리기     V  가방     Esc  닫기";
+            // 든 무기로 때릴 때 전투 계산이 읽는 값을 그대로 표시한다. 시너지의 공격력과 치명타 확률은 들어가고,
+            // 근접 피해나 주는 피해처럼 피해에 따로 곱하는 증가는 공격력에 합치지 않는다.
+            var hit=new DamageInfo(inventory.gameObject,null,gear.Equipped,v);
+            values.text=$"{DamageCalculator.Attack(hit):0.##}\n{hero.Health.EffectiveDefense:0.##}\n{hero.CurrentHealth:0.#} / {hero.Health.Maximum:0.#}\n"+
+                $"{DamageCalculator.CriticalChance(hit)*100:0.#}%\n{v.criticalMultiplier*100:0.#}%\n{v.moveSpeed*(mover?Mathf.Max(0,mover.SpeedMultiplier):1):0.##}";
+            help.text=owner.Rewards!=null?"클릭  상세 정보     끌기  기존 아이템과 교체·빈 칸에 넣기·휴지통에 포기     ·     Esc  돌아가기":owner.Comparing?"교체할 슬롯을 클릭     Enter  확정     Esc  취소 (새 아이템을 획득하지 않습니다)":$"클릭  상세 정보     길게 끌기  이동·교환·휴지통     {KeyName(DiscardKey)}  버리기     E  가방     Esc  닫기";
         }
         public static string KeyName(Key key)=>key==Key.Delete?"Delete":key.ToString();
         void ShowPopup(Card card,bool visible,BagCell source)

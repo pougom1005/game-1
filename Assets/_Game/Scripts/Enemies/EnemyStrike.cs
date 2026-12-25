@@ -7,8 +7,9 @@ namespace DarkFantasy.Data
     public enum AttackMotion { Slash, Chop, Slam, Thrust, Claw, Leap, Reap, Shoot, Spin, Cast, Bash, Guard }
     // Ground는 준비를 시작할 때 고정한 지점을 중심으로 한 사각 범위, Burst는 같은 방식의 원형 범위다.
     public enum StrikeShape { Arc, Line, Circle, Ground, Burst }
+    // Skyfall은 화면 밖으로 뛰어올라 고정한 지점에 떨어지고, Barrage는 제자리에서 낙하물을 부른다.
     // 공격에 딸린 몸의 움직임. 돌진은 예고한 경로를 따라가고, 순간이동은 벽이 없는 자리로만 옮긴다.
-    public enum StrikeStep { None, Lunge, BackLunge, BlinkAway, BlinkBehind, Guard }
+    public enum StrikeStep { None, Lunge, BackLunge, BlinkAway, BlinkBehind, Guard, Skyfall, Barrage }
     // 공격을 고를 수 있는 조건. Hurt는 방금 맞았을 때, Blocked는 방어 자세로 막아 냈을 때만 쓴다.
     public enum StrikeCue { Ready, Hurt, Blocked }
 
@@ -37,6 +38,8 @@ namespace DarkFantasy.Data
         [Tooltip("한 번에 나가는 갈래의 수"),Min(1)] public int spread=1;
         [Tooltip("갈래 사이의 각도")] public float fan;
         public StrikeStep step;
+        [Tooltip("등급에 따라 커진 몸집만큼 범위를 넓히지 않고 적힌 수치를 그대로 쓴다")] public bool exact;
+        [Tooltip("Skyfall에서 뛰어오르는 데 쓰는 준비 시간의 비율. 그 뒤에 지점을 고정하고 예고를 시작한다"),Range(.05f,.6f)] public float rise=.2f;
         [Tooltip("돌진하는 거리"),Min(0)] public float travel;
         [Tooltip("돌진하기 전에 물러나는 거리"),Min(0)] public float back;
         [Tooltip("맞은 플레이어를 밀어내는 거리. 음수면 몬스터 쪽으로 끌어당긴다")] public float knock;
@@ -46,6 +49,7 @@ namespace DarkFantasy.Data
         [Tooltip("때린 자리에 남는 장판의 유지 시간. 0이면 남기지 않는다"),Min(0)] public float pool;
         [Tooltip("장판의 반지름"),Min(.1f)] public float poolRadius=1;
         [Tooltip("장판이 한 번에 주는 피해의 공격력 배율"),Min(0)] public float poolDamage=.2f;
+        [Tooltip("장판의 색. 알파가 0이면 몬스터의 속성 색을 쓴다.")] public Color poolColor=Color.clear;
         [Tooltip("타격 지점까지 번개 줄기를 그린다")] public bool bolt;
 
         public bool Harmless => damage<=0;
@@ -56,13 +60,20 @@ namespace DarkFantasy.Data
         public bool Placed => shape is StrikeShape.Ground or StrikeShape.Burst;
 
         // 몸집만큼 넓힌 사본. 조준한 지점을 때리는 공격은 몸의 크기와 관계없으므로 그대로 둔다.
-        internal EnemyStrike Grown(float reach,float width)
+        internal EnemyStrike Grown(float reach,float width,float scale,float push,float pace)
         {
             var copy=(EnemyStrike)MemberwiseClone();
-            if(Placed || Harmless) return copy;
-            copy.range+=reach;
-            if(shape==StrikeShape.Line) copy.size+=width;
-            if(Lunges) copy.travel+=reach*.5f;
+            if(!Placed && !Harmless && !exact)
+            {
+                copy.range+=reach;
+                if(Lunges) copy.travel+=reach*.5f;
+            }
+            else width=0;
+            // 거리는 모두 화면 배율을 따르고 시간은 선딜레이만 빨라진다.
+            copy.range*=scale;
+            if(shape==StrikeShape.Line) copy.size=size*scale+width;
+            if(!Harmless) { copy.windup/=pace;copy.gap/=pace; }
+            copy.travel*=scale;copy.back*=scale;copy.knock*=push;copy.near*=scale;copy.cast*=scale;copy.poolRadius*=scale;
             return copy;
         }
 

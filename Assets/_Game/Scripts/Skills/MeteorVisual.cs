@@ -33,7 +33,7 @@ namespace DarkFantasy
                 float drop = Mathf.Clamp01((Effect.Age-(delay-fall))/fall);
                 Vector2 at = from*(1-drop*drop);
                 body.transform.localPosition = at;
-                body.transform.localScale = Vector3.one*1.6f;
+                body.transform.localScale = Vector3.one;
                 for (int i=0;i<count;i++)
                 {
                     // 운석 뒤로 늘어지는 불꼬리

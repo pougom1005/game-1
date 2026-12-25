@@ -203,9 +203,9 @@ namespace DarkFantasy.Tests
                 Wield(id);
                 Place(middle);
                 // 같은 거리의 여러 각도에 적을 세워 맞는 수로 휘두르는 폭을 잰다.
-                var ring=Enumerable.Range(-4,9).Select(i=>Target(i*20,1.5f)).ToArray();
-                var far=Target(0,gear.Equipped.range+.1f);
-                var near=Target(0,gear.Equipped.range-.1f);
+                var ring=Enumerable.Range(-4,9).Select(i=>Target(i*20,1.05f)).ToArray();
+                var far=Target(0,gear.Equipped.Reach+.1f);
+                var near=Target(0,gear.Equipped.Reach-.1f);
                 var all=ring.Append(near).Append(far).ToArray();
                 float dealt=0;
                 near.Health.Damaged+=r=>dealt=r.IsCritical?r.FinalDamage/1.5f:r.FinalDamage;
@@ -310,8 +310,8 @@ namespace DarkFantasy.Tests
                 unit.Health.Damaged+=r=>{ if(!r.Info.IsStatusDamage) list.Add((Time.time,r.IsCritical?r.FinalDamage/stats.Final.criticalMultiplier:r.FinalDamage)); };
                 return unit;
             }
-            var close=new[]{Vector2.up*1.2f,Vector2.left*1.6f,Vector2.up*2f,Vector2.down*1.8f}.Select(Target).ToArray();
-            var away=Target(Vector2.left*(data.radius+.5f));
+            var close=new[]{Vector2.up*.84f,Vector2.left*1.1f,Vector2.up*1.4f,Vector2.down*1.26f}.Select(Target).ToArray();
+            var away=Target(Vector2.left*(data.radius*CombatRulesData.Reach+.5f));
             yield return Frames(3);
             var skill=m.player.WeaponSkill;
             // 휘두르던 중에도 회전으로 이어지고 끊긴 공격은 맞지 않는다.

@@ -13,15 +13,9 @@ MonoBehaviour:
   m_Name: NonElemental
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Data.DungeonThemeData
   id: NonElemental
-  title: "\uACE0\uB300 \uB3D9\uAD74"
-  primary:
-    attackTags: 
-    elementTags: 00000000i
-  secondary:
-    attackTags: 0000000003000000i
-    elementTags: 
-  mainWeight: 3
-  extraWeight: 1.5
+  title: "\uAE30\uBCF8 \uB3D9\uAD74"
+  doorColor: {r: 0.66, g: 0.62, b: 0.56, a: 1}
+  symbol: {fileID: 21300000, guid: fe16e931c3510d44fa9f5de88c1ae488, type: 3}
   hazards:
   - kind: 0
     color: {r: 0.64705884, g: 0.6156863, b: 0.58431375, a: 0.62}
@@ -30,20 +24,17 @@ MonoBehaviour:
     radius: 0.65
     status: 0
   bossHazards: 0
-  kind: 0
-  favored: 0
-  variants: []
   floorTile: {fileID: 0}
   wallTile: {fileID: 0}
   decoration: {fileID: 0}
   lighting: {r: 0.76705885, g: 0.746353, b: 0.7256471, a: 1}
   terrain:
     lobes: 4
-    roughness: .1
+    roughness: 0.1
     alcoves: 2
-    decorDensity: .04
+    decorDensity: 0.04
     props: 5
-    accent: {r: .66, g: .62, b: .56, a: 1}
+    accent: {r: 0.66, g: 0.62, b: 0.56, a: 1}
   music: {fileID: 0}
   ambient: {fileID: 0}
   monsters:
@@ -59,5 +50,5 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6f9ea1a59d44f1770adaea6ba87b41a2, type: 2}
   - {fileID: 11400000, guid: 106efbf30509dc82283b37e508d23877, type: 2}
   elites: []
+  miniBosses: []
   bosses: []
-  mutationChance: 0.7

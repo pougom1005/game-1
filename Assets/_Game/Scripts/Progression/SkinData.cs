@@ -9,6 +9,7 @@ namespace DarkFantasy.Data
         public ClassData job;
         public SkinGrade grade;
         public Sprite sprite;
+        [Tooltip("이 스킨의 이동과 공격 그림. 비워 두면 기본 그림을 쓰는 스킨만 직업의 모션을 쓴다.")] public HeroMotionData motion;
         public RuntimeAnimatorController animationController;
         public GameObject effect;
         public bool Moon => grade is SkinGrade.Epic or SkinGrade.Legendary;

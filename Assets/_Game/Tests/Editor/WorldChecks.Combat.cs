@@ -35,7 +35,7 @@ namespace DarkFantasy.Tests
         }
 
         // 몸이 맞닿지 않으면서 기본 공격이 닿는 거리
-        static float Gap(EnemyData kind)=>Mathf.Max(Mathf.Min(1.1f,kind.attackRange*.9f),kind.Radius+.41f);
+        static float Gap(EnemyData kind)=>Mathf.Max(Mathf.Min(1.1f,kind.Reach*.9f),kind.Radius+.41f);
 
         static void Arena()
         {
@@ -49,7 +49,11 @@ namespace DarkFantasy.Tests
         {
             int seed=300;
             while(!StageGenerator.Generate(m.trial,seed,1,3).Rooms.Any(r=>r.Type==RoomType.MiniBoss)) seed++;
+            // 여러 몬스터를 늘어놓는 시험장이므로 실제 보스방보다 넓게 만든다.
+            float usual=m.bossScale;
+            m.bossScale=3;
             Restart(seed,1,3);
+            m.bossScale=usual;
             yield return Frames(4);
             Arena();
             var room=m.Run.Stage.Rooms.First(r=>r.Type==RoomType.MiniBoss);
@@ -214,7 +218,7 @@ namespace DarkFantasy.Tests
                 if(flee && hits>0) throw new Exception("pattern hits outside its area");
                 if(rage.Struck && radii.Add(rage.Strike.range) || rage.Struck && flee) avoided+=flee?1:0;
             }
-            Require(lord.Health.Current<3e5f && radii.SetEquals(lord.Data.patternRadius) && struck>0 && avoided>0,"boss keeps its three phase patterns with the slam motion");
+            Require(lord.Health.Current<3e5f && radii.SetEquals(lord.Data.patternRadius.Select(r=>r*EnemyData.Span)) && struck>0 && avoided>0,"boss keeps its three phase patterns with the slam motion");
             Object.Destroy(lord.gameObject);
             yield return Frames(3);
 
@@ -229,7 +233,7 @@ namespace DarkFantasy.Tests
                     var dummy=new GameObject("Dummy").AddComponent<Health>();
                     Set(dummy,"Team",Faction.Player);
                     dummy.transform.position=at+new Vector2(i%2==0?Gap(kinds[i]):-Gap(kinds[i]),0);
-                    var unit=Foe(kinds[i],at,dummy,d=>{ d.windup=.5f;d.strikeSeconds=.3f;d.hitPoint=.5f;d.attackSpeed=1;d.specials=Array.Empty<EnemyStrike>(); });
+                    var unit=Foe(kinds[i],at,dummy,d=>{ d.windup=.5f*EnemyData.Pace;d.strikeSeconds=.3f;d.hitPoint=.5f;d.attackSpeed=1;d.specials=Array.Empty<EnemyStrike>(); });
                     group.Add((unit,unit.GetComponent<EnemyAI>(),dummy));
                 }
                 bool Ready(EnemyAI ai)=>blow?ai.Struck:ai.State==EnemyState.Windup && ai.Progress>.9f;
@@ -337,7 +341,7 @@ namespace DarkFantasy.Tests
             for(int i=0;i<4000;i++)
             {
                 var type=new[]{RoomType.Combat,RoomType.Elite,RoomType.MiniBoss,RoomType.Boss}[i%4];
-                var offer=(RewardOffer)Activator.CreateInstance(typeof(RewardOffer),Any,null,new object[]{ItemSource.Chest,m.economyData.Chest(type),"시험",0},null);
+                var offer=(RewardOffer)Activator.CreateInstance(typeof(RewardOffer),Any,null,new object[]{ItemSource.Chest,m.economyData.Chest(type),"시험",0,0},null);
                 Set(offer,"Requested",1);
                 var items=(List<SharedItemData>)Call(m.Run.Economy,"Generate",offer);
                 foreach(RelicData r in items)
@@ -377,7 +381,7 @@ namespace DarkFantasy.Tests
             float Size(CommonSkillData d)
             {
                 var s=new SkillEntry(d,m.player);
-                return s.Size-(m.player.Synergies.SkillBonus(SynergyEffect.SkillSize,d));
+                return s.Size/CombatRulesData.Reach-(m.player.Synergies.SkillBonus(SynergyEffect.SkillSize,d));
             }
             var physical=new[]{AttackTag.Physical,AttackTag.Melee};
             var magic=new[]{AttackTag.Magic,AttackTag.Ranged};
@@ -494,7 +498,7 @@ namespace DarkFantasy.Tests
             foreach(var (id,_,_) in added.Take(18)) m.player.Equip(Relic(id),ItemSource.Event);
             Require(m.player.Slots.Used==18,"18 relics share the common slots");
             var view=Object.FindAnyObjectByType<InventoryBagView>();
-            yield return Tap(Key.V);
+            yield return Tap(Key.E);
             for(int i=0;i<18;i++)
             {
                 var r=m.player.Slots[i].Relic.Data;
@@ -505,10 +509,10 @@ namespace DarkFantasy.Tests
                 if(i is 0 or 10 or 16) yield return Shot("relic_popup"+i);
                 pointer=default;
                 yield return Tap(Key.Escape);
-                if(bag.Hidden) yield return Tap(Key.V);
+                if(bag.Hidden) yield return Tap(Key.E);
             }
             Require(true,"popup shows name, grade, effect and tags for 18 relics");
-            if(!bag.Hidden) yield return Tap(Key.V);
+            if(!bag.Hidden) yield return Tap(Key.E);
             Fill(0);
             yield return Frames(3);
         }

@@ -26,7 +26,7 @@ namespace DarkFantasy.Tests
             Fill(0);
             foreach(var r in relics.Take(All)) m.player.Equip(r);
             slots.Move(slots.Items().First(e=>e.Item.id=="HeartOfFlame").Slot,0);
-            yield return Tap(Key.V);
+            yield return Tap(Key.E);
             Require(!TextHas("보유 목록") && view.window.GetComponentsInChildren<BagRow>().Length==0 && TextHas("미궁 Lv."),"no held item list, hero info in its place");
             var trash=Read<Image>(view,"trash");
             foreach(var part in new Component[]{view.weapon,trash,view.close}.Concat(view.slots))
@@ -70,7 +70,7 @@ namespace DarkFantasy.Tests
             }
             Require(slots.Used==All,"25 random drags: same 25 instances, active only while equipped");
             yield return Shot("slot_full");
-            yield return Tap(Key.V);
+            yield return Tap(Key.E);
             Fill(0);
             m.player.enabled=true;
         }

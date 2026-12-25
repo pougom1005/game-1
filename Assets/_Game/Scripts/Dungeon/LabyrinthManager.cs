@@ -12,8 +12,10 @@ namespace DarkFantasy
         public int Floor { get; internal set; }
         public int StageNumber { get; internal set; }
         public StageRuntimeData Stage { get; internal set; }
-        public DungeonThemeData[] Themes {get;internal set;}
-        public DungeonThemeData Theme=>Themes[Floor-1];
+        // 이번 층에서 고른 테마. 선택 방에 있는 동안에는 비어 있다.
+        public DungeonThemeData Theme {get;internal set;}
+        // 층마다 고른 테마의 ID. 저장과 이어하기에 쓴다.
+        public string[] Themes {get;internal set;}=new string[5];
         public int Tier {get;internal set;}
         public DungeonDifficultyData Balance {get;internal set;}
         public StageData Difficulty => Data.Difficulty(Floor,StageNumber);
@@ -40,11 +42,11 @@ namespace DarkFantasy
     public sealed class LabyrinthManager : MonoBehaviour
     {
         [Header("동굴 크기와 통로")]
-        [Range(1.5f,3)] public float combatScale=2,eliteScale=2.5f,bossScale=3,utilityScale=2;
-        [Range(3,4)] public int passageWidth=4;
+        [Tooltip("기본 방(14×9 유닛) 대비 배율. 화면은 12×6.75 유닛이다."),Range(1,3)] public float combatScale=1.125f,eliteScale=1.4f,bossScale=1.7f,utilityScale=1.125f;
+        [Range(3,4)] public int passageWidth=3;
         [Tooltip("방 벽에서 이웃과의 접합면까지의 거리(가로, 세로). 두 방의 값을 더하면 통로 길이가 된다.")]
-        public Vector2Int passage=new(4,4);
-        [Tooltip("방 안쪽으로 이만큼 들어와야 전투를 시작하고 문을 잠근다."),Range(2,4)] public float entryDepth=3;
+        public Vector2Int passage=new(4,3);
+        [Tooltip("방 안쪽으로 이만큼 들어와야 전투를 시작하고 문을 잠근다."),Range(2,4)] public float entryDepth=2;
         [Tooltip("스테이지 포털의 한 방향 전환 시간(초)"),Range(.05f,.5f)] public float portalFade=.2f;
         UnityEngine.UI.Image curtain;
         bool travelling;
@@ -64,6 +66,13 @@ namespace DarkFantasy
         public bool AwakeningUnlocked { get; private set; }
         public LabyrinthRunState Run { get; private set; }
         public RoomController Current { get; private set; }
+        // 층을 시작하기 전의 테마 선택 방. 스테이지에 들어가면 비운다.
+        public ThemeHall Hall { get; private set; }
+        public event Action HallEntered;
+        FloorThemeData catalog;
+        // 들어선 직후의 상태를 저장하고, 저장한 도전은 다른 컴포넌트의 준비가 끝난 첫 Update에서 되살린다.
+        bool checkpoint, resuming;
+        internal bool Waking=>resuming;
         public Rigidbody2D Body { get; private set; }
         public Health Hero => player.Stats.Health;
         public event Action<RoomRuntimeData> RoomEntered, RoomCleared, BossDefeated, EventRequested, ShopRequested;
@@ -82,6 +91,7 @@ namespace DarkFantasy
         public bool debugMode;
         [Header("에디터 전용 · F9로 선택한 스테이지 재생성")]
         [Range(1,5)] public int testFloor=1, testStage=1;
+        [Tooltip("테스트 스테이지가 2 이상이면 선택 방을 건너뛰고 이 테마로 바로 시작한다. 비워 두면 기본 동굴을 쓴다.")] public DungeonThemeData testTheme;
         public bool previewLocked;
 #endif
         void Start()
@@ -97,7 +107,9 @@ namespace DarkFantasy
                 selection = Campaign.Destination;
                 RestoreUnlock(Campaign.Record.unlocked);
                 OnLabyrinthEnded += ShowResult;
-                if (!Begin(selection)) Debug.LogError("미궁 시작 설정을 확인하세요.",this);
+                resuming = Campaign.Resuming;
+                Campaign.Resuming = false;
+                if (!resuming && !Begin(selection)) Debug.LogError("미궁 시작 설정을 확인하세요.",this);
                 return;
             }
 #if UNITY_EDITOR
@@ -130,27 +142,140 @@ namespace DarkFantasy
         public bool Begin(LabyrinthKind kind)
         {
             if (Run != null && !Run.Ended) return false;
-            return CanEnter(kind) && StartAt(kind,1,1);
+            return CanEnter(kind) && Choose(kind,1);
         }
 
-        bool StartAt(LabyrinthKind kind,int floor,int stage)
+        // 새 도전은 항상 테마 선택 방에서 시작한다.
+        bool Choose(LabyrinthKind kind,int floor)
         {
-            var data = kind==LabyrinthKind.TrialLabyrinth ? trial : awakening;
-            int runSeed = fixedSeed ? seed : Guid.NewGuid().GetHashCode();
-            if (!economyData || !economyData.Valid || Rewards.Active) return false;
-            var balance=DungeonDifficultyData.Load();
-            if (!balance || balance.ranks.Length!=5) return false;
-            var run=new LabyrinthRunState { Data=data, Seed=runSeed, Themes=DungeonThemeData.Draw(runSeed), Balance=balance, Tier=Campaign.Running?Campaign.Tier:0 };
-            run.Economy=new RunEconomy(run,player,economyData);
-            if (!Load(run,floor,stage)) return false;
+            var run=Prepare(kind);
+            return run!=null && OpenHall(run,floor) && Release();
+        }
+
+        bool Release()
+        {
             player.GetComponent<PlayerMovement>().enabled = true;
             player.GetComponent<WeaponController>().enabled = true;
             return true;
         }
 
+        LabyrinthRunState Prepare(LabyrinthKind kind)
+        {
+            var data = kind==LabyrinthKind.TrialLabyrinth ? trial : awakening;
+            int runSeed = fixedSeed ? seed : Guid.NewGuid().GetHashCode();
+            if (!economyData || !economyData.Valid || Rewards.Active) return null;
+            var balance=DungeonDifficultyData.Load();
+            if (!catalog) catalog=FloorThemeData.Load();
+            if (!balance || balance.ranks.Length!=5 || !catalog || !DungeonThemeData.Load()) return null;
+            var run=new LabyrinthRunState { Data=data, Seed=runSeed, Balance=balance, Tier=Campaign.Running?Campaign.Tier:0 };
+            run.Economy=new RunEconomy(run,player,economyData,run.Seed);
+            return run;
+        }
+
+        // 선택 방을 거치지 않는 개발·검사용 바로 시작
+        bool StartAt(LabyrinthKind kind,int floor,int stage)
+        {
+            var run=Prepare(kind);
+            if (run==null) return false;
+            run.Theme=DungeonThemeData.Load();
+#if UNITY_EDITOR
+            if (testTheme) run.Theme=testTheme;
+#endif
+            run.Themes[floor-1]=run.Theme.id;
+            return Load(run,floor,stage) && Release();
+        }
+
+        // 저장된 층, 스테이지, 테마, 보유 아이템과 정산 기록으로 되돌린다. 이미 고른 테마는 다시 묻지 않는다.
+        bool Resume()
+        {
+            var saved=Campaign.Saved;
+            var run=saved==null?null:Prepare(saved.kind);
+            if (run==null) return false;
+            run.Seed=saved.seed;
+            run.Tier=saved.tier;
+            run.Themes=(string[])saved.themes.Clone();
+            // 같은 스테이지를 다시 시작해도 이전 스테이지의 상자 추첨을 되풀이하지 않는다.
+            run.Economy=new RunEconomy(run,player,economyData,unchecked(run.Seed^(saved.floor*5+saved.stage)*92821));
+            run.Theme=saved.choosing?null:catalog.Find(saved.floor,run.Themes[saved.floor-1]);
+            if (!(run.Theme?Load(run,saved.floor,saved.stage):OpenHall(run,saved.floor))) return false;
+            run.Economy.Restore(saved.level,saved.experience,saved.gold);
+            run.Payout.Read(saved);
+            player.ResetRun();
+            foreach(var item in saved.items)
+            {
+                SharedItemData data=null;
+                if (item.relic) { foreach(var relic in economyData.relics.Registered) if(relic && relic.id==item.id) data=relic; }
+                else foreach(var skill in economyData.skills.Registered) if(skill && skill.id==item.id) data=skill;
+                if (!data || !player.Restore(item.slot,data)) Debug.LogWarning($"저장된 아이템을 되돌리지 못했습니다: {item.id}",this);
+            }
+            Hero.Restore(saved.health);
+            return Release();
+        }
+
+        // 이전 층을 정리하고 선택 방을 연다. 던전은 문을 고른 뒤에만 생성한다.
+        bool OpenHall(LabyrinthRunState run,int floor)
+        {
+            if (changing || Hero.IsDead || !run.Data || !run.Data.template || run.Data.Difficulty(floor,1)==null) return false;
+            Run=run;
+            run.Floor=floor;
+            run.StageNumber=1;
+            run.Stage=null;
+            run.Theme=null;
+            run.Themes[floor-1]=null;
+            ClearStage("Theme hall");
+            Current=null;
+            var material=run.Data.template.transform.Find("Wall").GetComponent<SpriteRenderer>().sharedMaterial;
+            Hall=ThemeHall.Create(stageRoot.transform,Vector2.right*((floor-1)*5*800),material,run,floor,catalog.For(floor));
+            Warp(Hall.Spawn);
+            Frame(new Bounds(Hall.transform.position+ThemeHall.View.center,ThemeHall.View.size));
+            movedFrame=Time.frameCount;
+            checkpoint=true;
+            HallEntered?.Invoke();
+            return true;
+        }
+
+        public ThemeHall.Door NearDoor=>Hall && Ready?Hall.Near(Body.position):null;
+
+        // 문 하나를 고르면 이 층을 떠날 때까지 테마가 고정된다.
+        public bool EnterTheme(ThemeHall.Door door)
+        {
+            if (!Ready || !Hall || door==null || Run.Theme || !System.Linq.Enumerable.Contains(Hall.Doors,door)) return false;
+            Run.Theme=door.Theme;
+            Run.Themes[Run.Floor-1]=door.Theme.id;
+            StartCoroutine(Travel(Run.Floor,1));
+            return true;
+        }
+
+        void ClearStage(string label)
+        {
+            if(stageRoot) { stageRoot.SetActive(false); Destroy(stageRoot); }
+            rooms.Clear();
+            Hall=null;
+            stageRoot=new GameObject(label);
+            stageRoot.transform.SetParent(transform,false);
+        }
+
+        // 선택 방에서는 문이 모두 보이도록 방에 화면을 맞추고, 스테이지에서는 플레이어를 따라간다.
+        void Frame(Bounds? area)
+        {
+            if(!view.TryGetComponent(out CameraFollow follow)) return;
+            follow.Area=area;
+            if(area!=null) follow.Snap();
+        }
+
+        void Warp(Vector2 position)
+        {
+            Body.GetComponent<PlayerDodge>().Cancel();
+            Body.linearVelocity=Vector2.zero;
+            Body.position=position;
+            Body.transform.position=new Vector3(position.x,position.y,Body.transform.position.z);
+            Physics2D.SyncTransforms();
+            view.transform.position=new Vector3(position.x,position.y,view.transform.position.z);
+        }
+
         bool Load(LabyrinthRunState run,int floor,int stage)
         {
-            if (changing || Hero.IsDead || !run.Data) return false;
+            if (changing || Hero.IsDead || !run.Data || !run.Theme) return false;
             var d = run.Data.Difficulty(floor,stage);
             if (d==null || !run.Data.template || !d.normal || !d.elite || !d.miniBoss || !d.boss ||
                 !d.normal.prefab || !d.elite.prefab || !d.miniBoss.prefab || !d.boss.prefab)
@@ -168,7 +293,9 @@ namespace DarkFantasy
                 run.Floor = floor;
                 run.StageNumber = stage;
                 BuildStage(graph);
+                Frame(null);
                 Enter(graph.Entrance,rooms[graph.Entrance].spawnPoint.position);
+                checkpoint=true;
                 return true;
             }
             catch (Exception e) when (e is ArgumentException || e is InvalidOperationException)
@@ -181,10 +308,7 @@ namespace DarkFantasy
 
         void BuildStage(StageRuntimeData graph)
         {
-            if(stageRoot) { stageRoot.SetActive(false); Destroy(stageRoot); }
-            rooms.Clear();
-            stageRoot=new GameObject("Connected caves");
-            stageRoot.transform.SetParent(transform,false);
+            ClearStage("Connected caves");
             var anchor=Vector2.right*((Run.Floor-1)*5+Run.StageNumber-1)*800;
             // 외곽과 비어 있는 격자를 먼저 테마 암벽으로 채운다. 방 암벽도 같은 원본 픽셀을 쓴다.
             CaveLayout.Arrange(graph.Rooms,Scale,passage);
@@ -215,6 +339,7 @@ namespace DarkFantasy
         }
 
         // 층과 스테이지 포털에서만 짧게 화면을 덮는다. 같은 스테이지의 방 이동에는 쓰지 않는다.
+        // stage가 0이면 그 층의 테마 선택 방으로 간다.
         System.Collections.IEnumerator Travel(int floor,int stage)
         {
             travelling=true;
@@ -239,7 +364,16 @@ namespace DarkFantasy
             }
             curtain.color=new Color(.02f,.01f,.04f,1);
             yield return null;
-            if(!Run.Ended) Load(Run,floor,stage);
+            if(!Run.Ended)
+            {
+                if(stage==0) OpenHall(Run,floor);
+                else if(!Load(Run,floor,stage) && Hall)
+                {
+                    // 생성하지 못했으면 선택 방에 남아 다시 고를 수 있게 한다.
+                    Run.Theme=null;
+                    Run.Themes[floor-1]=null;
+                }
+            }
             // 생성에 걸린 긴 프레임이 전환 시간을 건너뛰지 않게 한다.
             yield return null;
             travelling=false;
@@ -252,7 +386,7 @@ namespace DarkFantasy
         }
         internal void Cross(RoomController next)
         {
-            if(!Ready || next==Current || Current.Room.State==RoomState.InCombat || !rooms.ContainsKey(next.Room)) return;
+            if(!Ready || !Current || next==Current || Current.Room.State==RoomState.InCombat || !rooms.ContainsKey(next.Room)) return;
             Enter(next.Room,null);
         }
 
@@ -274,15 +408,7 @@ namespace DarkFantasy
             movedFrame=Time.frameCount;
             Current=rooms[room];
             // 걸어서 들어온 경우에는 좌표를 건드리지 않는다. 스테이지 생성과 지도 이동에서만 옮긴다.
-            if(arrival is Vector2 position)
-            {
-                Body.GetComponent<PlayerDodge>().Cancel();
-                Body.linearVelocity=Vector2.zero;
-                Body.position=position;
-                Body.transform.position=new Vector3(position.x,position.y,Body.transform.position.z);
-                Physics2D.SyncTransforms();
-                view.transform.position=new Vector3(position.x,position.y,view.transform.position.z);
-            }
+            if(arrival is Vector2 position) Warp(position);
             Current.Enter();
             RoomEntered?.Invoke(room);
             if (room.Type==RoomType.Event && room.Interaction==InteractionState.Pending)
@@ -305,7 +431,7 @@ namespace DarkFantasy
 
         public bool CompleteEvent(RoomRuntimeData room)
         {
-            if (Run == null || Run.Ended || room == null || !Run.Stage.Rooms.Contains(room) ||
+            if (Run == null || Run.Ended || room == null || Run.Stage==null || !Run.Stage.Rooms.Contains(room) ||
                 room.Interaction!=InteractionState.Running) return false;
             room.Interaction = InteractionState.Complete;
             room.State = RoomState.Cleared;
@@ -320,7 +446,7 @@ namespace DarkFantasy
             Run.Payout.ClearFloor(Run);
             if (Run.Final) { Finish(true); return true; }
             Run.Economy.LeaveStage();
-            StartCoroutine(Run.StageNumber==5 ? Travel(Run.Floor+1,1) : Travel(Run.Floor,Run.StageNumber+1));
+            StartCoroutine(Run.StageNumber==5 ? Travel(Run.Floor+1,0) : Travel(Run.Floor,Run.StageNumber+1));
             return true;
         }
 
@@ -360,6 +486,21 @@ namespace DarkFantasy
 
         void Update()
         {
+            if(resuming)
+            {
+                resuming=false;
+                if(!Resume())
+                {
+                    Debug.LogError("저장된 도전을 되돌리지 못해 새로 시작합니다.",this);
+                    if(!Begin(selection)) return;
+                }
+            }
+            if(checkpoint)
+            {
+                checkpoint=false;
+                Campaign.Checkpoint(Run,Hall,player);
+            }
+            if(Hall) Hall.Light(NearDoor);
             if(Run!=null && !Run.Ended) Run.Payout.Seconds+=Time.deltaTime;
             if(Campaign.Running && Run!=null && !Run.Ended && Time.unscaledTime>=nextResetCheck)
             {
@@ -374,8 +515,10 @@ namespace DarkFantasy
 #endif
             if (!Ready) return;
             if(Campaign.Running && k.rKey.wasPressedThisFrame) { Retire(); return; }
-            if (!k.eKey.wasPressedThisFrame) return;
-            if(Current.NearMerchant) Rewards.VisitMerchant();
+            if (!k.fKey.wasPressedThisFrame) return;
+            if(Hall) EnterTheme(NearDoor);
+            else if(!Current) return;
+            else if(Current.NearMerchant) Rewards.VisitMerchant();
             else if (Current.NearChest) Rewards.Show(Current.Room.Chest);
             else if (Current.NearImp)
             {
@@ -398,13 +541,13 @@ namespace DarkFantasy
         public bool Preview()
         {
             if (Hero.IsDead || (!CanEnter(selection) && !previewLocked)) return false;
-            return StartAt(selection,testFloor,testStage);
+            return testStage==1 && !testTheme ? Choose(selection,testFloor) : StartAt(selection,testFloor,testStage);
         }
 
         [ContextMenu("테스트 / 현재 방 그래프 출력")]
         void PrintGraph()
         {
-            if (Run == null) return;
+            if (Run?.Stage == null) return;
             var log = new System.Text.StringBuilder();
             log.AppendLine($"{Run.Data.displayName} {Run.Floor}-{Run.StageNumber}   Seed {Run.Seed}");
             foreach (var r in Run.Stage.Rooms)

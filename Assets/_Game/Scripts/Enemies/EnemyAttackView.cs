@@ -37,7 +37,7 @@ namespace DarkFantasy
             _                  =>(new(0,0,.12f,-16,120,.4f),       new(0,.06f,-.06f,12,-300,.5f)),
         };
 
-        const int Unit=16;
+        const int Unit=20;
         const float SwingSeconds=.18f;
         EnemyAI ai;
         EnemyController owner;
@@ -96,6 +96,19 @@ namespace DarkFantasy
             }
         }
 
+        // 화면을 덮는 어둠보다 예고와 공격 효과를 위에 그릴 때 더하는 순서
+        int lift;
+        internal int Lift
+        {
+            get=>lift;
+            set
+            {
+                if (lift==value) return;
+                foreach (var branch in branches) foreach (var part in branch.All) part.sortingOrder+=value-lift;
+                lift=value;
+            }
+        }
+
         SpriteRenderer Part(string title,int order)
         {
             var part=new GameObject(title).AddComponent<SpriteRenderer>();
@@ -120,7 +133,39 @@ namespace DarkFantasy
             body.transform.localPosition=rest;
             body.transform.localRotation=Quaternion.identity;
             body.transform.localScale=Vector3.one*owner.VisualScale;
-            if (owner.Data) body.sprite=owner.Data.sprite;
+            if (owner.Data) body.sprite=ai.State==EnemyState.Dead && owner.Data.frames && owner.Data.frames.down?owner.Data.frames.down:owner.Data.sprite;
+        }
+
+        // 걸음의 진행. 1이면 걷는 그림을 한 바퀴 돌린 것이다.
+        float pace;
+        // 공격하지 않을 때의 프레임 애니메이션. 걸음은 실제로 움직인 거리만큼 넘어간다.
+        void Stroll()
+        {
+            var frames=owner.Data.frames;
+            var velocity=mover?mover.linearVelocity:Vector2.zero;
+            bool walking=velocity.sqrMagnitude>.04f && !owner.Summoning;
+            // 물러설 때는 걸음도 거꾸로 돌린다.
+            bool back=Mathf.Abs(velocity.x)>.1f && velocity.x<0!=body.flipX;
+            pace=walking?Mathf.Repeat(pace+velocity.magnitude*Time.deltaTime/(frames.stride*owner.Data.Body)*(back?-1:1),1):0;
+            var sprite=walking?EnemyMotionData.At(frames.walk,pace):EnemyMotionData.At(frames.idle,Mathf.Repeat(Time.time/frames.breath+seed,1));
+            body.sprite=sprite?sprite:owner.Data.sprite;
+            posed=true;
+            body.transform.localPosition=rest;
+            body.transform.localRotation=Quaternion.identity;
+            body.transform.localScale=Vector3.one*owner.VisualScale;
+        }
+
+        // 공격의 진행에 맞는 그림. 준비는 앞의 70%에서 끝까지 넘기고 마지막 그림으로 멈춰 힘을 모은다.
+        Sprite Frame(EnemyStrike strike,float t,float blow)
+        {
+            var frames=owner.Data.frames;
+            if (!frames.Find(strike.title,ai.Blow,out var clip)) return null;
+            return ai.State switch
+            {
+                EnemyState.Windup=>EnemyMotionData.At(clip.ready,t/.7f),
+                EnemyState.Attack=>EnemyMotionData.At(clip.strike,strike.motion==AttackMotion.Spin?t:blow),
+                _=>t<.6f?EnemyMotionData.At(clip.settle,t/.6f):EnemyMotionData.At(frames.idle,0)
+            };
         }
 
         void LateUpdate()
@@ -129,7 +174,11 @@ namespace DarkFantasy
             if (strike==null || ai.State==EnemyState.Dead)
             {
                 if (posed || shown!=null || ai.State==EnemyState.Dead) Clear();
-                if (owner.Data && owner.Data.armed && ai.State!=EnemyState.Dead) Carry();
+                if (owner.Data && ai.State!=EnemyState.Dead)
+                {
+                    if (owner.Data.frames) Stroll();
+                    else if (owner.Data.armed) Carry();
+                }
                 seen=transform.position;
                 return;
             }
@@ -137,9 +186,9 @@ namespace DarkFantasy
             while (branches.Count<strike.Spread)
                 branches.Add(new Branch
                 {
-                    area=Part("Attack area",-1), fill=Part("Attack progress",-1),
+                    area=Part("Attack area",-1+lift), fill=Part("Attack progress",-1+lift),
                     // 큰 몬스터의 몸에 범위가 가려지지 않도록 가장자리는 몸 위에 그린다.
-                    edge=Part("Attack edge",5), swing=Part("Attack swing",5), shot=Part("Attack shot",5)
+                    edge=Part("Attack edge",5+lift), swing=Part("Attack swing",5+lift), shot=Part("Attack shot",5+lift)
                 });
             if (shown!=strike)
             {
@@ -227,21 +276,29 @@ namespace DarkFantasy
         // 옅은 전체 범위 위로 채워지는 영역이 가장자리에 닿으면 공격이 시작된다. 타격 순간까지 표시한다.
         void Telegraph(EnemyStrike strike)
         {
-            bool show=ai.State==EnemyState.Windup || (ai.State==EnemyState.Attack && !ai.Struck);
+            // 뛰어오르는 공격은 떨어질 지점이 정해진 뒤부터 예고한다.
+            bool rising=strike.step==StrikeStep.Skyfall && ai.State==EnemyState.Windup && !ai.Airborne;
+            bool show=!rising && ai.State==EnemyState.Windup || (ai.State==EnemyState.Attack && !ai.Struck);
             for (int i=0;i<branches.Count;i++) branches[i].area.enabled=branches[i].fill.enabled=branches[i].edge.enabled=show && i<strike.Spread;
             if (!show) return;
             float t=ai.State==EnemyState.Windup?ai.Progress:1;
+            if (strike.step==StrikeStep.Skyfall) t=Mathf.InverseLerp(strike.rise,1,t);
             // 등급과 관계없이 같은 빨간색을 쓴다. 준비 중에는 반투명하고 타격 직전에 선명해진다.
-            float near=Mathf.InverseLerp(.7f,1,t);
             for (int i=0;i<strike.Spread;i++)
             {
                 var branch=branches[i];
-                branch.area.color=Color.Lerp(warning,urgent,near*.5f);
-                branch.fill.color=Color.Lerp(warning,urgent,near);
-                branch.edge.color=Color.Lerp(new Color(1,.12f,.1f,.6f),urgent,near);
+                Tint(branch.area,branch.fill,branch.edge,t);
                 foreach (var part in new[]{branch.area,branch.fill,branch.edge}) Aim(part,strike,i);
                 branch.fill.transform.localScale=strike.shape==StrikeShape.Line?new Vector3(t,1,1):new Vector3(t,t,1);
             }
+        }
+
+        internal static void Tint(SpriteRenderer area,SpriteRenderer fill,SpriteRenderer edge,float t)
+        {
+            float near=Mathf.InverseLerp(.7f,1,t);
+            area.color=Color.Lerp(warning,urgent,near*.5f);
+            fill.color=Color.Lerp(warning,urgent,near);
+            edge.color=Color.Lerp(new Color(1,.12f,.1f,.6f),urgent,near);
         }
 
         void Aim(SpriteRenderer part,EnemyStrike strike,int index)
@@ -266,7 +323,7 @@ namespace DarkFantasy
                 _=>Pose.Mix(hit,default,Mathf.SmoothStep(0,1,t))
             };
             // 큰 몸일수록 몸짓도 크게 움직이되 크기 배율보다는 조금 덜 움직인다.
-            float strength=1+(owner.Size-1)*.7f;
+            float strength=(1+(owner.Size-1)*.7f)*data.Body;
             float side=ai.Aim.x<0?-1:1;
             // 도약은 타격 직전까지 포물선을 그린다.
             float leap=strike.motion==AttackMotion.Leap && ai.State==EnemyState.Attack?Mathf.Sin(Mathf.PI*blow)*.45f*strength:0;
@@ -274,7 +331,7 @@ namespace DarkFantasy
             Vector2 shift=ai.Aim*(pose.push*strength)+Vector2.up*(pose.hop*strength+leap);
             if (ai.State==EnemyState.Windup && t>.7f) shift.x+=Mathf.Sin(Time.time*70)*.03f*strength;
             body.transform.localPosition=rest+new Vector3(Snap(shift.x),Snap(shift.y));
-            body.transform.localRotation=Quaternion.Euler(0,0,-pose.tilt*side*Mathf.Min(1.2f,strength));
+            body.transform.localRotation=Quaternion.Euler(0,0,-pose.tilt*side*Mathf.Min(1.2f,strength/data.Body));
             // 몸집은 그림 크기로 이미 드러나므로 등급에 따라 더 눌리지 않게 한다.
             float squash=Mathf.Clamp(pose.squash,-.18f,.22f);
             body.transform.localScale=new Vector3(1+squash*.7f,1-squash,1)*owner.VisualScale;
@@ -282,6 +339,15 @@ namespace DarkFantasy
             var sprite=ai.State==EnemyState.Windup && t>.2f?data.windupPose:
                 ai.State==EnemyState.Attack || ai.State==EnemyState.Recovery && t<.45f?data.strikePose:null;
             body.sprite=sprite?sprite:data.sprite;
+            if (data.frames)
+            {
+                // 자세는 그림이 모두 보여 주므로 기울이지 않고, 내딛는 움직임과 떨림만 남긴다.
+                var frame=Frame(strike,t,blow);
+                if (frame) body.sprite=frame;
+                body.transform.localPosition=rest+new Vector3(Snap(shift.x*.7f),Snap((shift.y-pose.hop*strength)*.7f));
+                body.transform.localRotation=Quaternion.identity;
+                body.transform.localScale=new Vector3(1+squash*.25f,1-squash*.35f,1)*owner.VisualScale;
+            }
 
             // 무기는 준비 자세에서 꺼내고 후딜레이가 끝나 갈 때 거둔다.
             weapon.enabled=weapon.sprite && (data.armed || !(ai.State==EnemyState.Windup && t<.12f) && !(ai.State==EnemyState.Recovery && t>.75f));
@@ -295,10 +361,10 @@ namespace DarkFantasy
                 float half=weapon.sprite.bounds.extents.x*size;
                 // 무기 끝이 판정 범위보다 멀리 나가 보이지 않도록 손잡이 쪽으로 당긴다.
                 float limit=strike.Placed || strike.Harmless?99:strike.range+.15f-half-Mathf.Max(0,Vector2.Dot(shift,direction));
-                Hold(weapon,angle*Mathf.Rad2Deg,Mathf.Min(pose.reach*owner.Size+half,limit),size,side<0);
+                Hold(weapon,angle*Mathf.Rad2Deg,Mathf.Min(pose.reach*owner.Size*data.Body+half,limit),size,side<0);
                 // 쌍단검은 반대쪽 손이 거울처럼 따라 움직인다.
                 if (data.offhand && data.guardArc<=0)
-                    Hold(offhand,aim-Mathf.Round(pose.angle/15)*15*side*.7f,Mathf.Min(pose.reach*owner.Size+half,limit),size,side>0);
+                    Hold(offhand,aim-Mathf.Round(pose.angle/15)*15*side*.7f,Mathf.Min(pose.reach*owner.Size*data.Body+half,limit),size,side>0);
             }
             if (data.offhand && data.guardArc>0)
                 Shield(ai.Guarding?.55f:strike.motion==AttackMotion.Bash && ai.State!=EnemyState.Windup?Mathf.Lerp(.3f,.75f,blow):.3f);
@@ -314,7 +380,7 @@ namespace DarkFantasy
                 float far=EnemyAttack.Reach(transform.position,way,strike.range);
                 shot.transform.localPosition=way*Mathf.Lerp(Mathf.Min(.4f*owner.Size,far),far,blow);
                 shot.transform.right=way;
-                shot.transform.localScale=Vector3.one*(data.armed?owner.VisualScale:1);
+                shot.transform.localScale=Vector3.one*(data.armed?owner.VisualScale:data.Body);
             }
         }
 
@@ -337,8 +403,8 @@ namespace DarkFantasy
 
         static float Snap(float value)=>Mathf.Round(value*Unit)/Unit;
 
-        // 예고와 궤적 그림을 판정 범위와 같은 크기의 16픽셀 격자로 만든다. 모양이 같은 공격은 그림을 공유한다.
-        static class Shapes
+        // 예고와 궤적 그림을 판정 범위와 같은 크기의 20픽셀 격자로 만든다. 모양이 같은 공격은 그림을 공유한다.
+        internal static class Shapes
         {
             enum Look { Area, Edge, Trail }
             static readonly Dictionary<(StrikeShape,int,int,Look),Sprite> cache=new();
