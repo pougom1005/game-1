@@ -118,25 +118,45 @@ public class PlayerCombat : MonoBehaviour
 
     // ───────── 피해 ─────────
 
+    // 능력치 창도 이 값을 그대로 보여 준다.
+    public float AttackPower => Weapon.Power * (1 + Owner.Stats["atk"]);
+    public float CritChance => Mathf.Min(1, .05f + Owner.Stats["crit"]);
+    public float CritDamage => 1.5f + Owner.Stats["critdmg"];
+
+    /// 무기 종류와 새긴 룬의 속성 보너스를 합친 배율
+    public float DamageDealt
+    {
+        get
+        {
+            float element = 1;
+            foreach (var (rune, _) in Weapon.Runes) if (rune.element != "") element += Owner.Stats[rune.element];
+            return (1 + Owner.Stats[Data.kind]) * element;
+        }
+    }
+
+    public float Leech
+    {
+        get
+        {
+            float leech = Owner.Stats["leech"];
+            int vampire = Weapon.RuneGrade("vampire");
+            if (vampire >= 0) leech += (.04f + .015f * vampire) * (Owner.Health.Current < Owner.Health.Max * .5f ? 2 : 1);
+            return leech;
+        }
+    }
+
     /// 무기 피해를 계산해 입힌다. proc이 참이면 룬 효과도 일어난다.
     public bool Deal(Health target, float multiplier, bool proc = true, bool sureCrit = false)
     {
         if (target == null) return false;
-        var s = Owner.Stats;
-        float damage = Weapon.Power * multiplier * (1 + s["atk"]) * (1 + s[Data.kind]);
-        float element = 1;
-        foreach (var (rune, _) in Weapon.Runes) if (rune.element != "") element += s[rune.element];
-        damage *= element;
-        bool crit = sureCrit || Random.value < .05f + s["crit"];
-        if (crit) damage *= 1.5f + s["critdmg"];
+        float damage = AttackPower * DamageDealt * multiplier;
+        bool crit = sureCrit || Random.value < CritChance;
+        if (crit) damage *= CritDamage;
         if (!target.Take(damage * Random.Range(.92f, 1.08f), At, crit)) return false;
         if (target.Team == Team.Object) return true;
 
         Fx.Hit(target.transform.position, (Vector2)target.transform.position - At, Tint, crit || multiplier >= 1.6f);
-        float leech = s["leech"];
-        int vampire = Weapon.RuneGrade("vampire");
-        if (vampire >= 0)
-            leech += (.04f + .015f * vampire) * (Owner.Health.Current < Owner.Health.Max * .5f ? 2 : 1);
+        float leech = Leech;
         if (leech > 0) Owner.Health.Heal(damage * leech, false);
         if (proc && target.TryGetComponent(out Enemy enemy)) RuneEffects.OnHit(this, enemy, damage, crit);
         return true;

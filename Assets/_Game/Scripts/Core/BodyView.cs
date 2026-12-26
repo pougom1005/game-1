@@ -21,6 +21,8 @@ public class BodyView : MonoBehaviour
     }
 
     public void Show(int frame) => Skin.sprite = frames[Frame = frame];
+    /// 줄에 없는 다른 그림의 장면을 보여 준다.
+    public void Show(Sprite sprite) => Skin.sprite = sprite;
     public void Idle() => Show(Art.Idle + (Mathf.Repeat(Time.time + transform.position.x, 1) < .5f ? 0 : 1));
     public void Run(float speed) => Show(Art.Run + (int)Mathf.Repeat(Time.time * (4 + speed), 6));
 }

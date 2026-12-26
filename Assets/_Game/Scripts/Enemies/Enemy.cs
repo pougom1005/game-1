@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// 적 공통: 몸체, 이동, 피격, 상태 이상, 전리품. 행동은 Brains와 Boss에 있다.
@@ -21,6 +22,10 @@ public abstract class Enemy : MonoBehaviour
 
     BodyView view;
     bool warning, striking;
+    // 지금 하는 공격 동작과 그 시각. 앞 동작은 다음 예고가 바로 이어질 때 휘두른 자세를 마저 보여 주는 데 쓴다.
+    Dictionary<Act, Sprite[]> moves;
+    Act act, lastAct;
+    float warnAt, warnFor, follow, strikeAt, settleAt = -9;
     float hurtLeft, stunLeft, frozenLeft, damageScale, power;
     float burnLeft, burnDps, chillLeft, chillPower, poisonLeft, poisonDps, tick;
     int chills, poisonStacks, marks;
@@ -62,6 +67,7 @@ public abstract class Enemy : MonoBehaviour
         e.Health.Damaged += e.OnDamaged;
         e.Health.Died += e.OnDied;
         e.view = BodyView.Create("monster_" + data.id, go.transform, -data.h / 2, 5);
+        e.moves = Moves.Load(data);
         // 정예와 보스는 불길한 기운을 두른다.
         if (data.IsBoss || data.IsElite) Fx.Light(go.transform, Vector2.zero, data.IsBoss ? 7 : 4, e.Tint * (data.IsBoss ? .45f : .7f), .14f, .15f);
         e.brain = e.StartCoroutine(e.Run());
@@ -72,6 +78,7 @@ public abstract class Enemy : MonoBehaviour
     {
         Move = Vector2.zero;
         warning = striking = false;
+        settleAt = -9;
         while (NeedsSight && !SeesTarget()) yield return new WaitForSeconds(.2f);
         yield return new WaitForSeconds(Random.Range(.2f, .5f));
         yield return Brain();
@@ -87,15 +94,24 @@ public abstract class Enemy : MonoBehaviour
 
     protected void Face() => Facing = ToTarget.x >= 0 ? 1 : -1;
 
-    /// 공격 예고. 몸이 번쩍이는 동안 피할 수 있다.
-    protected IEnumerator Warn(float seconds)
+    /// 공격 예고. 몸이 번쩍이는 동안 피할 수 있다. lead는 예고가 끝나고 실제로 때리기까지의 시간
+    protected IEnumerator Warn(float seconds, Act next, float lead = 0)
     {
+        follow = striking ? Mathf.Min(.14f, seconds * .5f) : 0;
+        (lastAct, act, warnAt, warnFor) = (act, next, Time.time, seconds);
         Move = Vector2.zero;
         Face();
         warning = true;
         yield return new WaitForSeconds(seconds);
         warning = false;
+        Beat(lead);
+    }
+
+    /// 때리는 순간의 자세를 처음부터 다시 보여 준다. 잇달아 던지거나 쏠 때마다 부른다.
+    protected void Beat(float delay = 0)
+    {
         striking = true;
+        strikeAt = Time.time + delay;
     }
 
     protected IEnumerator Recover(float seconds)
@@ -103,6 +119,7 @@ public abstract class Enemy : MonoBehaviour
         Move = Vector2.zero;
         yield return new WaitForSeconds(.15f);
         striking = false;
+        settleAt = Time.time;
         yield return new WaitForSeconds(seconds);
     }
 
@@ -203,10 +220,10 @@ public abstract class Enemy : MonoBehaviour
         chillLeft -= dt;
         view.transform.localScale = new Vector3(Facing, 1, 1);
 
-        if (hurtLeft > 0 || stunLeft > 0) view.Show(Art.Hurt);
+        bool acting = warning || striking || Time.time - settleAt < .24f;
+        if (stunLeft > 0 || hurtLeft > 0 && (Staggers || !acting)) view.Show(Art.Hurt); // 정예와 보스는 맞아도 공격 동작이 끊기지 않는다.
         else if (frozenLeft > 0) { }
-        else if (warning) view.Show(Art.Windup);
-        else if (striking) view.Show(Art.Attack);
+        else if (acting) ShowAttack();
         else if (Move.sqrMagnitude > .1f || Flying) view.Run(Data.speed);
         else view.Idle();
 
@@ -230,6 +247,26 @@ public abstract class Enemy : MonoBehaviour
         World.Kills++;
         Killed?.Invoke();
         Destroy(gameObject);
+    }
+
+    void ShowAttack()
+    {
+        float now = Time.time;
+        var (move, frame) = (act, 0);
+        if (warning)
+        {
+            float t = now - warnAt;
+            if (t < follow) (move, frame) = (lastAct, Moves.Hit + (t < follow / 2 ? 1 : 2));
+            else frame = Moves.Windup((t - follow) / (warnFor - follow));
+        }
+        else if (striking)
+        {
+            frame = Moves.Strike(act, now - strikeAt);
+            // 뛰는 공격은 시간이 아니라 몸의 움직임을 따른다: 솟구침, 낙하, 착지
+            if (act == Act.Leap) frame = now - strikeAt > .06f && Grounded ? Moves.Hit + 2 : Rb.linearVelocity.y > -1 ? Moves.Hit : Moves.Hit + 1;
+        }
+        else frame = Moves.Settle + (now - settleAt < .11f ? 0 : 1);
+        view.Show(moves[move][frame]);
     }
 
     void TickDamage(float dt)

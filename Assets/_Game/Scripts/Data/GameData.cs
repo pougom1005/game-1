@@ -87,6 +87,8 @@ public static class GameData
     public static Color Hex(string hex) => ColorUtility.TryParseHtmlString("#" + hex, out var c) ? c : Color.magenta;
     public static Color GradeColor(int grade) => Hex(GradeHex[Mathf.Clamp(grade, 0, 5)]);
 
+    public static string StatName(string stat) => StatNames[stat];
+
     public static string Describe(string stat, float value)
     {
         string number = FlatStats.Contains(stat) ? value.ToString("0.#") : (value * 100).ToString("0.#") + "%";

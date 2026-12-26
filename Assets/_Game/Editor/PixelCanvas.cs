@@ -5,7 +5,7 @@ public class PixelCanvas
 {
     public readonly int W, H;
     readonly Color[] px;
-    int offset, clip; // 여러 장을 가로로 늘어놓을 때 현재 장의 위치
+    int offset, clip, origin; // 여러 장을 가로로 늘어놓을 때 현재 장의 위치
 
     public PixelCanvas(int w, int h)
     {
@@ -13,15 +13,17 @@ public class PixelCanvas
         px = new Color[w * h];
     }
 
-    public void Frame(int index, int width) { offset = index * width; clip = width; }
+    /// origin은 왼쪽에 더 비워 둘 너비. 음수 좌표도 그 안에 찍힌다.
+    public void Frame(int index, int width, int origin = 0) { offset = index * width; clip = width; this.origin = origin; }
 
     public void Set(int x, int y, Color c)
     {
+        x += origin;
         if (x < 0 || y < 0 || x >= clip || y >= H) return;
         px[y * W + x + offset] = c;
     }
 
-    public Color Get(int x, int y) => x < 0 || y < 0 || x >= clip || y >= H ? Color.clear : px[y * W + x + offset];
+    public Color Get(int x, int y) => (x += origin) < 0 || y < 0 || x >= clip || y >= H ? Color.clear : px[y * W + x + offset];
 
     /// 밝기 0~1을 다섯 단계로 끊고, 어두울수록 푸르게 밝을수록 따뜻하게 바꾼다.
     public static Color Shade(Color c, float light, int x = 0, int y = 0)
@@ -101,7 +103,7 @@ public class PixelCanvas
             {
                 if (!Filled(x, y)) continue;
                 float light = !Filled(x - 1, y) && Filled(x + 1, y) ? .5f : !Filled(x, y + 1) && Filled(x, y - 1) ? .32f : 0;
-                if (light > 0) Set(x, y, Color.Lerp(old[y * W + x + offset], c, light));
+                if (light > 0) Set(x - origin, y, Color.Lerp(old[y * W + x + offset], c, light));
             }
     }
 
@@ -111,7 +113,7 @@ public class PixelCanvas
         bool Filled(int x, int y) => x >= 0 && y >= 0 && x < clip && y < H && old[y * W + x + offset].a > .5f;
         for (int y = 0; y < H; y++)
             for (int x = 0; x < clip; x++)
-                if (!Filled(x, y) && (Filled(x - 1, y) || Filled(x + 1, y) || Filled(x, y - 1) || Filled(x, y + 1))) Set(x, y, c);
+                if (!Filled(x, y) && (Filled(x - 1, y) || Filled(x + 1, y) || Filled(x, y - 1) || Filled(x, y + 1))) Set(x - origin, y, c);
     }
 
     public byte[] Png()

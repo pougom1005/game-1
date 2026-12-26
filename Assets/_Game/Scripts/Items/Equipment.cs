@@ -14,7 +14,7 @@ public class Equipment
 
     static readonly StatValue[] OptionPool =
     {
-        new() { stat = "hp", value = 6 }, new() { stat = "def", value = 3 }, new() { stat = "atk", value = .03f },
+        new() { stat = "hp", value = 6 }, new() { stat = "def", value = .6f }, new() { stat = "atk", value = .03f },
         new() { stat = "aspd", value = .025f }, new() { stat = "crit", value = .02f }, new() { stat = "critdmg", value = .06f },
         new() { stat = "mana", value = 8 }, new() { stat = "manaregen", value = .5f },
     };

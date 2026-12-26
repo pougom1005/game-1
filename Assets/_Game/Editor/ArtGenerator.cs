@@ -97,6 +97,11 @@ public static class ArtGenerator
             L("monster_demonking", "human", "plate horns wings crown cape greatsword glow", C("9A2A2E"), "3A1222", "4A3A48", "D02838", 2.2f, 1.15f, 132, 98),
         };
         foreach (var k in looks) File.WriteAllBytes(Folder + k.Name + ".png", CreatureArt.Sheet(k));
+        foreach (var k in looks.Where(x => x.Name.StartsWith("monster_")))
+        {
+            var data = GameData.Monster(k.Name["monster_".Length..]);
+            foreach (var act in Moves.For(data)) File.WriteAllBytes(Folder + Moves.Sheet(data.id, act) + ".png", CreatureArt.AttackSheet(k, act));
+        }
         foreach (var k in looks.Where(x => x.Name.StartsWith("hero_")).ToList())
         {
             foreach (bool lower in new[] { false, true })

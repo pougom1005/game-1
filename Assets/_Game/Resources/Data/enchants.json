@@ -9,6 +9,6 @@
 {"id":"crit","name":"급소의 인장","stat":"crit","value":0.04,"dust":16},
 {"id":"critdmg","name":"파괴의 인장","stat":"critdmg","value":0.12,"dust":16},
 {"id":"hp","name":"생명의 인장","stat":"hp","value":14,"dust":12},
-{"id":"def","name":"수호의 인장","stat":"def","value":6,"dust":12},
+{"id":"def","name":"수호의 인장","stat":"def","value":1.2,"dust":12},
 {"id":"leech","name":"갈증의 인장","stat":"leech","value":0.01,"dust":22}
 ]}

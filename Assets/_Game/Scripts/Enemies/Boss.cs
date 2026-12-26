@@ -29,12 +29,13 @@ public class Boss : Enemy
                 roared = true;
                 GameHud.Toast($"{Data.name}의 기세가 거칠어집니다", Tint);
                 GameManager.Instance.View.Shake(.5f);
-                yield return Warn(.8f);
+                yield return Warn(.35f, Act.Roar);
+                yield return new WaitForSeconds(.45f);
             }
             var options = Data.patterns.Where(p => p != last && (p != "summon" || World.Enemies.Count <= MaxMinions)).ToArray();
             string pick = options.Length > 0 ? options[Random.Range(0, options.Length)] : Data.patterns[0];
             last = pick;
-            yield return Warn(Enraged ? .45f : .65f);
+            yield return Warn(Enraged ? .45f : .65f, Moves.OfPattern(pick));
             yield return pick switch
             {
                 "charge" => Charge(), "slam" => Slam(), "volley" => Volley(), "pillars" => Pillars(), "rain" => Rain(),
@@ -48,7 +49,7 @@ public class Boss : Enemy
     {
         for (int i = 0; i < (Enraged ? 2 : 1); i++)
         {
-            if (i > 0) yield return Warn(.3f);
+            if (i > 0) yield return Warn(.3f, Act.Charge);
             bool hit = false;
             for (float t = .85f; t > 0; t -= Time.fixedDeltaTime)
             {
@@ -83,6 +84,7 @@ public class Boss : Enemy
         for (int wave = 0; wave < (Enraged ? 3 : 2); wave++)
         {
             Face();
+            Beat();
             for (int i = -2; i <= 2; i++) Shoot("fx_orb", Position, Quaternion.Euler(0, 0, i * 14 + wave * 7) * ToTarget.normalized * 9, Vector2.one * .55f, .7f);
             yield return new WaitForSeconds(.4f);
         }
@@ -115,6 +117,7 @@ public class Boss : Enemy
         for (int i = 0; i < (Enraged ? 5 : 3); i++)
         {
             const float fall = 18, time = 1.1f;
+            Beat();
             Vector2 to = ToTarget + Vector2.right * Random.Range(-1.5f, 1.5f);
             var p = Shoot("fx_bomb", Position + Vector2.up * 1.5f, new Vector2(to.x / time, (to.y - 1.5f) / time + fall * time / 2), Vector2.one * 1.1f);
             p.Fall = fall;

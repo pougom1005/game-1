@@ -101,13 +101,13 @@ public class Player : MonoBehaviour
         if (SkinData.passive == "manaflow") Mana = Mathf.Min(MaxMana, Mana + 12);
     }
 
-    /// 적의 원래 피해에 방어력과 패시브를 적용한다.
-    public float Reduce(float damage)
-    {
-        damage *= 100 / (100 + Stats["def"]);
-        if (SkinData.passive == "bulwark" && Health.Current <= Health.Max * .4f) damage *= .75f;
-        return Mathf.Max(1, damage);
-    }
+    /// 방어력과 별개로 패시브가 줄여 주는 피해의 비율. 0.25면 25% 덜 받는다.
+    public float Reduction => SkinData.passive == "bulwark" && Health.Current <= Health.Max * .4f ? .25f : 0;
+
+    /// 받는 피해 = 적의 피해 - 방어력. 방어력이 아무리 높아도 1은 받는다.
+    public float Reduce(float damage) => Mathf.Max(1, (damage - Stats["def"]) * (1 - Reduction));
+    public float ManaRegen => BaseManaRegen + Stats["manaregen"];
+    public float DashSaving => Mathf.Min(.6f, Stats["dodge"]);
 
     void Update()
     {
@@ -119,7 +119,7 @@ public class Player : MonoBehaviour
         slowLeft -= dt;
         buffer -= dt;
         SinceDash = dashLeft > 0 ? 0 : SinceDash + dt;
-        Mana = Mathf.Min(MaxMana, Mana + (BaseManaRegen + Stats["manaregen"]) * dt);
+        Mana = Mathf.Min(MaxMana, Mana + ManaRegen * dt);
         Health.Invulnerable = safeLeft > 0 || dashLeft > 0;
 
         float move = GameInput.Move;
@@ -133,7 +133,7 @@ public class Player : MonoBehaviour
         {
             if (move != 0) Facing = move > 0 ? 1 : -1;
             dashLeft = DashTime;
-            dashReady = DashCooldown * (1 - Mathf.Min(.6f, Stats["dodge"]));
+            dashReady = DashCooldown * (1 - DashSaving);
             Health.Invulnerable = true;
             Art.Burst(transform.position + Vector3.down * .6f, new Color(.7f, .75f, .9f), 5, 3);
         }

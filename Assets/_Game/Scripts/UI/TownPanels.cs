@@ -457,11 +457,40 @@ public class TownPanels
     void StatSheet()
     {
         var p = game.Player;
-        var lines = new List<string> { $"체력 {p.Health.Current:0} / {p.Health.Max:0}", $"마나 {p.Mana:0} / {p.MaxMana:0}", $"무기 피해 {Run.Weapon.Power:0.#}" };
-        string[] stats = { "atk", "melee", "ranged", "magic", "aspd", "crit", "critdmg", "def", "leech", "move", "dodge", "manaregen", "fire", "ice", "lightning", "poison", "dark" };
-        lines.AddRange(stats.Where(s => p.Stats[s] > 0).Select(s => GameData.Describe(s, p.Stats[s])));
-        Ui.Label(At(40, 112, 440, 460), string.Join("\n", lines), 17, Ui.Ink, TextAnchor.UpperLeft);
-        Ui.Label(At(540, 112, 460, 200), $"{p.SkinData.name}\n\n[{p.SkinData.passiveName}]\n{p.SkinData.passiveDesc}", 17, Ui.Gold, TextAnchor.UpperLeft);
+        var c = p.Combat;
+        static string Bonus(float v) => $"+{v * 100:0.#}%";
+
+        float y = StatBlock(40, 108, "공격",
+            ("공격력", $"{c.AttackPower:0.#}"), ("주는 피해", Bonus(c.DamageDealt - 1)),
+            ("치명타 확률", $"{c.CritChance * 100:0.#}%"), ("치명타 피해", $"{c.CritDamage * 100:0.#}%"),
+            ("공격 속도", Bonus(p.Stats["aspd"])), ("흡혈", $"{c.Leech * 100:0.#}%"));
+        // 무기 종류와 룬 속성이 맞을 때만 '주는 피해'에 더해지는 보너스
+        string[] kinds = { "melee", "ranged", "magic", "fire", "ice", "lightning", "poison", "dark" };
+        var extra = kinds.Where(s => p.Stats[s] > 0).Select(s => (GameData.StatName(s), Bonus(p.Stats[s]))).ToArray();
+        if (extra.Length > 0) StatBlock(40, y, "무기 종류와 룬 속성별 보너스", extra);
+
+        y = StatBlock(540, 108, "방어",
+            ("체력", $"{Mathf.CeilToInt(p.Health.Current)} / {Mathf.CeilToInt(p.Health.Max)}"), ("방어력", $"{p.Stats["def"]:0.#}"), ("받는 피해 감소", $"{p.Reduction * 100:0.#}%"));
+        y = StatBlock(540, y, "기타",
+            ("마나", $"{p.Mana:0} / {p.MaxMana:0}"), ("초당 마나 회복", $"{p.ManaRegen:0.#}"),
+            ("이동 속도", Bonus(p.Stats["move"])), ("대시 재사용 감소", $"{p.DashSaving * 100:0.#}%"));
+        Ui.Label(At(540, y, 460, 26), $"{p.SkinData.name} - {p.SkinData.passiveName}", 17, Ui.Gold);
+        Ui.Label(At(540, y + 28, 460, 60), p.SkinData.passiveDesc, 15, Ui.Ink, TextAnchor.UpperLeft);
+    }
+
+    /// 제목 아래에 이름과 값을 한 줄씩 적고, 다음 묶음이 시작할 높이를 돌려준다.
+    float StatBlock(float x, float y, string title, params (string name, string value)[] rows)
+    {
+        Ui.Label(At(x, y, 460, 26), title, 17, Ui.Gold);
+        Ui.Fill(At(x, y + 27, 460, 1), new Color(1, .82f, .42f, .35f));
+        y += 30;
+        foreach (var (name, value) in rows)
+        {
+            Ui.Label(At(x, y, 300, 25), name, 16, Ui.Ink);
+            Ui.Label(At(x + 200, y, 260, 25), value, 16, Color.white, TextAnchor.MiddleRight);
+            y += 25;
+        }
+        return y + 12;
     }
 
     void Pause()

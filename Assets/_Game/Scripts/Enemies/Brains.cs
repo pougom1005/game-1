@@ -12,7 +12,7 @@ public class Walker : Enemy
             Face();
             if (Mathf.Abs(ToTarget.x) < reach + .3f && Mathf.Abs(ToTarget.y) < 1.6f)
             {
-                yield return Warn(.42f);
+                yield return Warn(.42f, Act.Slash);
                 Vector2 at = Position + Vector2.right * Facing * reach * .7f;
                 Art.Flash("fx_slash", at, new Vector2(2, 1.6f), Tint, .15f).GetComponent<SpriteRenderer>().flipX = Facing < 0;
                 Strike(at, new Vector2(2, 1.5f));
@@ -37,7 +37,7 @@ public class Leaper : Enemy
                 Move = Vector2.right * (Mathf.Abs(ToTarget.x) > 3.5f ? Facing : -Facing * .5f) * Data.speed;
                 yield return Tick;
             }
-            yield return Warn(Data.IsElite ? .5f : .4f);
+            yield return Warn(Data.IsElite ? .5f : .4f, Act.Leap);
             Move = Vector2.right * Mathf.Clamp(ToTarget.x / .55f, -13, 13);
             Rb.linearVelocity = new Vector2(Move.x, 12.5f);
             bool hit = false;
@@ -77,7 +77,7 @@ public class Archer : Enemy
                 Move = Vector2.right * (d < 5 ? -Facing : d > 10 ? Facing : 0) * Data.speed;
                 yield return Tick;
             }
-            yield return Warn(.5f);
+            yield return Warn(.5f, Act.Shoot);
             Shoot("fx_arrow", Position + Vector2.up * .1f, ToTarget.normalized * 12, new Vector2(1.1f, .3f));
             yield return Recover(.3f);
         }
@@ -102,7 +102,7 @@ public class Diver : Enemy
                 yield return Tick;
             }
             Vector2 dive = ToTarget.normalized;
-            yield return Warn(.4f);
+            yield return Warn(.4f, Act.Dive);
             bool hit = false;
             for (float t = .5f; t > 0; t -= Time.fixedDeltaTime)
             {
@@ -131,7 +131,7 @@ public class Roller : Enemy
             }
             for (int i = 0; i < (Data.IsElite ? 2 : 1); i++)
             {
-                yield return Warn(.5f);
+                yield return Warn(.5f, Act.Charge);
                 bool hit = false;
                 for (float t = .7f; t > 0; t -= Time.fixedDeltaTime)
                 {
@@ -160,7 +160,7 @@ public class Brute : Enemy
             }
             for (int i = 0; i < 2; i++)
             {
-                yield return Warn(i == 0 ? .5f : .25f);
+                yield return Warn(i == 0 ? .5f : .25f, i == 0 ? Act.Slash : Act.Upper, .1f);
                 Move = Vector2.right * Facing * 7;
                 yield return new WaitForSeconds(.1f);
                 Move = Vector2.zero;
@@ -168,7 +168,7 @@ public class Brute : Enemy
                 Art.Flash("fx_slash", at, new Vector2(3, 2.4f), Tint, .16f).GetComponent<SpriteRenderer>().flipX = Facing < 0;
                 Strike(at, new Vector2(3, 2.2f), .8f);
             }
-            yield return Warn(.6f);
+            yield return Warn(.6f, Act.Smash);
             GameManager.Instance.View.Shake(.3f);
             var wave = Shoot("fx_wave", Position + new Vector2(Facing * 1.4f, -Data.h / 2 + .8f), Vector2.right * Facing * 11, new Vector2(1, 1.6f));
             wave.Ghost = true;
@@ -192,10 +192,11 @@ public class Bomber : Enemy
                 Move = Vector2.right * (d < 4 ? -Facing : d > 9 ? Facing : 0) * Data.speed;
                 yield return Tick;
             }
-            yield return Warn(.45f);
+            yield return Warn(.45f, Act.Throw);
             for (int i = 0; i < 3; i++)
             {
                 const float fall = 20, time = .9f;
+                Beat();
                 Vector2 to = ToTarget + Vector2.right * (i - 1) * 2.2f;
                 var bomb = Shoot("fx_bomb", Position + Vector2.up, new Vector2(to.x / time, (to.y - 1) / time + fall * time / 2), Vector2.one * .7f);
                 bomb.Fall = fall;
@@ -221,7 +222,7 @@ public class Caster : Enemy
                 Move = Vector2.right * (Mathf.Abs(ToTarget.x) < 4 ? -Facing : 0) * Data.speed;
                 yield return Tick;
             }
-            yield return Warn(.4f);
+            yield return Warn(.4f, Act.Cast);
             // 시전자가 쓰러지면 마법도 멈추도록 이 몸에서 실행한다.
             for (int i = -1; i <= 1; i++) StartCoroutine(Pillar(Target.transform.position + Vector3.right * i * 2.2f, .65f + Mathf.Abs(i) * .2f));
             yield return Recover(1.1f);
@@ -245,7 +246,7 @@ public class Floater : Enemy
                 Move = Vector2.ClampMagnitude(ToTarget + new Vector2(side * 6, 2.5f + Mathf.Sin(Time.time * 2)), Data.speed);
                 yield return Tick;
             }
-            yield return Warn(.5f);
+            yield return Warn(.5f, Act.Cast);
             for (int i = -1; i <= 1; i += 2)
             {
                 var p = Shoot("fx_orb", Position, Quaternion.Euler(0, 0, i * 25) * ToTarget.normalized * 6, Vector2.one * .5f, .8f);
@@ -274,7 +275,7 @@ public class Blinker : Enemy
             Vector2 behind = (Vector2)Target.transform.position + new Vector2(-Target.Facing * 1.5f, .3f);
             if (!Hits.Solid(behind)) Rb.position = behind;
             Art.Burst(behind, Tint, 12, 4);
-            yield return Warn(.38f);
+            yield return Warn(.38f, Act.Slash);
             Vector2 at = Position + Vector2.right * Facing * 1.1f;
             Art.Flash("fx_slash", at, new Vector2(2.4f, 1.9f), Tint, .15f).GetComponent<SpriteRenderer>().flipX = Facing < 0;
             Strike(at, new Vector2(2.4f, 1.7f));
