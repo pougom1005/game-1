@@ -1,0 +1,37 @@
+{"list":[
+{"id":"wolf","name":"저주받은 늑대","brain":"leaper","hp":26,"damage":9,"speed":4.5,"w":1.6,"h":1.1,"color":"9A6AD0","drop":"beast_bone"},
+{"id":"hunter","name":"타락한 사냥꾼","brain":"archer","hp":24,"damage":8,"speed":2.6,"w":0.8,"h":1.6,"color":"B0E060","drop":"cursed_hide"},
+{"id":"spider","name":"독거미","brain":"walker","hp":30,"damage":9,"speed":3.4,"w":1.5,"h":0.9,"color":"8BE04A","drop":"spider_silk"},
+{"id":"warden","name":"숲의 파수꾼","brain":"brute","rank":"elite","hp":130,"damage":14,"speed":2.4,"w":1.6,"h":2.3,"color":"80C050","drop":"demon_heart"},
+{"id":"treant","name":"썩은 고목왕","brain":"boss","rank":"boss","hp":520,"damage":12,"speed":1.6,"w":2.8,"h":3.6,"color":"A0D040","drop":"boss0","patterns":["pillars","slam","summon"],"minion":"spider"},
+
+{"id":"miner","name":"망령 광부","brain":"walker","hp":34,"damage":11,"speed":3,"w":0.9,"h":1.6,"color":"FFB060","drop":"rusted_pick"},
+{"id":"cavebat","name":"동굴 박쥐","brain":"diver","hp":20,"damage":8,"speed":5,"w":1.1,"h":0.8,"color":"C080FF","drop":"bat_membrane"},
+{"id":"crystalling","name":"수정 골렘","brain":"roller","hp":44,"damage":11,"speed":2.2,"w":1.2,"h":1.4,"color":"60E0E0","drop":"crystal_core"},
+{"id":"overseer","name":"폭파 감독관","brain":"bomber","rank":"elite","hp":120,"damage":15,"speed":2.4,"w":1.2,"h":2.1,"color":"FF9040","drop":"demon_heart"},
+{"id":"titan","name":"흑철 거신","brain":"boss","rank":"boss","hp":600,"damage":13,"speed":1.8,"w":3,"h":3.8,"color":"FF9030","drop":"boss1","patterns":["charge","slam","boulders"],"minion":"cavebat"},
+
+{"id":"skeleton","name":"해골 병사","brain":"walker","hp":32,"damage":11,"speed":3.2,"w":0.8,"h":1.6,"color":"E0E8F0","drop":"bone_dust"},
+{"id":"wraith","name":"원혼","brain":"diver","hp":26,"damage":10,"speed":4,"w":1,"h":1.4,"color":"80F0C0","drop":"soul_essence"},
+{"id":"bonearcher","name":"무덤 궁수","brain":"archer","hp":26,"damage":10,"speed":2.4,"w":0.8,"h":1.6,"color":"A0F0E0","drop":"rotten_string"},
+{"id":"deathknight","name":"죽음의 기사","brain":"brute","rank":"elite","hp":150,"damage":16,"speed":3,"w":1.3,"h":2.2,"color":"70E0B0","drop":"demon_heart"},
+{"id":"lich","name":"묘지기 리치","brain":"boss","rank":"boss","hp":560,"damage":13,"speed":2,"w":1.8,"h":3.4,"color":"60F0B0","drop":"boss2","patterns":["blink","volley","pillars","summon"],"minion":"skeleton"},
+
+{"id":"guardian","name":"유적 수호병","brain":"walker","hp":44,"damage":12,"speed":2.8,"w":1,"h":1.8,"color":"FFD060","drop":"relic_shard"},
+{"id":"runepriest","name":"룬 사제","brain":"caster","hp":28,"damage":12,"speed":2.2,"w":0.9,"h":1.7,"color":"60D0FF","drop":"rune_plate"},
+{"id":"gargoyle","name":"석상 가고일","brain":"diver","hp":36,"damage":12,"speed":5,"w":1.2,"h":1.4,"color":"C0C0D0","drop":"gargoyle_claw"},
+{"id":"sentinel","name":"고대 파수기","brain":"roller","rank":"elite","hp":170,"damage":16,"speed":2.4,"w":1.8,"h":2.4,"color":"FFC040","drop":"demon_heart"},
+{"id":"dragon","name":"고룡 아르카논","brain":"boss","rank":"boss","hp":640,"damage":14,"speed":2.4,"w":4,"h":3,"color":"FF7030","drop":"boss3","patterns":["breath","charge","rain"],"minion":"gargoyle"},
+
+{"id":"gazer","name":"심연의 눈","brain":"floater","hp":30,"damage":11,"speed":3,"w":1.1,"h":1.1,"color":"E060FF","drop":"abyss_crystal"},
+{"id":"crawler","name":"촉수 괴물","brain":"walker","hp":46,"damage":13,"speed":3,"w":1.5,"h":1.3,"color":"E05090","drop":"tentacle"},
+{"id":"stalker","name":"그림자 추적자","brain":"blinker","hp":32,"damage":13,"speed":4,"w":0.8,"h":1.7,"color":"8060F0","drop":"shadow_scrap"},
+{"id":"devourer","name":"심연 포식자","brain":"leaper","rank":"elite","hp":170,"damage":17,"speed":4.4,"w":2.4,"h":1.7,"color":"C040F0","drop":"demon_heart"},
+{"id":"watcher","name":"만안의 주시자","brain":"boss","rank":"boss","flying":true,"hp":620,"damage":14,"speed":3,"w":3,"h":3,"color":"E050FF","drop":"boss4","patterns":["spiral","rain","blink","summon"],"minion":"gazer"},
+
+{"id":"hellhound","name":"지옥견","brain":"leaper","hp":36,"damage":13,"speed":5.4,"w":1.7,"h":1.2,"color":"FF6030","drop":"hound_fang"},
+{"id":"demon","name":"악마 병사","brain":"walker","hp":48,"damage":14,"speed":3.4,"w":1,"h":1.8,"color":"FF5040","drop":"demon_horn"},
+{"id":"pyromancer","name":"화염 마도사","brain":"caster","hp":34,"damage":14,"speed":2.4,"w":0.9,"h":1.7,"color":"FF9030","drop":"ember_essence"},
+{"id":"demonknight","name":"악마 기사","brain":"brute","rank":"elite","hp":190,"damage":18,"speed":3.2,"w":1.4,"h":2.4,"color":"FF4030","drop":"demon_heart"},
+{"id":"demonking","name":"마왕 벨제론","brain":"boss","rank":"boss","hp":820,"damage":15,"speed":2.8,"w":2.4,"h":3.8,"color":"FF3040","drop":"","patterns":["charge","slam","spiral","breath","blink","summon"],"minion":"hellhound"}
+]}

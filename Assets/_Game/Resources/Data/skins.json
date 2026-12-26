@@ -1,0 +1,6 @@
+{"list":[
+{"id":"warrior","name":"전사","desc":"단단한 몸으로 버티며 싸운다","passive":"bulwark","passiveName":"불굴","passiveDesc":"체력이 40% 이하일 때 받는 피해 25% 감소","unlock":"","unlockValue":0,"unlockText":"","stats":[{"stat":"melee","value":0.15},{"stat":"hp","value":30},{"stat":"def","value":10}]},
+{"id":"archer","name":"궁수","desc":"먼 거리에서 적을 꿰뚫는다","passive":"piercer","passiveName":"꿰뚫는 화살","passiveDesc":"화살과 볼트가 35% 확률로 적을 관통","unlock":"bosses","unlockValue":1,"unlockText":"지역 보스를 한 번 처치","stats":[{"stat":"ranged","value":0.2},{"stat":"aspd","value":0.1},{"stat":"critdmg","value":0.25}]},
+{"id":"mage","name":"마법사","desc":"마나를 쏟아붓는 주문의 대가","passive":"manaflow","passiveName":"마나 순환","passiveDesc":"적을 처치하면 마나 12 회복","unlock":"runecrafts","unlockValue":3,"unlockText":"룬 무기를 세 번 제작","stats":[{"stat":"magic","value":0.25},{"stat":"ranged","value":0.1},{"stat":"mana","value":40},{"stat":"manaregen","value":4}]},
+{"id":"assassin","name":"암살자","desc":"피하고, 스며들고, 끝낸다","passive":"shadowstep","passiveName":"그림자 일격","passiveDesc":"대시 직후 첫 공격의 피해가 두 배","unlock":"kills","unlockValue":200,"unlockText":"몬스터를 모두 200마리 처치","stats":[{"stat":"aspd","value":0.15},{"stat":"crit","value":0.1},{"stat":"dodge","value":0.25}]}
+]}

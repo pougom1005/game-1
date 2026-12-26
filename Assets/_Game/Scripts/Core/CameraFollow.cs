@@ -1,99 +1,63 @@
 using UnityEngine;
 
-namespace DarkFantasy
+public class CameraFollow : MonoBehaviour
 {
-    [RequireComponent(typeof(Camera))]
-    public sealed class CameraFollow : MonoBehaviour
+    const float LookAhead = 3, Raise = 3.2f; // 진행 방향과 위쪽을 더 보여 준다.
+    Camera cam;
+    Vector2 position;
+    float shake, ahead;
+
+    void Awake()
     {
-        [SerializeField] Transform target;
-        [SerializeField, Min(0f)] float followSpeed = 9f;
-        public CameraShakeController shake = new();
-        Camera townCamera;
-        Vector2 townCenter;
-        Bounds townBounds;
-        Vector3 remainder;
+        cam = GetComponent<Camera>();
+        Fx.SetupCamera(cam);
+    }
 
-        public void FollowTown(Transform hero,Bounds bounds)
-        {
-            target=hero;
-            townCamera=GetComponent<Camera>();
-            townBounds=bounds;
-            townCamera.orthographic=true;
-            townCenter=hero.position;
-            enabled=true;
-            FrameTown();
-        }
+    public void Shake(float amount) => shake = Mathf.Max(shake, amount);
 
-        void OnEnable() => GetComponent<Camera>().orthographicSize=PixelScreen.Lens;
+    public void Snap()
+    {
+        FitPixels();
+        ahead = 0;
+        position = Goal();
+        Apply();
+    }
 
-        void FrameTown()
-        {
-            var half=townBounds.extents;
-            float aspect=townCamera.aspect;
-            float halfHeight=Mathf.Min(PixelScreen.Lens,half.y,half.x/aspect);
-            townCamera.orthographicSize=halfHeight;
-            float pixel=1/PixelScreen.PixelsPerUnit;
-            float Snap(float value,float limit,float extent)
-            {
-                float bound=Mathf.Max(0,Mathf.Floor((limit-extent)/pixel));
-                return Mathf.Clamp(Mathf.Round(value/pixel),-bound,bound)*pixel;
-            }
-            var center=townBounds.center;
-            transform.position=new Vector3(center.x+Snap(townCenter.x-center.x,half.x,halfHeight*aspect),
-                center.y+Snap(townCenter.y-center.y,half.y,halfHeight),transform.position.z);
-        }
+    // 도트 하나가 항상 화면 픽셀의 정수배가 되도록 화면 크기를 맞춘다.
+    void FitPixels()
+    {
+        int zoom = Mathf.Max(1, Mathf.RoundToInt(cam.pixelHeight / 270f));
+        cam.orthographicSize = cam.pixelHeight / (2f * Art.PixelsPerUnit * zoom);
+    }
 
-        void OnDisable() => shake.Remove(transform);
+    void LateUpdate()
+    {
+        var game = GameManager.Instance;
+        if (game == null || game.Player == null || game.World == null) return;
+        FitPixels();
+        float dt = Time.deltaTime;
+        ahead = Mathf.MoveTowards(ahead, game.Player.Facing * LookAhead, 7 * dt);
+        var goal = Goal();
+        position.x = Mathf.Lerp(position.x, goal.x, 1 - Mathf.Exp(-8 * dt));
+        position.y = Mathf.Lerp(position.y, goal.y, 1 - Mathf.Exp(-5 * dt)); // 점프할 때 화면이 덜 흔들리게 한다.
+        shake = Mathf.MoveTowards(shake, 0, Time.unscaledDeltaTime * 1.5f);
+        Apply();
+    }
 
-        void LateUpdate()
-        {
-            shake.Remove(transform);
-            if (!target) return;
-            if(townCamera)
-            {
-                townCenter=Vector2.Lerp(townCenter,target.position,1-Mathf.Exp(-followSpeed*Time.deltaTime));
-                FrameTown();
-                return;
-            }
-            Follow(Time.deltaTime);
-            shake.Apply(transform);
-        }
+    Vector2 Goal()
+    {
+        var game = GameManager.Instance;
+        Vector2 p = game.Player.transform.position;
+        float half = cam.orthographicSize * cam.aspect;
+        float right = game.World.Width - half;
+        float x = right <= half ? game.World.Width / 2 : Mathf.Clamp(p.x + ahead, half, right);
+        float tall = cam.orthographicSize;
+        return new Vector2(x, Mathf.Clamp(p.y + Raise, game.World.Lowest + tall, game.World.Highest - tall));
+    }
 
-        // 지정하면 그 범위를 벗어나지 않게 비춘다. 범위가 화면보다 작은 축은 가운데에 고정한다.
-        internal Bounds? Area { get; set; }
-
-        Vector3 Goal()
-        {
-            var goal=target.position;
-            if(Area is not Bounds area) return goal;
-            var lens=GetComponent<Camera>();
-            float half=lens.orthographicSize;
-            float x=Mathf.Max(0,area.extents.x-half*lens.aspect),y=Mathf.Max(0,area.extents.y-half);
-            goal.x=Mathf.Clamp(goal.x,area.center.x-x,area.center.x+x);
-            goal.y=Mathf.Clamp(goal.y,area.center.y-y,area.center.y+y);
-            return goal;
-        }
-
-        internal void Snap()
-        {
-            if(!target) return;
-            var goal=Goal();
-            remainder=default;
-            transform.position=new Vector3(PixelScreen.Snap(goal.x),PixelScreen.Snap(goal.y),transform.position.z);
-        }
-
-        void Follow(float deltaTime)
-        {
-            // 추적은 XY 평면에서만 처리한다. 보이는 범위는 PixelScreen에서 정한다.
-            // 화면 픽셀에 맞추며 버린 값은 다음 프레임에 이어 붙여 느린 추적도 멈추지 않게 한다.
-            Vector3 current = transform.position + remainder;
-            Vector3 goal = Goal();
-            goal.z = current.z;
-            float blend = 1f - Mathf.Exp(-followSpeed * deltaTime);
-            Vector3 place = Vector3.Lerp(current, goal, blend);
-            var snapped = new Vector3(PixelScreen.Snap(place.x), PixelScreen.Snap(place.y), place.z);
-            remainder = place - snapped;
-            transform.position = snapped;
-        }
+    void Apply()
+    {
+        Vector2 offset = Time.timeScale > 0 ? Random.insideUnitCircle * shake : Vector2.zero;
+        transform.position = new Vector3(position.x + offset.x, position.y + offset.y, -10);
     }
 }

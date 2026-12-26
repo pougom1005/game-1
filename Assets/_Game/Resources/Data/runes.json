@@ -1,0 +1,12 @@
+{"list":[
+{"id":"fire","name":"화염 룬","prefix":"화염","element":"fire","color":"FF7A2A","desc":"적을 불태우고, 마지막 일격이 땅에 불길을 남긴다","regions":[],"names":[]},
+{"id":"ice","name":"빙결 룬","prefix":"빙결","element":"ice","color":"7FE0FF","desc":"적을 느리게 하고 거듭 맞히면 얼린다. 마지막 일격이 얼음 파편을 쏜다","regions":[],"names":[{"weapon":"sword","name":"빙결검"}]},
+{"id":"lightning","name":"번개 룬","prefix":"번개","element":"lightning","color":"FFF06A","desc":"맞은 적에게서 주변 적으로 번개가 튄다","regions":[],"names":[{"weapon":"sword","name":"뇌전검"},{"weapon":"bow","name":"뇌궁"}]},
+{"id":"poison","name":"독 룬","prefix":"독","element":"poison","color":"8BE04A","desc":"맞힐수록 쌓이는 독을 건다","regions":[0],"names":[{"weapon":"bow","name":"맹독궁"}]},
+{"id":"dark","name":"암흑 룬","prefix":"암흑","element":"dark","color":"A050F0","desc":"표식이 네 번 쌓이면 폭발하고, 마지막 일격이 추적하는 어둠을 부른다","regions":[4],"names":[{"weapon":"sword","name":"암흑검"}]},
+{"id":"vampire","name":"흡혈 룬","prefix":"흡혈","element":"","color":"E0304A","desc":"준 피해의 일부를 체력으로 되찾는다. 체력이 절반 이하면 두 배","regions":[2],"names":[{"weapon":"sword","name":"흡혈검"}]},
+{"id":"pierce","name":"관통 룬","prefix":"관통","element":"","color":"E8E8FF","desc":"화살은 적을 꿰뚫고, 근접 공격은 앞으로 뻗어 나간다","regions":[3],"names":[{"weapon":"bow","name":"관통궁"}]},
+{"id":"crit","name":"치명 룬","prefix":"치명","element":"","color":"FFB0C8","desc":"치명타 확률과 피해가 오르고, 치명타가 한 번 더 벤다","regions":[],"names":[]},
+{"id":"explode","name":"폭발 룬","prefix":"폭발","element":"","color":"FFB040","desc":"공격이 적중하면 주변까지 폭발한다","regions":[1],"names":[{"weapon":"bow","name":"폭렬궁"}]},
+{"id":"dash","name":"돌진 룬","prefix":"돌격","element":"","color":"6AF0C0","desc":"공격할 때마다 앞으로 파고들고, 대시 직후 공격이 강해진다","regions":[],"names":[{"weapon":"spear","name":"돌격 창"},{"weapon":"sword","name":"돌격검"}]}
+]}

@@ -1,0 +1,11 @@
+{"list":[
+{"id":"armor","name":"갑옷","slot":"armor","icon":"armor","stats":[{"stat":"hp","value":18},{"stat":"def","value":8}]},
+{"id":"helmet","name":"투구","slot":"helmet","icon":"helmet","stats":[{"stat":"hp","value":10},{"stat":"def","value":5}]},
+{"id":"gloves","name":"장갑","slot":"gloves","icon":"gloves","stats":[{"stat":"atk","value":0.05},{"stat":"aspd","value":0.03}]},
+{"id":"boots","name":"신발","slot":"boots","icon":"boots","stats":[{"stat":"def","value":3},{"stat":"move","value":0.03},{"stat":"dodge","value":0.04}]},
+{"id":"heartwood","name":"고목왕의 부적","slot":"trinket","icon":"trinket","stats":[{"stat":"hp","value":22},{"stat":"poison","value":0.12}]},
+{"id":"titancore","name":"거신의 동력핵","slot":"trinket","icon":"trinket","stats":[{"stat":"def","value":8},{"stat":"atk","value":0.07}]},
+{"id":"phylactery","name":"망자의 성물함","slot":"trinket","icon":"trinket","stats":[{"stat":"leech","value":0.01},{"stat":"dark","value":0.1}]},
+{"id":"dragonscale","name":"용비늘 목걸이","slot":"trinket","icon":"trinket","stats":[{"stat":"critdmg","value":0.12},{"stat":"fire","value":0.1}]},
+{"id":"abysseye","name":"주시자의 눈동자","slot":"trinket","icon":"trinket","stats":[{"stat":"crit","value":0.04},{"stat":"magic","value":0.08},{"stat":"manaregen","value":1}]}
+]}

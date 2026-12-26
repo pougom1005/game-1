@@ -6,10 +6,7 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/_Game/Scenes/Town.unity
-    guid: 81b14db83a3d8e14399bf01b3d4b8cf0
-  - enabled: 1
-    path: Assets/_Game/Scenes/LabyrinthTest.unity
-    guid: efea0eae168d4404b8b4268873588ee6
+    path: Assets/_Game/Scenes/Game.unity
+    guid: 3973390b739ca2149814098008f7a860
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
