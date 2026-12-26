@@ -166,6 +166,7 @@ public class World
         use = Interactable.Add(view.gameObject, () => "상자 열기", () =>
         {
             view.sprite = Art.Sprite(hidden ? "chest_gold_open" : "chest_open", 0);
+            Sound.Play("chest");
             Drops.FromChest((Vector2)view.transform.position + Vector2.up * .5f, hidden);
             UnityEngine.Object.Destroy(use);
         });
@@ -181,6 +182,7 @@ public class World
         h.Damaged += (_, _, _) => Art.Burst(view.transform.position + Vector3.up * .6f, color, 6, 5);
         h.Died += () =>
         {
+            Sound.Play(h.Soft ? "pickup" : "shatter", view.transform.position);
             for (int i = 0; i < amount; i++) Loot.Drop(item, 1, (Vector2)view.transform.position + Vector2.up * .6f);
             UnityEngine.Object.Destroy(view.gameObject);
         };
@@ -197,7 +199,7 @@ public class World
         part.transform.SetParent(wall.transform, false);
         var h = Breakable(part, size + Vector2.one * .8f, Vector2.zero, 3);
         h.Damaged += (_, _, _) => { Art.Burst(wall.transform.position, Color.gray, 8, 5); GameManager.Instance.View.Shake(.12f); };
-        h.Died += () => { UnityEngine.Object.Destroy(wall); opened(); };
+        h.Died += () => { Sound.Play("break", wall.transform.position); UnityEngine.Object.Destroy(wall); opened(); };
     }
 
     static Health Breakable(GameObject go, Vector2 size, Vector2 offset, int hits)

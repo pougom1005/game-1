@@ -20,7 +20,7 @@ public class Boss : Enemy
             for (float t = Enraged ? .5f : 1; t > 0; t -= Time.fixedDeltaTime)
             {
                 Face();
-                if (Flying) Move = Vector2.ClampMagnitude(new Vector2(ToTarget.x * .5f, Hits.FloorBelow(Target.transform.position) + 5 - Position.y + Mathf.Sin(Time.time * 2)), Data.speed);
+                if (Flying) Move = Vector2.ClampMagnitude(new Vector2(ToTarget.x * .5f, Hits.FloorBelow(Target.SeenAt) + 5 - Position.y + Mathf.Sin(Time.time * 2)), Data.speed);
                 else Move = Vector2.right * (Mathf.Abs(ToTarget.x) > 3 ? Facing * Data.speed : 0);
                 yield return Tick;
             }
@@ -94,8 +94,8 @@ public class Boss : Enemy
     {
         for (int i = 0; i < (Enraged ? 7 : 5); i++)
         {
-            StartCoroutine(Pillar(Target.transform.position, .55f));
-            StartCoroutine(Pillar(Target.transform.position + Vector3.right * Random.Range(-5f, 5f), .75f));
+            StartCoroutine(Pillar(Target.SeenAt, .55f));
+            StartCoroutine(Pillar(Target.SeenAt + Vector2.right * Random.Range(-5f, 5f), .75f));
             yield return new WaitForSeconds(.32f);
         }
         yield return new WaitForSeconds(.4f);
@@ -105,8 +105,9 @@ public class Boss : Enemy
     {
         for (int i = 0; i < (Enraged ? 16 : 11); i++)
         {
-            float x = i % 3 == 0 ? Target.transform.position.x : Random.Range(1.5f, World.Width - 1.5f);
+            float x = i % 3 == 0 ? Target.SeenAt.x : Random.Range(1.5f, World.Width - 1.5f);
             Art.Flash("fx_circle", new Vector2(x, .2f), new Vector2(1.3f, .5f), Tint, .7f);
+            Sound.Play("meteor", new Vector2(x, 4), .5f, 1.2f);
             Shoot("fx_orb", new Vector2(x, 11), Vector2.down * 13, Vector2.one * .8f, .8f);
             yield return new WaitForSeconds(.13f);
         }
@@ -153,8 +154,9 @@ public class Boss : Enemy
 
     IEnumerator Blink()
     {
+        Sound.Play("vanish", Position, 1, .8f);
         Art.Burst(Position, Tint, 25, 7);
-        float x = Mathf.Clamp(Target.transform.position.x + (Target.transform.position.x > Middle ? -5 : 5), 3, World.Width - 3);
+        float x = Mathf.Clamp(Target.SeenAt.x + (Target.SeenAt.x > Middle ? -5 : 5), 3, World.Width - 3);
         Rb.position = new Vector2(x, Flying ? Position.y : Data.h / 2 + .1f);
         yield return Tick;
         yield return Tick;
@@ -165,6 +167,7 @@ public class Boss : Enemy
     IEnumerator Summon()
     {
         var minion = GameData.Monster(Data.minion);
+        Sound.Play("dark", Position, 1, .8f);
         for (int i = -1; i <= 1; i += 2)
         {
             float x = Mathf.Clamp(Position.x + i * 3, 2, World.Width - 2);

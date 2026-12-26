@@ -20,9 +20,11 @@ public static class RuneEffects
         {
             case "fire" when finisher && melee:
                 var foot = new Vector2(at.x, Hits.FloorBelow(at) + .5f);
+                Sound.Play("fire", at, .7f);
                 Zone.Create("fx_flame", foot, new Vector2(2 + g * .5f, 1), tint, Team.Player, 2 + g * .3f, .4f, h => c.Deal(h, .3f, false));
                 break;
             case "ice" when finisher:
+                Sound.Play("ice", at);
                 int shards = 2 + g / 2;
                 for (int i = 0; i < shards; i++)
                 {
@@ -31,6 +33,7 @@ public static class RuneEffects
                 }
                 break;
             case "dark" when finisher:
+                Sound.Play("dark", at);
                 for (int i = 0; i <= g / 2; i++)
                 {
                     var orb = Projectile.Fire("fx_orb", at + Vector2.up * i * .5f, (Vector2)(Quaternion.Euler(0, 0, 40 - i * 40) * forward) * 8,
@@ -40,20 +43,15 @@ public static class RuneEffects
                     orb.Life = 1.6f;
                 }
                 break;
-            case "pierce" when melee:
-                var wave = Projectile.Fire("fx_stab", at, forward * 22, new Vector2(2, .7f), tint, Team.Player, h => c.Deal(h, last ? .7f : .4f, false));
-                wave.Pierce = 99;
-                wave.Life = .22f + g * .04f;
-                break;
         }
     }
 
-    public static void OnHit(PlayerCombat c, Enemy e, float damage, bool crit)
+    public static void OnHit(PlayerCombat c, Enemy e, float damage)
     {
-        foreach (var (rune, g) in c.Weapon.Runes) Strike(c, rune.id, g, GameData.Hex(rune.color), e, damage, crit);
+        foreach (var (rune, g) in c.Weapon.Runes) Strike(c, rune.id, g, GameData.Hex(rune.color), e, damage);
     }
 
-    static void Strike(PlayerCombat c, string rune, int g, Color tint, Enemy e, float damage, bool crit)
+    static void Strike(PlayerCombat c, string rune, int g, Color tint, Enemy e, float damage)
     {
         Vector2 at = e.transform.position;
         switch (rune)
@@ -75,16 +73,6 @@ public static class RuneEffects
                 Fx.Explode(at, 2 + g * .2f, tint);
                 Splash(at, 2 + g * .2f, damage * 1.3f, tint);
                 break;
-            case "explode":
-                if (!c.ReadyToExplode()) break;
-                float radius = 1.5f + g * .18f;
-                Fx.Explode(at, radius, tint);
-                Splash(at, radius, damage * (.5f + .06f * g), tint);
-                break;
-            case "crit" when crit:
-                Art.Flash("fx_slash", at, Vector2.one * 2.4f, tint, .2f, 1.2f, Random.Range(0, 360));
-                e.Health.Take(damage * .5f, at, true, false, tint);
-                break;
         }
     }
 
@@ -104,6 +92,7 @@ public static class RuneEffects
                 .OrderBy(e => Vector2.Distance(e.transform.position, from)).FirstOrDefault();
             if (next == null) break;
             struck.Add(next);
+            Sound.Play("zap", from);
             Vector2 to = next.transform.position;
             Fx.Hit(to, to - from, tint, false);
             Fx.Blink((from + to) / 2, 4, tint, .15f);

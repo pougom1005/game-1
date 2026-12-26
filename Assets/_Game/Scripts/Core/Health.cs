@@ -27,6 +27,7 @@ public class Health : MonoBehaviour
     public bool Take(float amount, Vector2 from, bool critical = false, bool stagger = true, Color? color = null)
     {
         if (IsDead || Invulnerable) return false;
+        if (Team == Team.Object) Sound.Play("wood", transform.position);
         if (Team == Team.Object) amount = 1; // 물체는 정해진 횟수만큼 쳐야 부서진다.
         else
             GameHud.Popup(transform.position + Vector3.up, Mathf.CeilToInt(amount).ToString(),

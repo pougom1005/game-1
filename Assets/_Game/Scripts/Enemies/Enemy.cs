@@ -14,7 +14,7 @@ public abstract class Enemy : MonoBehaviour
 
     protected Rigidbody2D Rb;
     protected Vector2 Move; // 땅 위에서는 x만 쓴다.
-    protected int Facing = -1;
+    public int Facing { get; protected set; } = -1;
     protected Color Tint;
     protected virtual bool Flying => Data.flying;
     protected virtual bool NeedsSight => true;
@@ -34,7 +34,7 @@ public abstract class Enemy : MonoBehaviour
     protected World World => GameManager.Instance.World;
     protected Player Target => GameManager.Instance.Player;
     protected Vector2 Position => transform.position;
-    protected Vector2 ToTarget => (Vector2)Target.transform.position - Position;
+    protected Vector2 ToTarget => Target.SeenAt - Position;
     protected bool Grounded => Hits.OnFloor(Rb);
     protected float Damage => Data.damage * damageScale;
 
@@ -84,7 +84,7 @@ public abstract class Enemy : MonoBehaviour
         yield return Brain();
     }
 
-    bool SeesTarget() => Mathf.Abs(ToTarget.x) < SightX && Mathf.Abs(ToTarget.y) < SightY && !Hits.Wall(Position, Target.transform.position);
+    bool SeesTarget() => Mathf.Abs(ToTarget.x) < SightX && Mathf.Abs(ToTarget.y) < SightY && !Hits.Wall(Position, Target.SeenAt);
 
     protected abstract IEnumerator Brain();
 
@@ -92,7 +92,11 @@ public abstract class Enemy : MonoBehaviour
 
     protected static readonly WaitForFixedUpdate Tick = new();
 
-    protected void Face() => Facing = ToTarget.x >= 0 ? 1 : -1;
+    /// 플레이어를 돌아본다. 은신한 플레이어는 찾지 못한다.
+    protected void Face()
+    {
+        if (!Target.Hidden) Facing = ToTarget.x >= 0 ? 1 : -1;
+    }
 
     /// 공격 예고. 몸이 번쩍이는 동안 피할 수 있다. lead는 예고가 끝나고 실제로 때리기까지의 시간
     protected IEnumerator Warn(float seconds, Act next, float lead = 0)
@@ -102,6 +106,8 @@ public abstract class Enemy : MonoBehaviour
         Move = Vector2.zero;
         Face();
         warning = true;
+        if (next == Act.Roar) Sound.Play("roar", null, 1, Data.IsBoss ? .85f : 1);
+        else Sound.Play(Staggers ? "growl" : "warn", Position, 1, Mathf.Clamp(1.4f - Data.h * .18f, .7f, 1.25f)); // 큰 몸일수록 낮게 으르렁댄다.
         yield return new WaitForSeconds(seconds);
         warning = false;
         Beat(lead);
@@ -112,6 +118,12 @@ public abstract class Enemy : MonoBehaviour
     {
         striking = true;
         strikeAt = Time.time + delay;
+        string cry = act switch
+        {
+            Act.Slash or Act.Upper => Staggers ? "swing" : "swing_heavy", Act.Smash => "swing_heavy", Act.Shoot => "bow", Act.Throw => "throw",
+            Act.Cast => "cast", Act.Charge => "charge", Act.Leap or Act.Dive => "leap", Act.Breath => "breath", _ => null,
+        };
+        Sound.Play(cry, Position, .75f, Staggers ? .9f : .75f, delay);
     }
 
     protected IEnumerator Recover(float seconds)
@@ -146,6 +158,7 @@ public abstract class Enemy : MonoBehaviour
         var at = new Vector2(near.x, Hits.FloorBelow(near + Vector2.up));
         Art.Flash("fx_circle", at + Vector2.up * .15f, new Vector2(1.8f, .6f), Tint, delay, 1.1f);
         yield return new WaitForSeconds(delay);
+        Sound.Play("pillar", at, .8f);
         Art.Flash("fx_pillar", at + Vector2.up * 1.5f, new Vector2(1.4f, 3), Tint, .35f, 1.05f);
         Fx.Sparks(at, Vector2.up, Tint, 8, 11, 30);
         Fx.Blink(at + Vector2.up, 4, Tint, .3f);
@@ -169,6 +182,7 @@ public abstract class Enemy : MonoBehaviour
         chills = 0;
         if (!Staggers) return;
         frozenLeft = 1.2f;
+        Sound.Play("freeze", Position);
         Art.Burst(Position, new Color(.6f, .95f, 1), 10, 4);
     }
 
@@ -193,7 +207,8 @@ public abstract class Enemy : MonoBehaviour
         float dt = Time.fixedDeltaTime;
         stunLeft -= dt;
         frozenLeft -= dt;
-        float pace = frozenLeft > 0 ? 0 : chillLeft > 0 ? 1 - chillPower : 1;
+        bool lost = Target.Hidden && !warning && !striking; // 플레이어를 놓치면 제자리에 멈춘다.
+        float pace = frozenLeft > 0 || lost ? 0 : chillLeft > 0 ? 1 - chillPower : 1;
         var v = Rb.linearVelocity;
         if (Flying)
         {
@@ -204,7 +219,7 @@ public abstract class Enemy : MonoBehaviour
         v.y = grounded ? -1 : Mathf.Max(v.y - 45 * dt, -22);
         v.x = stunLeft > 0 ? Mathf.MoveTowards(v.x, 0, 40 * dt) : Move.x * pace;
         if (grounded && Move.x != 0 && Cliff(Mathf.Sign(Move.x))) v.x = 0; // 낭떠러지 앞에서 멈춘다.
-        if (grounded && Move.x != 0 && stunLeft <= 0 && frozenLeft <= 0 && Blocked(Mathf.Sign(Move.x))) v.y = 15.5f; // 턱을 뛰어넘는다.
+        if (grounded && Move.x != 0 && stunLeft <= 0 && pace > 0 && Blocked(Mathf.Sign(Move.x))) v.y = 15.5f; // 턱을 뛰어넘는다.
         Rb.linearVelocity = v;
     }
 

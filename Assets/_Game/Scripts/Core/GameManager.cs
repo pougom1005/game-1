@@ -19,6 +19,7 @@ public class GameManager : MonoBehaviour
     public bool Won { get; private set; }
 
     float hitStop;
+    bool wasSealed;
 
     void Awake()
     {
@@ -26,6 +27,7 @@ public class GameManager : MonoBehaviour
         GameData.Load();
         Profile.Load();
         View = Camera.main.GetComponent<CameraFollow>();
+        gameObject.AddComponent<Sound>();
     }
 
     void Start() => GoHome();
@@ -78,6 +80,7 @@ public class GameManager : MonoBehaviour
                 Enter(StageBuilder.Boss(Run));
                 Boss = World.Enemies[0];
                 GameHud.Title(Boss.Data.name);
+                Sound.Play("roar", null, .8f, .8f, .5f);
                 break;
             case Phase.Boss:
                 EnterStage(Run.Region + 1, 0);
@@ -93,7 +96,9 @@ public class GameManager : MonoBehaviour
         Run.Stage = stage;
         Profile.Current.bestRegion = Mathf.Max(Profile.Current.bestRegion, region);
         Enter(StageBuilder.Stage(Run));
-        if (stage == 0) GameHud.Title(Run.RegionData.name);
+        if (stage != 0) return;
+        GameHud.Title(Run.RegionData.name);
+        Sound.Play("bell");
     }
 
     void Enter(World world)
@@ -103,7 +108,9 @@ public class GameManager : MonoBehaviour
             World.Root.gameObject.SetActive(false); // 파괴는 프레임 끝에 일어나므로 충돌체를 먼저 끈다.
             Destroy(World.Root.gameObject);
         }
+        if (World != null) Sound.Play("portal");
         World = world;
+        wasSealed = world.Sealed;
         Boss = null;
         Player.Place(world.Start);
         View.Snap();
@@ -139,6 +146,7 @@ public class GameManager : MonoBehaviour
     {
         if (Ended) return;
         Ended = true;
+        Sound.Play(won ? "victory" : "defeat");
         Won = won;
         Player.Health.Invulnerable = true;
         Profile.Current.Save();
@@ -160,6 +168,8 @@ public class GameManager : MonoBehaviour
             if (GameInput.RestartPressed) GoHome();
             return;
         }
+        if (wasSealed && !World.Sealed) Sound.Play("unlock"); // 출구가 열렸다.
+        wasSealed = World.Sealed;
         if (GameInput.PausePressed) { if (hud.IsOpen) hud.Close(); else hud.Open(Panel.Pause); return; }
         if (GameInput.BagPressed) { if (hud.IsOpen) hud.Close(); else hud.Open(Panel.Bag); return; }
         if (hud.IsOpen)

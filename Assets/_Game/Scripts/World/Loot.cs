@@ -23,6 +23,7 @@ public class Loot : MonoBehaviour
     public static void Give(string id, int count)
     {
         var run = GameManager.Instance.Run;
+        Sound.Play(id == "gold" ? "coin" : GameData.IsRune(id) ? "rune" : "pickup");
         if (id == "gold") { run.Gold += count; return; }
         run.Add(id, count);
         GameHud.Toast($"{GameData.NameOf(id)} x{count}", GameData.ColorOf(id));

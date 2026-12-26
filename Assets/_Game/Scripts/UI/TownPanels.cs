@@ -257,6 +257,7 @@ public class TownPanels
         if (Ui.Button(At(556, 520, 456, 48), "제작", Run.CanCraft(recipe)))
         {
             var made = Run.Craft(recipe);
+            Sound.Play("forge");
             GameHud.Toast($"{GameData.GradeNames[made.Grade]} {made.Name} 제작 완료. 가방에 넣었습니다", made.Color);
         }
     }
@@ -283,6 +284,7 @@ public class TownPanels
         if (Ui.Button(At(690, 520, 322, 48), "룬을 소비하고 제작"))
         {
             gear = Run.CombineRune(gear, rune);
+            Sound.Play("enchant");
             rune = null;
             game.Player.Refresh();
             GameHud.Toast($"{gear.Name} 완성", GameData.Hex(data.color));
@@ -298,7 +300,11 @@ public class TownPanels
         var c = Run.UpgradeCost(gear);
         string hearts = c.hearts > 0 ? "   " + Cost("demon_heart", c.hearts) : "";
         Ui.Label(At(556, 462, 456, 50), $"기본 능력치 +8%\n골드 {Run.Gold}/{c.gold}   {Cost(c.ore, c.ores)}{hearts}", 15, Run.CanUpgrade(gear) ? Ui.Good : Ui.Bad);
-        if (Ui.Button(At(556, 520, 456, 48), $"+{gear.Plus + 1} 강화", Run.CanUpgrade(gear)) && Run.Upgrade(gear)) game.Player.Refresh();
+        if (Ui.Button(At(556, 520, 456, 48), $"+{gear.Plus + 1} 강화", Run.CanUpgrade(gear)) && Run.Upgrade(gear))
+        {
+            Sound.Play("forge", null, 1, 1.1f);
+            game.Player.Refresh();
+        }
     }
 
     // ───────── 상점 ─────────
@@ -315,7 +321,7 @@ public class TownPanels
                 List(At(530, 106, 482, 472), ref scrollB, Run.Bag, 54, (r, e) =>
                 {
                     Ui.Line(new Rect(r.x, r.y, r.width - 120, r.height), e.Icon, e.Name, GameData.GradeNames[e.Grade], e.Color);
-                    if (Ui.Button(new Rect(r.xMax - 114, r.y + 6, 110, r.height - 12), $"{e.Price} 판매", true, false, 14)) pending = () => Run.Sell(e);
+                    if (Ui.Button(new Rect(r.xMax - 114, r.y + 6, 110, r.height - 12), $"{e.Price} 판매", true, false, 14)) pending = () => Sell(() => Run.Sell(e));
                 });
                 Flush();
                 break;
@@ -325,6 +331,19 @@ public class TownPanels
 
     // 목록을 그리는 도중에 목록이 바뀌지 않도록 행동을 뒤로 미룬다.
     Action pending;
+
+    static void Sell(Action sell)
+    {
+        Sound.Play("coin");
+        sell();
+    }
+
+    void Crush(string stone, int count)
+    {
+        Sound.Play("shatter");
+        Run.Dismantle(stone, count);
+    }
+
     void Flush()
     {
         pending?.Invoke();
@@ -352,6 +371,7 @@ public class TownPanels
             Ui.Line(new Rect(card.x, card.y, card.width, 48), "weapon_" + w.id, w.name, w.desc, Ui.Ink);
             if (Ui.Button(new Rect(card.x, card.y + 50, card.width, 34), "40 골드", Run.Gold >= 40, false, 14))
             {
+                Sound.Play("coin");
                 Run.Gold -= 40;
                 Run.Bag.Add(Equipment.Basic(w.id));
                 GameHud.Toast($"{w.name} 구매", Ui.Gold);
@@ -363,7 +383,7 @@ public class TownPanels
     {
         var r = At(28, y, 984, 50);
         Ui.Line(r, icon, name, desc, Ui.Ink);
-        if (Ui.Button(new Rect(r.xMax - 150, r.y + 6, 140, 38), $"{price} 골드", Run.Gold >= price)) { Run.Gold -= price; give(); }
+        if (Ui.Button(new Rect(r.xMax - 150, r.y + 6, 140, 38), $"{price} 골드", Run.Gold >= price)) { Sound.Play("coin"); Run.Gold -= price; give(); }
         y += 54;
     }
 
@@ -374,8 +394,8 @@ public class TownPanels
         {
             int n = Run.Count(k), price = GameData.PriceOf(k);
             Ui.Line(new Rect(r.x, r.y, r.width - 170, r.height), GameData.IconOf(k), $"{GameData.NameOf(k)} x{n}", $"개당 {price} 골드", GameData.ColorOf(k));
-            if (Ui.Button(new Rect(r.xMax - 164, r.y + 6, 78, r.height - 12), "1개", true, false, 14)) pending = () => Run.Sell(k, 1);
-            if (Ui.Button(new Rect(r.xMax - 82, r.y + 6, 78, r.height - 12), "모두", true, false, 14)) pending = () => Run.Sell(k, n);
+            if (Ui.Button(new Rect(r.xMax - 164, r.y + 6, 78, r.height - 12), "1개", true, false, 14)) pending = () => Sell(() => Run.Sell(k, 1));
+            if (Ui.Button(new Rect(r.xMax - 82, r.y + 6, 78, r.height - 12), "모두", true, false, 14)) pending = () => Sell(() => Run.Sell(k, n));
         });
     }
 
@@ -392,12 +412,12 @@ public class TownPanels
             var r = At(28, y, 984, 58);
             Ui.Line(r, "icon_" + s.id, $"{s.name} x{n}", $"{s.gold} 골드  또는  가루 {s.dust}", GameData.GradeColor(s.grade));
             float x = r.xMax - 10;
-            if (Ui.Button(new Rect(x - 130, r.y + 10, 130, 38), $"모두 분해 +{s.dust * n}", true, false, 14)) pending = () => Run.Dismantle(s.id, n);
-            if (Ui.Button(new Rect(x - 246, r.y + 10, 110, 38), $"분해 +{s.dust}", true, false, 14)) pending = () => Run.Dismantle(s.id, 1);
+            if (Ui.Button(new Rect(x - 130, r.y + 10, 130, 38), $"모두 분해 +{s.dust * n}", true, false, 14)) pending = () => Crush(s.id, n);
+            if (Ui.Button(new Rect(x - 246, r.y + 10, 110, 38), $"분해 +{s.dust}", true, false, 14)) pending = () => Crush(s.id, 1);
             if (canSell)
             {
-                if (Ui.Button(new Rect(x - 396, r.y + 10, 130, 38), $"모두 판매 +{s.gold * n}", true, false, 14)) pending = () => Run.Sell(s.id, n);
-                if (Ui.Button(new Rect(x - 512, r.y + 10, 110, 38), $"판매 +{s.gold}", true, false, 14)) pending = () => Run.Sell(s.id, 1);
+                if (Ui.Button(new Rect(x - 396, r.y + 10, 130, 38), $"모두 판매 +{s.gold * n}", true, false, 14)) pending = () => Sell(() => Run.Sell(s.id, n));
+                if (Ui.Button(new Rect(x - 512, r.y + 10, 110, 38), $"판매 +{s.gold}", true, false, 14)) pending = () => Sell(() => Run.Sell(s.id, 1));
             }
             y += 64;
         }
@@ -423,6 +443,7 @@ public class TownPanels
         Ui.Label(At(690, 486, 322, 28), room ? $"마석 가루 {Run.Count("dust")}/{cost}" : "인챈트 칸이 가득 찼습니다", 15, room && Run.Count("dust") >= cost ? Ui.Good : Ui.Bad);
         if (Ui.Button(At(690, 520, 322, 48), "인챈트", room && Run.Count("dust") >= cost) && Run.Enchant(gear, enchant))
         {
+            Sound.Play("enchant", null, 1, 1.12f);
             game.Player.Refresh();
             GameHud.Toast($"{gear.Name}: {enchant.name}", Ui.Gold);
         }
@@ -450,7 +471,7 @@ public class TownPanels
         List(At(28, 106, 500, 472), ref scrollA, AllGear.ToList(), 54, GearRow);
         Detail(556, 108, 456, gear, 390);
         if (gear == null || IsWorn(gear)) return;
-        if (Ui.Button(At(556, 520, 300, 48), "장착")) { Run.Wear(gear); game.Player.Refresh(); }
+        if (Ui.Button(At(556, 520, 300, 48), "장착")) { Sound.Play("equip"); Run.Wear(gear); game.Player.Refresh(); }
         if (Ui.Button(At(868, 520, 144, 48), "버리기")) { Run.Bag.Remove(gear); gear = null; }
     }
 
@@ -502,5 +523,7 @@ public class TownPanels
             GameHud.Instance.Close();
             game.PlayerDied();
         }
+        Sound.Effects = Ui.Slider(At(300, 508, 440, 26), "효과음", Sound.Effects);
+        Sound.Music = Ui.Slider(At(300, 542, 440, 26), "배경 음악", Sound.Music);
     }
 }

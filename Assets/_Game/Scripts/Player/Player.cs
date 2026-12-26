@@ -18,13 +18,12 @@ public class Player : MonoBehaviour
     public int Facing { get; private set; } = 1;
     public float Mana { get; private set; } = BaseMana;
     public float MaxMana => BaseMana + Stats["mana"];
-    public float SinceDash { get; private set; } = 9; // 마지막 대시가 끝난 뒤 지난 시간
     public HeroRig Rig { get; private set; }
 
     Rigidbody2D rb;
     BoxCollider2D body;
     BodyView view;
-    float coyote, buffer, dashLeft, dashReady, safeLeft, knockLeft, lungeLeft, lungeSpeed, slowLeft;
+    float coyote, buffer, dashLeft, dashReady, safeLeft, hiddenLeft, stepLeft, heartLeft, knockLeft, lungeLeft, lungeSpeed, slowLeft;
     bool grounded, airJumped; // airJumped: 공중 점프는 바닥이나 사다리에 다시 설 때까지 한 번뿐이다.
     float squash;
     Ladder ladder; // 붙잡고 있는 사다리
@@ -64,7 +63,7 @@ public class Player : MonoBehaviour
         Combat.WeaponChanged();
     }
 
-    public void Place(Vector2 position)
+    public void Place(Vector2 position, float safe = 1)
     {
         rb.position = position;
         transform.position = position;
@@ -73,12 +72,29 @@ public class Player : MonoBehaviour
         dashLeft = lungeLeft = 0;
         airJumped = false;
         LetGo();
-        safeLeft = 1;
+        safeLeft = 0;
+        Protect(safe);
         safeSpot = position;
     }
 
     public void Face(int direction) => Facing = direction;
-    public void Protect(float seconds) => safeLeft = Mathf.Max(safeLeft, seconds);
+    public bool Hidden => hiddenLeft > 0;
+    /// 적이 알고 있는 위치. 은신하면 사라지기 직전의 자리로 남는다.
+    public Vector2 SeenAt => Hidden ? lastSeen : (Vector2)transform.position;
+    Vector2 lastSeen;
+
+    /// 은신. 그동안 적은 돌아보거나 따라오지 못한다.
+    public void Hide(float seconds)
+    {
+        lastSeen = SeenAt;
+        hiddenLeft = Mathf.Max(hiddenLeft, seconds);
+    }
+
+    public void Protect(float seconds)
+    {
+        safeLeft = Mathf.Max(safeLeft, seconds);
+        Health.Invulnerable = true; // 다음 프레임을 기다리지 않고 바로 보호한다.
+    }
     public void Slow(float seconds) => slowLeft = Mathf.Max(slowLeft, seconds);
 
     /// 공격이나 스킬로 앞으로 파고든다.
@@ -116,9 +132,9 @@ public class Player : MonoBehaviour
         float dt = Time.deltaTime;
         dashReady -= dt;
         safeLeft -= dt;
+        hiddenLeft -= dt;
         slowLeft -= dt;
         buffer -= dt;
-        SinceDash = dashLeft > 0 ? 0 : SinceDash + dt;
         Mana = Mathf.Min(MaxMana, Mana + ManaRegen * dt);
         Health.Invulnerable = safeLeft > 0 || dashLeft > 0;
 
@@ -136,13 +152,33 @@ public class Player : MonoBehaviour
             dashReady = DashCooldown * (1 - DashSaving);
             Health.Invulnerable = true;
             Art.Burst(transform.position + Vector3.down * .6f, new Color(.7f, .75f, .9f), 5, 3);
+            Sound.Play("dash");
         }
         if (GameInput.PotionPressed && Health.Current < Health.Max && Run.Spend("potion", 1))
         {
+            Sound.Play("potion");
             Health.Heal(Health.Max * .4f);
             Art.Burst(transform.position, new Color(1, .3f, .4f), 12, 4);
         }
         Animate(move);
+        Footsteps(move, dt);
+    }
+
+    /// 발소리, 사다리 소리, 체력이 얼마 없을 때의 심장 소리
+    void Footsteps(float move, float dt)
+    {
+        bool climbing = ladder != null && (GameInput.Up || GameInput.Down);
+        bool walking = grounded && move != 0 && dashLeft <= 0 && !Combat.Swinging;
+        stepLeft = climbing || walking ? stepLeft - dt : .08f;
+        if (stepLeft <= 0)
+        {
+            stepLeft = climbing ? .22f : slowLeft > 0 ? .42f : .27f;
+            Sound.Play(climbing ? "ladder" : "step");
+        }
+        heartLeft -= dt;
+        if (Health.Current > Health.Max * .25f || heartLeft > 0) return;
+        heartLeft = .95f;
+        Sound.Play("heart");
     }
 
     void Animate(float move)
@@ -156,6 +192,7 @@ public class Player : MonoBehaviour
         else if (move != 0) view.Run(8);
         else if (Combat.Pull > 0) view.Show(Art.Windup);
         else view.Idle();
+        if (Hidden) { view.Skin.color = new Color(.55f, .45f, .8f, .35f); return; }
         float alpha = dashLeft > 0 ? .6f : safeLeft > 0 && Mathf.Repeat(Time.time, .16f) < .08f ? .4f : 1;
         view.Skin.color = slowLeft > 0 ? new Color(.7f, .8f, 1, alpha) : new Color(1, 1, 1, alpha);
     }
@@ -173,6 +210,8 @@ public class Player : MonoBehaviour
         view.transform.localScale = new Vector3(Facing * (1 - stretch * .7f), 1 + stretch, 1);
     }
 
+    float fallSpeed; // 바로 앞 물리 프레임의 세로 속도
+
     void FixedUpdate()
     {
         float dt = Time.fixedDeltaTime;
@@ -182,8 +221,13 @@ public class Player : MonoBehaviour
         if (grounded)
         {
             airJumped = false;
-            if (!wasGrounded) squash = 1;
+            if (!wasGrounded)
+            {
+                squash = 1;
+                if (fallSpeed < -7) Sound.Play("land", null, Mathf.InverseLerp(-4, -20, fallSpeed));
+            }
         }
+        fallSpeed = v.y;
         coyote = grounded ? CoyoteTime : coyote - dt;
         if (grounded && OnSolidGround()) safeSpot = rb.position;
         if (GameManager.Instance.World.InVoid(rb.position)) FallOut();
@@ -213,6 +257,7 @@ public class Player : MonoBehaviour
         if (buffer > 0 && coyote > 0)
         {
             v.y = JumpSpeed;
+            Sound.Play("jump");
             buffer = coyote = 0;
         }
         else if (buffer > 0 && !grounded && !airJumped) v.y = AirJump();
@@ -224,6 +269,7 @@ public class Player : MonoBehaviour
     {
         airJumped = true;
         buffer = 0;
+        Sound.Play("airjump");
         Vector2 feet = rb.position + Vector2.down * HalfHeight;
         Art.Flash("fx_circle", feet, new Vector2(1.8f, .6f), new Color(.75f, .85f, 1, .9f), .25f, 1.6f);
         Art.Burst(feet, new Color(.75f, .85f, 1), 7, 4);
@@ -317,6 +363,7 @@ public class Player : MonoBehaviour
     void OnDamaged(float amount, Vector2 from, bool stagger)
     {
         safeLeft = .7f;
+        Sound.Play("hurt");
         knockLeft = .15f;
         lungeLeft = 0;
         Health.Invulnerable = true;

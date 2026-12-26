@@ -4,12 +4,7 @@
 {"rune":"fire","weight":10},
 {"rune":"ice","weight":10},
 {"rune":"lightning","weight":10},
-{"rune":"crit","weight":10},
-{"rune":"dash","weight":10},
 {"rune":"poison","weight":20},
-{"rune":"explode","weight":20},
-{"rune":"vampire","weight":20},
-{"rune":"pierce","weight":20},
 {"rune":"dark","weight":20}
 ],
 "grades":[

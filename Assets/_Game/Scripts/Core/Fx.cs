@@ -93,6 +93,7 @@ public static class Fx
     /// 폭발: 섬광, 충격파, 불길, 불꽃, 연기
     public static void Explode(Vector2 at, float radius, Color color)
     {
+        Sound.Play("explode", at, Mathf.Clamp(.4f + radius * .15f, .5f, 1), Mathf.Clamp(1.25f - radius * .1f, .8f, 1.15f));
         Art.Flash("fx_glow", at, Vector2.one * radius * 3.4f, Fade(color, .8f), .3f, .7f);
         Art.Flash("fx_glow", at, Vector2.one * radius * 1.2f, Hot(color, .5f), .1f, .6f);
         Art.Flash("fx_blast", at, Vector2.one * radius * 1.5f, color, .32f, 1.45f, Random.Range(0, 360));
@@ -106,6 +107,7 @@ public static class Fx
     /// 바닥을 내려친 충격: 땅을 따라 퍼지는 파동과 튀는 돌조각
     public static void Quake(Vector2 at, float radius, Color color)
     {
+        Sound.Play("quake", at);
         Art.Flash("fx_ring", at, new Vector2(radius * .9f, radius * .3f), Hot(color), .35f, 2.6f);
         Art.Flash("fx_glow", at, new Vector2(radius * 2.6f, radius * 1.1f), Fade(color, .8f), .35f, 1.1f);
         for (int i = -2; i <= 2; i++)
@@ -119,6 +121,7 @@ public static class Fx
     public static void Soul(Vector2 at, Vector2 size, Color color, bool grand)
     {
         float big = Mathf.Max(size.x, size.y);
+        Sound.Play(grand ? "boss_die" : "die", grand ? null : at, 1, grand ? 1 : Mathf.Clamp(1.35f - big * .15f, .75f, 1.2f)); // 큰 몸일수록 낮게 운다.
         Art.Flash("fx_glow", at, size * 2.4f, Fade(color, .7f), .4f, .5f);
         Art.Flash("fx_ring", at, Vector2.one * big * .5f, Fade(color, .55f), .3f, 3.2f);
         Smoke(at, grand ? 14 : 4, big * .4f, color);

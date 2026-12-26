@@ -58,6 +58,7 @@ public class Trap : MonoBehaviour
             case "rocks": // 아래를 지나면 떨어진다.
                 if (timer > 0 || Mathf.Abs(to.x) > 1.4f) break;
                 timer = 3;
+                Sound.Play("meteor", At + Vector2.up * 6, .7f, .7f);
                 var rock = Fire("fx_bomb", At + Vector2.up * 6, Vector2.down * 2, Vector2.one * 1.1f);
                 rock.Fall = 28;
                 rock.Spin = 200;
@@ -70,6 +71,7 @@ public class Trap : MonoBehaviour
             case "darts": // 일정한 간격으로 양쪽에 화살을 쏜다.
                 if (timer > 0) break;
                 timer = 2.2f;
+                Sound.Play("crossbow", At, .35f, 1.2f);
                 for (int side = -1; side <= 1; side += 2) Fire("fx_arrow", At + new Vector2(side * .7f, .8f), Vector2.right * side * 9, new Vector2(1.1f, .3f)).Life = 1.2f;
                 break;
             case "orbs": // 위아래로 떠다닌다.
@@ -85,6 +87,7 @@ public class Trap : MonoBehaviour
                 if (warn > 0) break;
                 timer = 2.4f;
                 warn = 0;
+                Sound.Play("fire", At, .7f);
                 Art.Flash("fx_pillar", At + Vector2.up * 1.6f, new Vector2(1.2f, 3.2f), color, .5f);
                 Fx.Sparks(At, Vector2.up, color, 10, 12, 25);
                 Fx.Blink(At + Vector2.up, 5, color, .4f);

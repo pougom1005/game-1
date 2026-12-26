@@ -224,7 +224,7 @@ public class Caster : Enemy
             }
             yield return Warn(.4f, Act.Cast);
             // 시전자가 쓰러지면 마법도 멈추도록 이 몸에서 실행한다.
-            for (int i = -1; i <= 1; i++) StartCoroutine(Pillar(Target.transform.position + Vector3.right * i * 2.2f, .65f + Mathf.Abs(i) * .2f));
+            for (int i = -1; i <= 1; i++) StartCoroutine(Pillar(Target.SeenAt + Vector2.right * i * 2.2f, .65f + Mathf.Abs(i) * .2f));
             yield return Recover(1.1f);
         }
     }
@@ -272,9 +272,10 @@ public class Blinker : Enemy
                 yield return Tick;
             }
             Art.Burst(Position, Tint, 12, 4);
-            Vector2 behind = (Vector2)Target.transform.position + new Vector2(-Target.Facing * 1.5f, .3f);
+            Vector2 behind = Target.SeenAt + new Vector2(-Target.Facing * 1.5f, .3f);
             if (!Hits.Solid(behind)) Rb.position = behind;
             Art.Burst(behind, Tint, 12, 4);
+            Sound.Play("vanish", behind, .7f);
             yield return Warn(.38f, Act.Slash);
             Vector2 at = Position + Vector2.right * Facing * 1.1f;
             Art.Flash("fx_slash", at, new Vector2(2.4f, 1.9f), Tint, .15f).GetComponent<SpriteRenderer>().flipX = Facing < 0;

@@ -47,10 +47,15 @@ public class GameHud : MonoBehaviour
     public void Open(Panel panel)
     {
         Current = panel;
+        Sound.Play("open");
         panels.Opened(panel);
     }
 
-    public void Close() => Current = Panel.None;
+    public void Close()
+    {
+        if (IsOpen) Sound.Play("close");
+        Current = Panel.None;
+    }
 
     void Update()
     {

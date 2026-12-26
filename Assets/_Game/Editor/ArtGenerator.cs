@@ -180,7 +180,7 @@ public static class ArtGenerator
     static void Icons()
     {
         foreach (var i in GameData.Items) Draw("icon_" + i.id, 18, 18, c => Icon(c, i.icon, C(i.color)));
-        string[] marks = { "X", "I", "Z", "S", "O", "V", "T", "Y", "H", "N" };
+        string[] marks = { "X", "I", "Z", "S", "O" };
         for (int i = 0; i < GameData.Runes.Length; i++)
         {
             var r = GameData.Runes[i];
@@ -233,11 +233,6 @@ public static class ArtGenerator
             case "Z": Line(11, 14, 6, 9); Line(6, 9, 12, 9); Line(12, 9, 7, 4); break;
             case "S": Line(12, 13, 6, 11); Line(6, 11, 12, 7); Line(12, 7, 6, 5); break;
             case "O": Line(9, 14, 13, 9); Line(13, 9, 9, 4); Line(9, 4, 5, 9); Line(5, 9, 9, 14); break;
-            case "V": Line(6, 13, 9, 5); Line(9, 5, 12, 13); break;
-            case "T": Line(9, 4, 9, 14); Line(9, 14, 6, 11); Line(9, 14, 12, 11); break;
-            case "Y": Line(9, 4, 9, 9); Line(9, 9, 6, 13); Line(9, 9, 12, 13); break;
-            case "H": Line(6, 5, 6, 13); Line(12, 5, 12, 13); Line(6, 9, 12, 9); break;
-            default: Line(5, 9, 13, 9); Line(13, 9, 10, 12); Line(13, 9, 10, 6); break;
         }
     }
 

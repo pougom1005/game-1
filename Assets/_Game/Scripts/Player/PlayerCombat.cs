@@ -18,7 +18,7 @@ public class PlayerCombat : MonoBehaviour
     public Color Tint => Weapon.Runes.Count == 0 ? Data.kind == "magic" ? new Color(.6f, .42f, 1) : new Color(.56f, .72f, 1) : GameData.Hex(Weapon.Runes[(int)(Time.time * 1.5f) % Weapon.Runes.Count].data.color);
 
     int Grade => Weapon.Grade;
-    float swingLeft, comboLeft, explodeReady;
+    float swingLeft, comboLeft, skillAsked;
     int combo;
     SpriteRenderer gauge;
     HeroRig Rig => Owner.Rig;
@@ -45,16 +45,17 @@ public class PlayerCombat : MonoBehaviour
         swingLeft -= dt;
         comboLeft -= dt;
         SkillLeft -= dt;
-        explodeReady -= dt;
+        skillAsked = GameInput.SkillPressed ? 1 : skillAsked - dt;
         if (swingLeft <= 0) { Striking = false; Rig.Relax(); }
         if (Glow.enabled)
         {
             Glow.color = new Color(Tint.r, Tint.g, Tint.b, .65f + .35f * Mathf.Sin(Time.time * 6));
             if (Random.value < dt * 6) Art.Burst((Vector2)Rig.Grip.position + (Vector2)Rig.Grip.up * Random.Range(.3f, 1.2f), Tint, 1, 1);
         }
+        // 공격 중에 누른 스킬은 기억했다가 그 공격이 끝나자마자 쓴다.
+        if (skillAsked > 0 && SkillLeft <= 0 && swingLeft <= 0) { skillAsked = 0; Cast(); }
         if (Data.charge > 0) Draw(dt);
         else if (GameInput.AttackHeld && swingLeft <= 0) StartCoroutine(Attack());
-        if (GameInput.SkillPressed && SkillLeft <= 0 && swingLeft <= 0) Cast();
     }
 
     // ───────── 힘 모으기 ─────────
@@ -93,12 +94,14 @@ public class PlayerCombat : MonoBehaviour
             return;
         }
         Owner.Face(Aim.x < 0 ? -1 : 1);
+        if (Pull <= 0) Sound.Play("draw", null, 1, .5f / Mathf.Max(.3f, Data.charge));
         bool wasFull = Pull >= 1;
         Pull = Mathf.Min(1, Pull + dt * (1 + Owner.Stats["aspd"]) / Data.charge);
         bool full = Pull >= 1;
         Rig.Point(Ahead + (Pull >= 1 ? Random.insideUnitCircle * .03f : Vector2.zero), Pull, 0); // 다 당기면 팽팽하게 떨린다.
         if (full && !wasFull)
         {
+            Sound.Play("ready");
             Art.Flash("fx_circle", At + Forward * .5f, Vector2.one * 2.2f, Tint, .25f, .4f);
             Art.Burst(At + Forward * .6f, Tint, 10, 4);
         }
@@ -134,16 +137,10 @@ public class PlayerCombat : MonoBehaviour
         }
     }
 
-    public float Leech
-    {
-        get
-        {
-            float leech = Owner.Stats["leech"];
-            int vampire = Weapon.RuneGrade("vampire");
-            if (vampire >= 0) leech += (.04f + .015f * vampire) * (Owner.Health.Current < Owner.Health.Max * .5f ? 2 : 1);
-            return leech;
-        }
-    }
+    public float Leech => Owner.Stats["leech"];
+
+    /// 적이 등을 돌린 쪽에 서 있는지
+    bool Behind(Enemy enemy) => (At.x - enemy.transform.position.x) * enemy.Facing < 0;
 
     /// 무기 피해를 계산해 입힌다. proc이 참이면 룬 효과도 일어난다.
     public bool Deal(Health target, float multiplier, bool proc = true, bool sureCrit = false)
@@ -152,32 +149,17 @@ public class PlayerCombat : MonoBehaviour
         float damage = AttackPower * DamageDealt * multiplier;
         bool crit = sureCrit || Random.value < CritChance;
         if (crit) damage *= CritDamage;
+        target.TryGetComponent(out Enemy enemy);
+        bool back = enemy != null && Owner.SkinData.passive == "shadowstep" && Behind(enemy);
+        if (back) damage *= 3;
         if (!target.Take(damage * Random.Range(.92f, 1.08f), At, crit)) return false;
         if (target.Team == Team.Object) return true;
+        Sound.Play(crit || back ? "crit" : "hit", target.transform.position, crit || back ? .9f : .8f, multiplier >= 1.6f ? .85f : 1);
 
-        Fx.Hit(target.transform.position, (Vector2)target.transform.position - At, Tint, crit || multiplier >= 1.6f);
+        Fx.Hit(target.transform.position, (Vector2)target.transform.position - At, Tint, crit || back || multiplier >= 1.6f);
         float leech = Leech;
         if (leech > 0) Owner.Health.Heal(damage * leech, false);
-        if (proc && target.TryGetComponent(out Enemy enemy)) RuneEffects.OnHit(this, enemy, damage, crit);
-        return true;
-    }
-
-    /// 대시 직후의 추가 피해. 한 번 쓰면 사라진다.
-    float OpeningBonus()
-    {
-        if (Owner.SinceDash > .6f || openingUsed) return 1;
-        openingUsed = true;
-        float bonus = Owner.SkinData.passive == "shadowstep" ? 2 : 1;
-        int dash = Weapon.RuneGrade("dash");
-        if (dash >= 0) bonus *= 1.5f + .1f * dash;
-        return bonus;
-    }
-    bool openingUsed;
-
-    public bool ReadyToExplode()
-    {
-        if (explodeReady > 0) return false;
-        explodeReady = .35f;
+        if (proc && enemy != null) RuneEffects.OnHit(this, enemy, damage);
         return true;
     }
 
@@ -190,20 +172,14 @@ public class PlayerCombat : MonoBehaviour
         float time = Data.interval / (1 + Owner.Stats["aspd"]) * (last && Data.combo > 1 ? 1.35f : 1);
         swingLeft = time;
         comboLeft = time + ComboWindow;
-        if (Owner.SinceDash > .6f) openingUsed = false;
-        float bonus = OpeningBonus();
         // 덜 당긴 화살은 최대 두 배까지만 강해지고, 끝까지 당겨야 제 위력이 난다.
         bool full = Data.charge > 0 && Pull >= 1;
-        bonus *= full ? Data.chargePower : 1 + Pull;
+        float bonus = full ? Data.chargePower : 1 + Pull;
         Release();
         Owner.Face(Aim.x < 0 ? -1 : 1);
         var side = Side;
         // 위아래로 칠 때는 앞으로 파고들지 않는다.
-        if (Data.kind == "melee" && side.y == 0)
-        {
-            if (Weapon.RuneGrade("dash") >= 0) Owner.Lunge(13, .09f);
-            else if (Data.motion is "slash" or "stab") Owner.Lunge(4, .05f);
-        }
+        if (Data.kind == "melee" && side.y == 0 && Data.motion is ("slash" or "stab")) Owner.Lunge(4, .05f);
 
         var weapon = Weapon;
         float windup = time * (Data.motion == "heavy" ? .42f : .18f);
@@ -216,7 +192,10 @@ public class PlayerCombat : MonoBehaviour
 
         switch (Data.kind)
         {
-            case "melee": Melee(last, side, bonus); break;
+            case "melee":
+                Sound.Play(Data.motion switch { "heavy" => "swing_heavy", "slash" => "swing", _ => "stab" }, null, 1, last ? .85f : 1 + combo * .05f);
+                Melee(last, side, bonus);
+                break;
             default: Shoot(bonus, full); break;
         }
     }
@@ -273,6 +252,7 @@ public class PlayerCombat : MonoBehaviour
         Vector2 aim = Aim, from = At + Vector2.up * .1f + aim * .7f;
         Owner.Face(aim.x < 0 ? -1 : 1);
         if (Data.motion != "book") Fx.Muzzle(from, aim, Tint, full ? 2.2f : 1.1f);
+        Sound.Play(Data.motion switch { "cast" => "magic", "book" => "magic_page", _ => Data.id == "crossbow" ? "crossbow" : "bow" }, null, 1, full ? .82f : 1);
         switch (Data.motion)
         {
             case "shoot":
@@ -300,8 +280,7 @@ public class PlayerCombat : MonoBehaviour
             Tint, Team.Player, h => Deal(h, multiplier));
         p.Life = Data.reach / speed;
         if (bolt || full) p.Pierce = 1 + Grade / 2;
-        if (Weapon.RuneGrade("pierce") >= 0) p.Pierce = 99;
-        else if (Owner.SkinData.passive == "piercer" && Random.value < .35f) p.Pierce += 2;
+        if (Owner.SkinData.passive == "piercer" && Random.value < .35f) p.Pierce += 2;
     }
 
     void Bolt(Vector2 from, float multiplier, Vector2? aim = null)
@@ -323,8 +302,9 @@ public class PlayerCombat : MonoBehaviour
 
     void Cast()
     {
-        if (!Owner.SpendMana(Data.mana)) { GameHud.Popup(At + Vector2.up, "마나 부족", new Color(.5f, .7f, 1)); return; }
+        if (!Owner.SpendMana(Data.mana)) { Sound.Play("deny"); GameHud.Popup(At + Vector2.up, "마나 부족", new Color(.5f, .7f, 1)); return; }
         SkillLeft = Data.cooldown;
+        Sound.Play(Data.skill switch { "multishot" => "bow", "heavybolt" => "crossbow", "charge" => "dash", "circle" => "circle", _ => "skill" }, null, 1, Data.skill is "heavybolt" or "charge" ? .7f : 1);
         Release();
         swingLeft = .3f;
         Vector2 aim = Aim;
@@ -373,6 +353,7 @@ public class PlayerCombat : MonoBehaviour
         var side = Side;
         for (int i = 0; i <= Grade / 2; i++)
         {
+            Sound.Play("wave");
             var wave = Projectile.Fire("fx_wave", At + side, side * 17, new Vector2(1.4f, 2.4f), Tint, Team.Player, h => Deal(h, 1.9f));
             wave.Pierce = 99;
             wave.Life = .9f;
@@ -401,25 +382,38 @@ public class PlayerCombat : MonoBehaviour
 
     IEnumerator Ambush()
     {
-        Owner.Protect(.5f);
+        const float Stab = .08f;
         for (int i = 0; i <= Grade / 2; i++)
         {
             var target = Nearest(At, 9);
-            if (target == null) { Owner.Lunge(20, .12f); yield break; }
-            int side = target.transform.position.x >= At.x ? 1 : -1;
-            Vector2 behind = (Vector2)target.transform.position + Vector2.right * side * 1.2f;
-            if (Hits.Solid(behind)) behind = target.transform.position;
+            if (target == null) { if (i == 0) Owner.Lunge(20, .12f); yield break; }
+            Vector2 enemy = target.transform.position;
+            float gap = target.Data.w / 2 + .7f;
+            int back = -target.Facing;
+            if (Hits.Solid(enemy + Vector2.right * back * gap)) back = -back; // 등 뒤가 벽이면 앞에서 찌른다.
+            Vector2 spot = enemy + Vector2.right * back * gap;
+            if (Hits.Solid(spot)) spot = enemy;
             Art.Burst(At, new Color(.4f, .3f, .6f), 10, 4);
-            Owner.Place(behind + Vector2.up * .1f);
-            Owner.Protect(.5f);
-            Owner.Face(-side);
+            Fx.Wisps(At, new Color(.4f, .3f, .6f), 8, .6f);
+            Sound.Play("vanish");
+            Owner.Hide(Stab + .3f); // 옮겨 간 뒤에도 적이 돌아보지 못하게 한다.
+            Owner.Place(spot + Vector2.up * .1f, Stab + .3f); // 찌르기 전에 맞지 않도록 잠깐 보호한다.
+            Owner.Face(-back);
             combo++;
-            swingLeft = .16f;
+            swingLeft = Stab + .12f;
             StartCoroutine(Motion(.02f, .1f, swingLeft, Forward, false));
-            Art.Flash("fx_stab", target.transform.position, new Vector2(2.6f, .9f), Tint, .2f, 1.2f, Random.Range(-30, 30));
-            Deal(target.Health, 3, true, true);
-            GameManager.Instance.HitStop(.06f);
-            yield return new WaitForSeconds(.16f);
+            yield return new WaitForSeconds(Stab);
+            if (Owner.Health.IsDead) yield break;
+            if (target != null && !target.Health.IsDead)
+            {
+                Art.Flash("fx_stab", target.transform.position, new Vector2(2.6f, .9f), Tint, .2f, 1.2f, Random.Range(-30, 30));
+                Deal(target.Health, 3, true, true);
+                GameManager.Instance.HitStop(.06f);
+            }
+            // 찌른 순간부터 0.5초 동안 무적이면서 은신
+            Owner.Protect(.5f);
+            Owner.Hide(.5f);
+            yield return new WaitForSeconds(.1f);
         }
     }
 
@@ -449,6 +443,7 @@ public class PlayerCombat : MonoBehaviour
             Vector2 point = At + Vector2.ClampMagnitude(GameInput.Pointer(At + Forward * 5) - At, 12);
             var target = Nearest(point, 3);
             Vector2 goal = target != null ? target.transform.position : new Vector2(point.x, Hits.FloorBelow(point));
+            Sound.Play("meteor", goal);
             Vector2 from = goal + new Vector2(-Owner.Facing * 3, 8);
             var p = Projectile.Fire("fx_orb", from, (goal - from).normalized * 20, Vector2.one * 1.2f, Tint, Team.Player, h => Deal(h, 1.7f));
             p.Blast = 1.9f;
@@ -473,7 +468,7 @@ public class PlayerCombat : MonoBehaviour
             tick -= Time.deltaTime;
             ring.transform.Rotate(0, 0, 60 * Time.deltaTime);
             ring.transform.localScale = Vector3.one * (1.6f + .1f * Mathf.Sin(Time.time * 5));
-            if (tick <= 0 && Nearest(at, Data.reach) != null) { tick = step; Bolt(at, .9f); }
+            if (tick <= 0 && Nearest(at, Data.reach) != null) { tick = step; Bolt(at, .9f); Sound.Play("magic_page", at, .6f, 1.2f); }
             yield return null;
         }
         if (ring != null) Destroy(ring.gameObject);

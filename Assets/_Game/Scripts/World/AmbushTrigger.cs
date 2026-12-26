@@ -20,6 +20,7 @@ public class AmbushTrigger : MonoBehaviour
     {
         Vector2 to = GameManager.Instance.Player.transform.position - transform.position;
         if (Mathf.Abs(to.x) > 3 || to.y is < -1 or > 6) return;
+        Sound.Play("alarm");
         GameHud.Toast("매복이다!", new Color(1, .5f, .4f));
         GameManager.Instance.View.Shake(.25f);
         foreach (var (monster, x) in group)

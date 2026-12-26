@@ -96,10 +96,25 @@ public static class Ui
         return enabled && Clicked(r);
     }
 
+    /// 누르거나 끌어서 0부터 1까지 고르는 막대
+    public static float Slider(Rect r, string name, float value)
+    {
+        Label(new Rect(r.x, r.y, 110, r.height), name, 16, Ink);
+        var bar = new Rect(r.x + 120, r.y, r.width - 180, r.height);
+        Bar(bar, value, new Color(.75f, .55f, .25f));
+        Label(new Rect(bar.xMax + 10, r.y, 50, r.height), $"{Mathf.RoundToInt(value * 100)}%", 15, Ink);
+        var e = Event.current;
+        if (e.type is not (EventType.MouseDown or EventType.MouseDrag) || e.button != 0 || !bar.Contains(e.mousePosition)) return value;
+        e.Use();
+        value = Mathf.InverseLerp(bar.x + 6, bar.xMax - 6, e.mousePosition.x);
+        return Mathf.Round(value * 20) / 20;
+    }
+
     public static bool Clicked(Rect r)
     {
         if (Event.current.type != EventType.MouseDown || Event.current.button != 0 || !r.Contains(Event.current.mousePosition)) return false;
         Event.current.Use();
+        Sound.Play("click");
         return true;
     }
 

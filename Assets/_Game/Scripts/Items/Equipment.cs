@@ -20,8 +20,8 @@ public class Equipment
     };
 
     public WeaponData Weapon => Slot == "weapon" ? GameData.Weapon(Base) : null;
-    /// 무기 등급이 한 단계 오를 때마다 룬 자리도 하나씩 늘어난다. 일반 1개, 신화 6개
-    public int RuneSlots => Slot == "weapon" ? 1 + Grade : 0;
+    /// 무기 등급이 한 단계 오를 때마다 룬 자리도 하나씩 늘어난다. 새길 수 있는 룬 종류보다 많아지지는 않는다.
+    public int RuneSlots => Slot == "weapon" ? Mathf.Min(1 + Grade, Weapon.runes.Length) : 0;
 
     /// 새겨진 룬의 등급. 없으면 -1
     public int RuneGrade(string rune)
@@ -38,7 +38,7 @@ public class Equipment
     public Color Color => GameData.GradeColor(Grade);
     public string Icon => Slot == "weapon" ? "weapon_" + Base : "icon_" + GameData.Armor(Base).icon;
 
-    static readonly string[] Many = { "삼중", "사중", "오중", "육중" };
+    static readonly string[] Many = { "삼중", "사중", "오중" };
 
     public string Name
     {
@@ -94,12 +94,6 @@ public class Equipment
             foreach (var s in GameData.Armor(Base).stats) yield return new StatValue { stat = s.stat, value = s.value * Scale };
         foreach (var s in Options) yield return s;
         foreach (var s in Enchants) yield return s;
-        int crit = RuneGrade("crit");
-        if (crit >= 0)
-        {
-            yield return new StatValue { stat = "crit", value = .1f + .04f * crit };
-            yield return new StatValue { stat = "critdmg", value = .2f + .1f * crit };
-        }
     }
 
     public string Describe()
