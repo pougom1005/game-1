@@ -8,7 +8,7 @@ public class Sound : MonoBehaviour
     const float Gap = .045f, Near = 9, Far = 24; // 같은 소리가 겹치지 않는 간격, 작아지기 시작하는 거리, 들리지 않는 거리
 
     static Sound me;
-    static readonly Dictionary<string, AudioClip> clips = new();
+    static readonly Dictionary<string, AudioClip[]> clips = new();
     readonly Dictionary<string, float> playedAt = new();
     readonly AudioSource[] voices = new AudioSource[Voices];
     readonly AudioSource[] decks = new AudioSource[2]; // 음악을 부드럽게 바꾸려고 두 개를 번갈아 쓴다.
@@ -40,14 +40,17 @@ public class Sound : MonoBehaviour
         return s;
     }
 
+    // hit, hit_2, hit_3 처럼 번호를 붙인 파일이 있으면 그중 하나를 고른다. 같은 소리가 되풀이되면 어색하기 때문이다.
     static AudioClip Clip(string name)
     {
-        if (!clips.TryGetValue(name, out var clip))
+        if (!clips.TryGetValue(name, out var takes))
         {
-            clips[name] = clip = Resources.Load<AudioClip>("Audio/" + name);
-            if (clip == null) Debug.LogWarning("소리 파일이 없습니다: " + name);
+            var found = new List<AudioClip>();
+            for (var clip = Resources.Load<AudioClip>("Audio/" + name); clip != null; clip = Resources.Load<AudioClip>($"Audio/{name}_{found.Count + 1}")) found.Add(clip);
+            clips[name] = takes = found.ToArray();
+            if (takes.Length == 0) Debug.LogWarning("소리 파일이 없습니다: " + name);
         }
-        return clip;
+        return takes.Length == 0 ? null : takes[Random.Range(0, takes.Length)];
     }
 
     /// at을 주면 멀수록 작아지고 좌우로 치우쳐 들린다. 매번 높이가 조금씩 달라 지루하지 않다.
@@ -85,6 +88,9 @@ public class Sound : MonoBehaviour
 
     // ───────── 배경 음악 ─────────
 
+    // 곡마다 녹음된 크기가 달라서 맞춘다. 적지 않은 곡은 그대로 튼다.
+    static float Level(string song) => song switch { "forest" => .75f, "ruins" => .5f, "abyss" => .7f, "castle" => .7f, _ => 1 };
+
     static string Song(GameManager g) => g.Ended || g.World == null ? null : g.Phase switch
     {
         Phase.Home => "home",
@@ -108,7 +114,7 @@ public class Sound : MonoBehaviour
         float full = Music * Music * (GameHud.Instance.IsOpen ? .5f : 1);
         for (int i = 0; i < 2; i++)
         {
-            decks[i].volume = Mathf.MoveTowards(decks[i].volume, i == deck ? full : 0, Time.unscaledDeltaTime * .6f);
+            decks[i].volume = Mathf.MoveTowards(decks[i].volume, i == deck ? full * Level(song) : 0, Time.unscaledDeltaTime * .6f);
             if (i != deck && decks[i].volume <= 0 && decks[i].isPlaying) decks[i].Stop();
         }
     }

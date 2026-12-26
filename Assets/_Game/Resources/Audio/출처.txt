@@ -1,0 +1,21 @@
+모든 소리는 CC0(저작권 없음, 상업적 사용 가능, 출처 표시 의무 없음) 녹음과 음악을 섞고 다듬은 것입니다. 받은 날: 2026-12-26
+이름 뒤에 _2, _3 을 붙인 파일을 넣으면 게임에서 무작위로 섞여 나옵니다.
+
+효과음 재료 (https://opengameart.org/content/ 뒤의 주소)
+- rubberduck: 80-cc0-rpg-sfx, 80-cc0-creature-sfx, 80-cc0-creture-sfx-2, 100-cc0-sfx, 100-cc0-sfx-2, 100-cc0-metal-and-wood-sfx
+- Kenney: 50-rpg-sound-effects, Impact Sounds, Sci-fi Sounds
+- artisticdude: rpg-sound-pack, swishes-sound-pack
+- StarNinjas: 16-monster-growls, sword 묶음
+- 그 밖: monster-or-beast-sounds, 3-dark-magic-spells, ghost-breath, freeze-spell-0, teleport-spell, cc0-deep-monster-roar, chunky-explosion, muffled-distant-explosion, superpowers-assets-sound-effects, fantasy-sound-effects-tinysized-sfx, 150-combat-sound-effects (lentikula의 마법 충격음)
+
+배경 음악
+- 집: prelude-in-f-minor (Kistol)
+- 마을: cathedral-0 (Umplix)
+- 숲: dark-forest-theme
+- 광산: dark-cavern-ambient
+- 묘지: haunted-memories + forgoten-tomb-ambience
+- 폐허: great-labyrinthorchestral-dungeon-music
+- 심연: ancient-caverns-horror-ambient-loop
+- 성: army-of-darkness-castle (Karate Studios)
+- 보스: boss-battle-music (Juhani Junkala)
+- 마지막 보스: the-final-battle (skrjablin)
